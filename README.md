@@ -1,48 +1,70 @@
 # DPSA: Learning Controlled Markov Semigroups for Stochastic Dynamics
 
-**An operator-algebraic, collapse-free dynamical primitive — built for stochastic physics, molecular dynamics, and as a principled foundation for physics-grounded world models.**
+**An operator-algebraic, collapse-free probabilistic primitive — built for stochastic physics, AI virtual materials labs, and as a principled dynamics core for hybrid world models.**
 
-> *Instead of reconstructing noisy microscopic coordinates (Diffusion / Flow) or patching self-referential latent point-prediction collapse (JEPA), DPSA directly learns the **controlled continuous-time Markov transition density ratio** via a strictly positive, normalized operator semigroup.*
+> *At a 50/50 symmetry-breaking fork (50% horizontal stripes `===`, 50% vertical stripes `|||`), **JEPA** averages both into gray mush, **Diffusion** rolls slow Monte Carlo dice one trajectory at a time, and **DPSA** evolves the entire probability ledger (`50% === + 50% |||`) analytically in 1 millisecond.*
 
-[中文文档 (README_zh.md)](README_zh.md) · **[Live Interactive Research Essay & WebGL2 Lab](https://true-litianyi.github.io/dpsa/playground/)** (single file, zero backend — or open `playground/index.html` offline)
+[中文文档 (README_zh.md)](README_zh.md) · **[Live Interactive Research Essay & WebGL2 Lab](https://true-litianyi.github.io/dpsa/playground/)** *(single offline HTML file with animated 50/50 paradigm explainer, WebGL2 3D polymer viewer, and live PyTorch weights!)*
 
 <p align="center">
-  <img src="assets/hero_2d_bifurcation.gif" width="48%" alt="2D Bifurcation Semigroup Cloud" />
-  <img src="assets/hero_3d_dpd_cycle.gif" width="49%" alt="3D PYGAMD 41,470-Bead Microphase Separation" />
+  <img src="assets/h100_ood_trajectories_and_odt.png" width="96%" alt="H100 DPSA-Polymer-v1 vs Armored GNN-3D-JEPA across 98,304-bead L=32 8x Volume and Unseen 4-Arm Star" />
 </p>
 
 ---
 
-## Motivation: From Point Prediction to Controlled Transition Operators
+## 30-Second Intuition: JEPA vs. Diffusion vs. LLM vs. DPSA
 
-Most learned dynamical surrogates and world-model backbones fall into two families:
-1. **Generative (Diffusion / Autoregressive)**: Predicts raw microscopic coordinates/pixels $p_\tau(y \mid x, u)$. Wastes capacity on unpredictable thermal noise and breaks across macro timescales.
-2. **JEPA (I/V/LeJEPA, VICReg, Branch-JEPA)**: Invents an embedding $E(x)$ and minimizes self-referential point prediction error $\|P(E(x), u) - E(y)\|^2$. Because $E \equiv \text{const}$ achieves zero prediction error, JEPA requires continual anti-collapse bandages (EMA, stop-gradient, SIGReg isotropic-Gaussian distortion) and collapses stochastic bifurcations into nonexistent mean states.
+Cool a uniform polymer melt below its phase-separation threshold. Symmetry breaks spontaneously: **50% horizontal stripes (`===`)**, **50% vertical stripes (`|||`)**. How do the four major paradigms handle this?
 
-### The DPSA Axiom (One Line of Operator Algebra)
-DPSA directly parameterizes the **transition density ratio (Radon–Nikodym derivative / Green's function)** relative to a reference distribution $p_{\text{ref}}(y)$:
-
-$$\frac{p_\tau(y \mid x, u)}{p_{\text{ref}}(y)} \;=\; \phi_\theta(x)^\top \, \exp\!\big(\tau \, \mathbf{Q}_\omega(u)\big) \, \psi_\eta(y)$$
-
-* **$\phi_\theta(x) \in \Delta^{d-1}$**: Probability distribution over $d$ emergent macrostates (Softmax simplex).
-* **$\mathbf{Q}_\omega(u) \in \mathbb{R}^{d \times d}$**: Valid **Metzler Q-matrix** (off-diagonals $\ge 0$, row sums $= 0$) conditioned on experimental controls $u$ (temperature, field, interaction $\alpha_{AB}$, etc.).
-* **$\psi_\eta(y) \in \mathbb{R}_+^d$**: Non-negative dual basis normalized so $\mathbb{E}_{p_{\text{ref}}}[\psi(y)] = \mathbf{1}$.
-
-### 4 Mathematical Properties You Get *For Free*
-1. **Zero Anti-Collapse Bandages**: Trained via exact Binary NCE density-ratio estimation — constant embeddings yield *maximum* loss, not zero. **No EMA, no Stop-Gradient, no SIGReg.**
-2. **Guaranteed Non-Negativity & Infinite-Horizon Stability**: $\exp(\tau \mathbf{Q}(u))$ is strictly row-stochastic with $\text{Re}(\lambda) \le 0$. Rollouts **never explode** even at $33\times$ training horizon.
-3. **Zero-Shot Multi-Stage Experimental Protocols**: Trained *only* on single-stage constant controls, arbitrary unseen multi-stage protocols compose algebraically via $\prod_k \exp(\tau_k \mathbf{Q}(u_k))$ — and are fully differentiable for **inverse experimental design**.
-4. **Training-Free Functional Dual Readout**: For *any* unseen observable $f(y)$ invented after training, compute $\mathbf{w}_f = \mathbb{E}_{p_{\text{ref}}}[f(y)\psi(y)]$ in one line (zero gradient descent!) to get $\mathbb{E}[f(Y) \mid x, \text{protocol}] = \phi(x)^\top \mathbf{P}_{\text{protocol}} \mathbf{w}_f$.
-
-### Breaking the Combinatorial Many-Body Wall (`CoupledSimplex1D` / `CoupledSimplex3D`)
-For spatially extended many-body systems ($m^K$ macrostates), DPSA generalizes to a **Coupled-Simplex Master Equation** where each local patch/edge $k$ maintains a tiny simplex $\mathbf{p}^{(k)} \in \Delta^{m-1}$ coupled to its spatial neighbors via an exact $O(K m^2)$ bounded-rate stochastic step $\mathbf{p} \leftarrow \mathbf{p} + \Delta t (\mathbf{p}\mathbf{Q}_{\text{loc}})$ — enabling **zero-shot system-size extrapolation** ($2^8 \to 2^{32}$ macrostates, and 3D MD box $L=16 \to L=24$).
+| Paradigm | Single-Step State | Multi-Step Rollout | At a 50/50 Symmetry Fork | Ideal Niche in a Hybrid World Model |
+| :--- | :--- | :--- | :--- | :--- |
+| **JEPA** | Continuous vector (no simplex) | Deterministic point map | Averages branches into **gray mush** (mean collapse) | Perception, short-horizon rigid-body kinematics |
+| **Diffusion / Flow** | Continuous coordinates/fields | Iterative denoising MC draw | Sharp single draw; needs 50–100× slow MC rolls for statistics | On-demand photorealistic frame / snapshot rendering |
+| **LLM (Next-Token)** | Discrete vocab simplex $\Delta^{V-1}$ | Autoregressive single sampled path | Exact at 1 step; multi-step still samples non-differentiably | Language, code, symbolic reasoning & planning |
+| **`DPSA` (Ours)** | **Differentiable simplex $\Delta^{m-1}$** | **Analytic semigroup $p(0)e^{tQ}$** | **Holds `50% === + 50% |||` simultaneously in 1 ms** | **Stochastic physics, virtual materials labs, inverse design** |
 
 ---
 
-## Verified Experimental Results (All Runnable on a Single RTX 4090)
+## The DPSA Axiom & Matrix-Free Many-Body Extension
 
-### 1. 2D Controlled Stochastic Double-Well (Strictly Parameter- & Step-Matched Fair Benchmark!)
-All models matched at **~600k parameters** and **3,000 training steps** on identical single-stage constant $(h, T)$ data ($\tau \le 1.5$), with LayerNorm added to all JEPA baselines and a real **Conditional Flow Matching (Generative)** baseline included. Evaluated on 6 unseen multi-stage protocols $\times$ 4 unseen observables and $33\times$ extrapolation ($\tau = 50$) to exact analytical Boltzmann equilibrium:
+DPSA directly parameterizes the **transition density ratio (Radon–Nikodym derivative)** relative to a reference distribution $p_{\text{ref}}(y)$:
+
+$$\frac{p_\tau(y \mid x, u)}{p_{\text{ref}}(y)} \;=\; \phi_\theta(x)^\top \, \exp\!\big(\tau \, \mathbf{Q}_\omega(u)\big) \, \psi_\eta(y)$$
+
+1. **Zero Anti-Collapse Bandages**: Trained via exact Binary NCE density-ratio estimation — constant embeddings attain *maximum* loss, not zero (**zero EMA, zero stop-gradient, zero SIGReg**).
+2. **Exact Conservation & Infinite-Horizon Stability**: $\mathbf{Q}_\omega(u)$ is a valid Metzler generator ($Q_{ij}\ge 0, Q\mathbf{1}=0$), so $\exp(\tau\mathbf{Q})$ stays strictly row-stochastic forever with $\text{Re}(\lambda)\le 0$.
+3. **Zero-Shot Multi-Stage Protocol Composition & Training-Free Dual Readout**: Trained *only* on single-stage constant controls, arbitrary multi-stage schedules compose algebraically via $\prod_k \exp(\tau_k \mathbf{Q}(u_k))$; any post-hoc observable $f(y)$ is read out via one dot product $\mathbf{w}_f = \mathbb{E}_{p_{\text{ref}}}[f(y)\psi(y)]$ with **zero probe training**.
+4. **NEW in v0.2.0 — Matrix-Free $O(G^3 m r)$ Bipartite-Channel Metzler Operator + Pure Geometry Separation**:
+   - **Pure Geometry Separation**: $\phi(x),\psi(y)$ observe *only* local 3D geometric fields (never static recipe labels, preventing NCE shortcut islands and cutting unseen-formula MAE by **4.5–4.9×**); arbitrary molecular bond graphs and $3\times 3$ interaction matrices enter *exclusively* into $\mathbf{Q}$ via a 3-layer GNN (`PolymerGraphEncoder`).
+   - **Dead-Zone-Free $O(G^3 m r)$ Bipartite Factorization**:
+     $$Q_{\text{off}}(i\to j) = g_i B_{ij} + \sum_{k=1}^{r} \lambda_{ik} W_{kj}, \quad W_k = \text{softmax}(V_k) \in \Delta^{m-1}$$
+     Never materializes per-cell $m\times m$ matrices (**4.6× faster** on H100), eliminates quadratic softplus dead zones, and preserves probability mass to **$2.15\times 10^{-6}$** across 80 substeps on **98,304-bead (`L=32`)** boxes!
+
+---
+
+## Verified Experimental Results
+
+### 1. NEW in v0.2.0 — Stage 3 Full (`DPSA-Polymer-v1`): 9 Polymer Topologies & 98,304-Bead 8× Volume Scaling (H100)
+Simulated **3,024 real 3D `PYGAMD v1.5.1` trajectories** across 6 acyclic training families (`AB`, `ABA`, `ABC`, `3-arm Star`, `Comb`, `AB+Solvent`, all trained *only* in $L=16$ constant-$\alpha$ runs), tested **zero-shot** on 7 unseen OOD suites against a parameter- & GNN-matched collapse-free deterministic **`Armored GNN-3D-JEPA`** (`2.00M` params, circular 3D ResNet + identical GNN + `LayerNorm` + EMA + VICReg `eff_rank=24.6/64` + 4-step rollout + supervised MLP probes):
+
+<p align="center">
+  <img src="assets/h100_3axis_scaling_laws.png" width="96%" alt="H100 3-Axis Scaling Laws and Breakdown" />
+</p>
+
+| Zero-Shot OOD Benchmark (Never Seen in Training) | **`DPSA m=192` (`4.73M`, 0-tr Dual)** | **`DPSA m=64` (`0.70M`, 0-tr Dual)** | `Armored GNN-3D-JEPA` (`2.00M`, MLP) | DPSA Gain |
+| :--- | :---: | :---: | :---: | :---: |
+| **Zero-Shot 8× Vol `L=32` (98,304 beads) NormSeg** | **`0.0179`** *(511 ms)* | **`0.0255`** *(120 ms — **451× faster than MD**)* | `0.1587` | **8.9×** |
+| **Zero-Shot 8× Vol `L=32` True Covalent Bond $\langle r^2\rangle$** | **`0.0106`** | `0.0311` | `0.0600` *(diverges)* | **5.7×** |
+| **Unseen 4-Arm Star `L=16` / `L=24` (41.5k beads)** | **`0.0254` / `0.0298`** | `0.0482` / `0.0527` | `0.1054` / `0.1007` | **3.4–4.2×** |
+| **Unseen 3-Component `ABC N=13` (`L=16`, Seg / Bond)** | **`0.0268` / `0.0087`** | `0.0284` / `0.0457` | `0.2103` / `0.0867` | **7.8× / 10×** |
+| **Zero-Shot 3-Component `ABC` (`L=24`, 41.5k beads)** | `0.0517` | **`0.0355`** | `0.1663` | **3.2–4.7×** |
+| **Unseen Homopolymer Blend `A5B5 + B5` (`L=16`)** | `0.0397` | **`0.0185`** | `0.2085` | **5.3–11.3×** |
+| **6-Suite Acyclic OOD Mean (NormSeg / Bond $\langle r^2\rangle$)** | **`0.0319` / `0.0320`** | `0.0348` / `0.0351` | `0.1583` / `0.0746` | **5.0× / 2.3×** |
+
+* **Capacity Scaling (Axis 2)**: On unseen 4-Arm Star (`L=24`, 41.5k beads), MAE drops monotonically with simplex rank: `m=32 (0.26M): 0.0552` → `m=64 (0.70M): 0.0527` → **`m=192 (4.73M): 0.0298`**; 6-OOD mean improves `0.0429 → 0.0348 → 0.0319`.
+* **Honest Cyclic Ring Ablation & Scope Note**: All 3,000 training topologies are acyclic trees, so the binary `has_cycle` input column received zero gradient during training and injected random-init noise on unseen `Cyclic Ring A6B6` (`m=192` raw MAE `0.2619`). Zeroing that untrained column with zero retraining drops Ring MAE to **`0.1597`** and restores the melt phase (`0.052` vs `0.026` GT), leaving the pure linear-vs-ring conformational entropy shift. Also note that `Armored GNN-3D-JEPA` is a domain- and parameter-matched deterministic 3D-JEPA (4-step rollout training, not a 1B video-pretrained V-JEPA 2 or 3D Latent Flow Matching model); continuous **Graph Laplacian Rouse spectral features** + **3D Latent Flow Matching Pareto benchmarks** are prepared for `v0.3.0`.
+
+### 2. 2D Controlled Stochastic Double-Well (Strictly ~600k Params, 3,000 Steps)
 
 | Model (All ~600k Params, 3,000 Steps) | Params | Anti-Collapse / Readout | Multi-Stage MAE (↓) | $33\times$ Boltzmann Eq MAE (↓) | $33\times$ Rollout Time |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -53,54 +75,22 @@ All models matched at **~600k parameters** and **3,000 training steps** on ident
 | `LeJEPA-Large + LN` | `627k` | SIGReg + LN / MLP Probe | `0.2313` (15× worse) | `0.3885` (8.7× worse) | `7.04 ms` |
 | `Unconstrained Bilinear` (Ablation) | `596k` | None / 0-Training Dual | `0.0309` | **`217.0` (Exploded!)** | `1.00 ms` |
 
-* **Differentiable Inverse Design (2.2s)**: Backpropagating through $\exp(\tau\mathbf{Q}(u))$ boosts real SDE barrier-crossing yield **$14\times$** (`2.39% → 33.85%`, predicted `32.35%`).
-
-### 2. Many-Body Scaling: Zero-Shot $2^8 \to 2^{32}$ (4.3 Billion Macrostates!)
-Trained ONLY on $K=8$ coupled ferromagnetic double-wells ($J=0.35$) in 87 seconds:
-
-| Benchmark | Model | Site MAE (↓) | 2-Body Corr MAE (↓) | Defect Density MAE (↓) |
-| :--- | :--- | :---: | :---: | :---: |
-| $K=8$ Domain Wall (2-Stage) | `Conv-VICReg-JEPA + MLP` | `0.0496` | `0.1066` | `0.0651` |
-| | **`CoupledSimplex1D (BBGKY-2)`** | **`0.0091`** | **`0.0326`** | **`0.0129`** |
-| **Zero-Shot $K=8 \to 16$ ($2^{16}$ states)** | `Conv-VICReg-JEPA + MLP` | `0.0715` | `0.1663` | `0.0891` |
-| | **`CoupledSimplex1D (BBGKY-2)`** | **`0.0121`** (`1-body`: `0.0053`) | **`0.0438`** | **`0.0201`** |
-| **Zero-Shot $K=8 \to 32$ (4.3B states!)** | `Conv-VICReg-JEPA + MLP` | `0.0967` | `0.2118` | `0.1207` |
-| | **`CoupledSimplex1D (BBGKY-2)`** | **`0.0168`** (`1-body`: `0.0133`) | **`0.0826`** | **`0.0269`** |
-
-### 3. Real 3D Molecular Dynamics (`PYGAMD v1.5.1` A5B5 Diblock Copolymer DPD — Parameter- & Step-Matched Fair Benchmark!)
-Trained ONLY on $L=16$ (**12,290 beads**) constant-$\alpha_{AB}$ runs for **4,000 steps** at **exact parameter parity (~800k params)**:
-* **`3D-Coupled-DPSA` (`802k` params)**: ZERO anti-collapse regularizers, ZERO probe training.
-* **`Armored 3D-JEPA-Large+LN+Rollout` (`787k` params, `C=56`)**: Equipped with `LayerNorm` stabilization (never explodes to `NaN`!), **explicit 4-step autoregressive rollout loss** during training, `VICReg` (`eff_rank = 33.0/56`), AND **supervised MLP probes** trained directly on ground-truth MD observables.
-
-> **Key Physical Discovery**: Even when armored with `LayerNorm` + `4-step rollout training` + `800k params` (so it never explodes), deterministic latent point-prediction JEPA still fails on 3D spontaneous symmetry breaking (`Segregation MAE = 0.16–0.30`, **10–20× worse than DPSA**) because MSE-optimal prediction over random lamellar orientations collapses toward the uniform gray melt mean!
+### 3. Many-Body Scaling ($2^8 \to 2^{32}$, 4.3 Billion Macrostates) & Single-Formula 3D DPD (`L=16 → L=24`, 41.5k Beads)
+* **1D Ising / Double-Well Lattice**: Trained only on $K=8$, zero-shot on $K=32$ (**4.3B macrostates**): Site MAE **`0.0168`** vs `Conv-VICReg-JEPA` `0.0967` (**5.8× better**).
+* **Single-Formula 3D A5B5 DPD (~800k Params, 4,000 Steps)**: Across all 6 unseen protocols (`L=16` & `L=24` 41.5k beads), `3D-Coupled-DPSA` achieves Segregation MAE **`0.0125–0.0253`** vs `Armored 3D-JEPA+LN+4-Step+MLP` **`0.1602–0.2976`** (**10–22× better**) and Covalent Bond $\langle r^2\rangle$ MAE **`0.0041–0.0092`** vs `0.0073–0.0194` (**1.7–2.5× better**).
 
 <p align="center">
-  <img src="assets/dpsa_3d_dpd_results.png" width="96%" alt="3D DPD Fair Benchmark Results" />
+  <img src="assets/hero_2d_bifurcation.gif" width="48%" alt="2D Bifurcation Semigroup Cloud" />
+  <img src="assets/hero_3d_dpd_cycle.gif" width="49%" alt="3D PYGAMD 41,470-Bead Microphase Separation" />
 </p>
-
-| Real 3D DPD Benchmark (~800k Params, 4,000 Steps) | Model | Segregation $\langle\phi^2\rangle$ MAE | Interface $\|\nabla\phi\|$ MAE | True Covalent Bond $\langle r_b^2\rangle$ MAE | Bond Align $S_{\text{bond}}$ MAE |
-| :--- | :--- | :---: | :---: | :---: | :---: |
-| `L=16` Quench → Melt ($\alpha=52\to 26$) | **`3D-Coupled-DPSA` (0-tr)** | **`0.0154`** | **`0.0093`** | **`0.0078`** | **`0.0019`** |
-| | `3D-JEPA+LN+Rollout+MLP` | `0.1602` (10× worse) | `0.0861` (9×) | `0.0194` (2.5×) | `0.0053` |
-| `L=16` Anneal → Quench ($38\to 54$) | **`3D-Coupled-DPSA` (0-tr)** | **`0.0125`** | **`0.0065`** | **`0.0041`** | **`0.0010`** |
-| | `3D-JEPA+LN+Rollout+MLP` | `0.2761` (22× worse) | `0.1553` (24×) | `0.0078` (1.9×) | `0.0059` |
-| `L=16` 3-Stage Cycle ($56\to 31\to 48$) | **`3D-Coupled-DPSA` (0-tr)** | **`0.0164`** | **`0.0065`** | **`0.0092`** | **`0.0018`** |
-| | `3D-JEPA+LN+Rollout+MLP` | `0.2515` (15× worse) | `0.1425` (22×) | `0.0160` (1.7×) | `0.0054` |
-| `L=16` Extreme 45k Steps ($2.25\times$) | **`3D-Coupled-DPSA` (0-tr)** | **`0.0253`** | **`0.0081`** | **`0.0077`** | **`0.0016`** |
-| | `3D-JEPA+LN+Rollout+MLP` | `0.2976` (12× worse) | `0.1506` (19×) | `0.0158` (2.1×) | `0.0039` |
-| **Zero-Shot `L=24` (41.5k beads) Anneal→Quench** | **`3D-Coupled-DPSA` (0-tr)** | **`0.0139`** | **`0.0063`** | **`0.0044`** | **`0.0010`** |
-| | `3D-JEPA+LN+Rollout+MLP` | `0.2717` (20× worse) | `0.1536` (24×) | `0.0073` (1.7×) | `0.0054` |
-| **Zero-Shot `L=24` (41.5k beads) 3-Stage Cycle** | **`3D-Coupled-DPSA` (0-tr)** | **`0.0165`** | **`0.0067`** | **`0.0082`** | **`0.0015`** |
-| | `3D-JEPA+LN+Rollout+MLP` | `0.2449` (15× worse) | `0.1417` (21×) | `0.0154` (1.9×) | `0.0052` |
 
 ---
 
 ## Honest Limitations & Domain of Validity
 
-We actively stress-tested DPSA to find where it breaks:
-1. **Dissipative Physics vs Frictionless Coherent Oscillations**: By the Dmitriev–Dynkin eigenvalue cone theorem, a finite $d$-state classical Metzler Q-matrix has $|\text{Im}(\lambda)|/|\text{Re}(\lambda)| \le \cot(\pi/d)$, inducing numerical damping on undamped high-Q rotations (on a fast rotating vortex $\Omega=2.5, \tau=3.0$, $L_2$ error decays monotonically with $d=16\to 128$ from `0.506` to `0.306`, but does not vanish). **DPSA is ideal for dissipative, diffusive, thermal, phase-transition, and stochastic control systems (MD, DPD, soft matter, chemical kinetics), not frictionless orbital/wave mechanics.**
-2. **Reference Measure Support**: $p_{\text{ref}}(y)$ should pool states across early/mid/late regimes so density ratios $p_\tau / p_{\text{ref}}$ remain well-supported.
-3. **Macro-Step Regime & Low-SNR Microscopic Fluctuations**: Best suited for mesoscale/macro lag times where thermal fluctuations smooth out microscopic collisions. For intensive microscopic quantities measured on very small local cells (e.g., covalent bond stretch $\langle r_b^2\rangle$ over ~21 bonds/cell, where single-cell thermal shot noise $\sigma=0.134$ is $8\times$ larger than the macroscopic signal std $0.017$), unsupervised cell-level density ratios exhibit modest Bayesian shrinkage near subtle non-monotonic dips (such as the $\alpha=31$ order-disorder coil contraction) while still achieving `0.0041–0.0082` MAE (2–4× better than supervised `3D-VICReg-JEPA`).
+1. **Dissipative Physics vs. Frictionless Oscillations**: By the Dmitriev–Dynkin eigenvalue cone theorem ($|\text{Im}(\lambda)|/|\text{Re}(\lambda)| \le \cot(\pi/d)$), finite real Metzler generators are naturally damped—ideal for **overdamped MD/DPD, soft matter, chemical kinetics, and stochastic control**, not frictionless orbital mechanics or undamped waves.
+2. **Rigid-Body Robotics vs. Virtual Physics Labs**: High-precision continuous 30-DoF rigid-body pose control requires millimeter geometry rather than simplex mixtures; DPSA's natural strength is **ensemble expectations, phase diagrams, deformable/contact-rich uncertainty, and differentiable inverse design** (or acting as the probabilistic dynamics core inside a hybrid world model).
+3. **Unseen Cyclic Graph Extrapolation**: Tree-only training lacks cycle entropy supervision (addressed in `v0.3.0` via continuous Graph Laplacian Rouse spectra).
 
 ---
 
@@ -109,7 +99,7 @@ We actively stress-tested DPSA to find where it breaks:
 ```bash
 pip install -r requirements.txt
 
-# 1. Open the interactive browser playground (zero backend required!)
+# 1. Open the self-contained interactive essay & WebGL2 playground offline
 open playground/index.html
 
 # 2. Reproduce 2D bifurcation, 33x Boltzmann extrapolation & inverse design (~1 min on GPU)
@@ -118,23 +108,20 @@ python examples/01_quickstart_2d.py
 # 3. Reproduce K=8 -> K=32 (4.3 billion macrostates) zero-shot scaling (~2 min on GPU)
 python examples/02_manybody_4billion.py
 
-# 4. Real 3D Molecular Dynamics (requires PYGAMD v1.5.1 + CuPy)
-python examples/03_real_3d_dpd/generate_data.py --data_dir ./data_3d_dpd --n_train 100
-python examples/03_real_3d_dpd/train_3d.py --data_dir ./data_3d_dpd
+# 4. Stage 3 Multi-Topology Polymer Scaling (DPSA-Polymer-v1)
+python examples/04_stage3_multi_topology/train_scaling.py --data_dir ./data_stage3_full --m 192
 ```
 
 ---
 
 ## Citation
 
-If you build upon DPSA, the Coupled-Simplex Master Equation, or our benchmarks in academic work, please cite:
-
 ```bibtex
 @software{li2026dpsa,
   author  = {Li, Tianyi},
   title   = {{DPSA}: Learning Controlled Markov Semigroups for Stochastic Dynamics},
   year    = {2026},
-  version = {0.1.0},
+  version = {0.2.0},
   url     = {https://github.com/True-Litianyi/dpsa}
 }
 ```
