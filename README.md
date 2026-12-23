@@ -1,10 +1,10 @@
-# ⚛️ DPSA: Dual-Propagator Semigroup Architecture
+# DPSA: Learning Controlled Markov Semigroups for Stochastic Dynamics
 
-**A Lightweight, Collapse-Free, First-Principles World Model for Stochastic Physical Experiments**
+**An operator-algebraic, collapse-free dynamical primitive — built for stochastic physics, molecular dynamics, and as a principled foundation for physics-grounded world models.**
 
-> *Instead of reconstructing microscopic pixels/atoms (Diffusion / AR) or patching self-referential latent point-prediction collapse (JEPA), DPSA directly learns the **controlled continuous-time Markov transition density ratio** via a strictly positive, normalized operator semigroup.*
+> *Instead of reconstructing noisy microscopic coordinates (Diffusion / Flow) or patching self-referential latent point-prediction collapse (JEPA), DPSA directly learns the **controlled continuous-time Markov transition density ratio** via a strictly positive, normalized operator semigroup.*
 
-[中文文档 (README_zh.md)](README_zh.md) · **[Live WebGL2 Interactive Essay & Playground](https://true-litianyi.github.io/dpsa-world-model/playground/)** (zero backend — or double-click `playground/index.html` offline!)
+[中文文档 (README_zh.md)](README_zh.md) · **[Live Interactive Research Essay & WebGL2 Lab](https://true-litianyi.github.io/dpsa/playground/)** (single file, zero backend — or open `playground/index.html` offline)
 
 <p align="center">
   <img src="assets/hero_2d_bifurcation.gif" width="48%" alt="2D Bifurcation Semigroup Cloud" />
@@ -13,9 +13,9 @@
 
 ---
 
-## Why a New Axiom Beyond JEPA?
+## Motivation: From Point Prediction to Controlled Transition Operators
 
-Standard world models fall into two paradigms:
+Most learned dynamical surrogates and world-model backbones fall into two families:
 1. **Generative (Diffusion / Autoregressive)**: Predicts raw microscopic coordinates/pixels $p_\tau(y \mid x, u)$. Wastes capacity on unpredictable thermal noise and breaks across macro timescales.
 2. **JEPA (I/V/LeJEPA, VICReg, Branch-JEPA)**: Invents an embedding $E(x)$ and minimizes self-referential point prediction error $\|P(E(x), u) - E(y)\|^2$. Because $E \equiv \text{const}$ achieves zero prediction error, JEPA requires continual anti-collapse bandages (EMA, stop-gradient, SIGReg isotropic-Gaussian distortion) and collapses stochastic bifurcations into nonexistent mean states.
 

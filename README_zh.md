@@ -1,8 +1,8 @@
-# ⚛️ DPSA：受控对偶传播子半群世界模型
+# DPSA：面向随机动力学的受控马尔可夫半群算子
 
-**不猜像素、不打 JEPA 防坍塌补丁——专为随机物理实验而生的轻量通用世界模型新范式**
+**一种无需防坍塌正则、可代数复合的随机物理演化原语——面向分子动力学仿真加速、逆向实验设计，并为物理世界模型提供严格的算子底座。**
 
-[English README](README.md) · **[在线 WebGL2 交互论文实验室（概念对比 + 3D 高分子可旋转剖切 + 2D 实时沙盒）](https://true-litianyi.github.io/dpsa-world-model/playground/)**（也可以直接双击本地 `playground/index.html` 离线运行！）
+[English README](README.md) · **[在线交互论文与 WebGL2 3D 实验室](https://true-litianyi.github.io/dpsa/playground/)**（也可以直接双击本地 `playground/index.html` 离线运行）
 
 <p align="center">
   <img src="assets/hero_2d_bifurcation.gif" width="48%" alt="2D 分叉概率云动态对比" />
@@ -11,13 +11,13 @@
 
 ---
 
-## 一句话讲清我们提出了什么
+## 核心思想：从「单点预测」转向「受控概率传播子」
 
-现有世界模型主要分两条路：
-1. **生成式模型（Diffusion / 自回归）**：试图重构下一秒每个像素或每颗粒子的精确坐标，99% 算力耗在不可预测的热噪声上。
-2. **JEPA（I/V/LeJEPA、Branch-JEPA 等）**：把状态压缩成向量，在潜空间猜下一秒的向量。因为“全输出常数”误差为 0，JEPA 必须依赖各种防坍塌补丁（EMA、Stop-Gradient、SIGReg 高斯正则），且遇到 50/50 对称分叉时会猜成物理上不存在的“中间均值”。
+现有用于物理仿真与世界模型的动力学学习方法主要分为两条路线：
+1. **生成式模型（Diffusion / Flow Matching）**：在微观坐标或像素空间反复去噪采样，能表示多峰分布，但在热噪声上消耗大量算力，多阶段采样速度慢。
+2. **潜空间点预测（JEPA 家族）**：把状态压缩到潜空间预测下一步向量。由于“全输出常数”误差为 0，必须依赖防坍塌正则（EMA、Stop-Gradient、VICReg/SIGReg），且在对称分叉与自发对称破缺下容易塌向平均态。
 
-**DPSA 换掉了世界模型的第一公理**：不预测微观坐标，也不在潜空间猜单个点，而是直接学习**受控状态跳转概率表（连续时间马尔可夫传播子密度比）**：
+**DPSA 直接参数化受控连续时间马尔可夫传播子的密度比**：
 
 $$\frac{p_\tau(y \mid x, u)}{p_{\text{ref}}(y)} \;=\; \phi_\theta(x)^\top \, \exp\!\big(\tau \, \mathbf{Q}_\omega(u)\big) \, \psi_\eta(y)$$
 

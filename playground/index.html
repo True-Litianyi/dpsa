@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DPSA — Dual-Propagator Semigroup World Model</title>
+  <title>DPSA — Learning Controlled Markov Semigroups for Stochastic Dynamics</title>
   <style>
     :root {
       --paper: #fcfcfb;
@@ -268,14 +268,14 @@
 <main id="top">
   <!-- ==================== HERO & CONCEPT ==================== -->
   <section class="first-sec" id="sec-concept">
-    <div class="kicker" data-zh="INTERACTIVE RESEARCH ESSAY · POST-JEPA WORLD MODELS" data-en="INTERACTIVE RESEARCH ESSAY · POST-JEPA WORLD MODELS">INTERACTIVE RESEARCH ESSAY · POST-JEPA WORLD MODELS</div>
-    <h1 data-zh="受控对偶传播子半群：面向随机物理实验的世界模型新范式"
-        data-en="Dual-Propagator Semigroup Architecture: A Collapse-Free World Model for Stochastic Physics">
-      受控对偶传播子半群：面向随机物理实验的世界模型新范式
+    <div class="kicker" data-zh="INTERACTIVE RESEARCH ESSAY · CONTROLLED MARKOV SEMIGROUPS" data-en="INTERACTIVE RESEARCH ESSAY · CONTROLLED MARKOV SEMIGROUPS">INTERACTIVE RESEARCH ESSAY · CONTROLLED MARKOV SEMIGROUPS</div>
+    <h1 data-zh="受控对偶传播子半群：面向随机动力学的无坍塌算子底座"
+        data-en="Dual-Propagator Semigroup Architecture: Learning Controlled Markov Operators for Stochastic Dynamics">
+      受控对偶传播子半群：面向随机动力学的无坍塌算子底座
     </h1>
-    <p class="lead" data-zh="在分子动力学退火、高分子相分离和势垒跃迁等真实实验中，未来从来不是单一的确定点，而是充满热涨落与对称分叉的概率演化。生成式模型在微观热噪声上耗费算力，JEPA 在潜空间硬猜单点并依赖防坍塌正则。DPSA 更换了第一公理：直接学习受控连续时间马尔可夫传播子的密度比，让所有可能未来带着严格守恒的概率权重共同演化。"
-       data-en="In physical experiments—molecular annealing, block copolymer self-assembly, and barrier crossing—the future is not a single deterministic point, but a stochastic distribution shaped by thermal noise and symmetry breaking. Rather than reconstructing noisy micro-coordinates (Generative) or regressing single latent points with anti-collapse patches (JEPA), DPSA parameterizes the controlled continuous-time Markov transition density ratio directly.">
-      在分子动力学退火、高分子相分离和势垒跃迁等真实实验中，未来从来不是单一的确定点，而是充满热涨落与对称分叉的概率演化。生成式模型在微观热噪声上耗费算力，JEPA 在潜空间硬猜单点并依赖防坍塌正则。DPSA 更换了第一公理：直接学习受控连续时间马尔可夫传播子的密度比，让所有可能未来带着严格守恒的概率权重共同演化。
+    <p class="lead" data-zh="在分子动力学退火、高分子相分离和势垒跃迁等真实实验中，未来从来不是单一的确定点，而是充满热涨落与对称分叉的概率演化。DPSA 直接学习受控连续时间马尔可夫传播子的密度比——无需防坍塌正则、严格保概率守恒、任意多阶段可代数连乘，为物理仿真加速与物理世界模型提供严格的算子原语。"
+       data-en="In physical experiments—molecular annealing, block copolymer self-assembly, and barrier crossing—the future is not a deterministic point, but a stochastic distribution shaped by thermal noise and symmetry breaking. DPSA directly parameterizes the controlled continuous-time Markov transition density ratio, providing a collapse-free, composable dynamical primitive for stochastic physics and physics-grounded world models.">
+      在分子动力学退火、高分子相分离和势垒跃迁等真实实验中，未来从来不是单一的确定点，而是充满热涨落与对称分叉的概率演化。DPSA 直接学习受控连续时间马尔可夫传播子的密度比——无需防坍塌正则、严格保概率守恒、任意多阶段可代数连乘，为物理仿真加速与物理世界模型提供严格的算子原语。
     </p>
     <div class="meta-line">
       <div><strong data-zh="架构性质" data-en="Properties">架构性质</strong> · <span data-zh="零 EMA · 零 Stop-Grad · 零 SIGReg · 零探针训练" data-en="No EMA · No Stop-Grad · No SIGReg · Zero-Training Readout">零 EMA · 零 Stop-Grad · 零 SIGReg · 零探针训练</span></div>
@@ -290,7 +290,7 @@
       </div>
     </div>
 
-    <h2><span class="sec-num">01</span><span data-zh="范式对比：为什么跳出生成式与 JEPA？" data-en="Paradigm Comparison: Generative vs. JEPA vs. DPSA">范式对比：为什么跳出生成式与 JEPA？</span></h2>
+    <h2><span class="sec-num">01</span><span data-zh="方法对照：生成式采样、潜空间点预测与概率半群算子" data-en="Dynamical Paradigms: Generative Sampling, Latent Regression, and Markov Semigroups">方法对照：生成式采样、潜空间点预测与概率半群算子</span></h2>
     <p class="prose" data-zh="下面三幅实时动画展示同一个物理场景——粒子从对称双势阱顶部（x=0）释放，真实物理下 50% 滚入左阱、50% 滚入右阱。三种世界模型给出了截然不同的数学建模方式："
        data-en="Consider releasing a thermal particle from the symmetric barrier top (x = 0) of a double-well potential, where exact physics splits 50% left and 50% right. The three paradigms model this transition fundamentally differently:">
       下面三幅实时动画展示同一个物理场景——粒子从对称双势阱顶部（x=0）释放，真实物理下 50% 滚入左阱、50% 滚入右阱。三种世界模型给出了截然不同的数学建模方式：
