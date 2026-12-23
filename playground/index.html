@@ -25,14 +25,47 @@
       color: var(--ink);
       font-family: -apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", "Noto Sans SC", "Helvetica Neue", sans-serif;
       font-size: 15.5px;
-      line-height: 1.72;
+      line-height: 1.75;
       -webkit-font-smoothing: antialiased;
     }
+
+    /* Zero-Break CSS Bilingual Switch (preserves rich HTML math in both languages!) */
+    body:not(.en) .en { display: none !important; }
+    body.en .zh { display: none !important; }
+
+    /* Publication-Grade Offline Mathematical Typography */
+    .m, .math-display {
+      font-family: "STIX Two Math", "Cambria Math", "Times New Roman", Georgia, serif;
+      font-style: italic;
+      color: var(--ink);
+    }
+    .m { font-size: 1.04em; white-space: nowrap; }
+    .rm { font-style: normal; }
+    .bf { font-style: normal; font-weight: 700; }
+    .bb { font-style: normal; font-family: "STIX Two Math", "Cambria Math", "Times New Roman", serif; }
+    .m sub, .m sup, .math-display sub, .math-display sup {
+      font-size: 0.72em; line-height: 0;
+    }
+    .frac {
+      display: inline-flex; flex-direction: column; align-items: center;
+      vertical-align: middle; margin: 0 0.16em; line-height: 1.12; font-size: 0.90em;
+    }
+    .frac > .fnum {
+      padding: 0 0.28em 0.14em; border-bottom: 1.15px solid currentColor;
+    }
+    .frac > .fden { padding: 0.16em 0.28em 0; }
+    .op-big { font-style: normal; font-size: 1.32em; line-height: 1; vertical-align: -0.06em; margin: 0 0.06em; }
+    .op-stack {
+      display: inline-flex; flex-direction: column; align-items: center;
+      vertical-align: middle; margin: 0 0.14em; line-height: 1.0;
+    }
+    .op-stack .os-top, .op-stack .os-bot { font-size: 0.62em; font-style: italic; }
+    .op-stack .os-sym { font-size: 1.35em; font-style: normal; }
 
     /* Minimal Sticky Editorial Nav */
     nav.topbar {
       position: sticky; top: 0; z-index: 40;
-      background: rgba(252, 252, 251, 0.92);
+      background: rgba(252, 252, 251, 0.93);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--rule);
     }
@@ -47,9 +80,7 @@
     }
     .brand span { color: var(--muted); font-weight: 400; font-size: 0.88rem; margin-left: 8px; }
     .nav-links { display: flex; align-items: center; gap: 22px; font-size: 0.86rem; }
-    .nav-links a {
-      color: var(--muted); text-decoration: none; transition: color 0.15s; font-weight: 500;
-    }
+    .nav-links a { color: var(--muted); text-decoration: none; transition: color 0.15s; font-weight: 500; }
     .nav-links a:hover { color: var(--ink); }
     .lang-toggle {
       background: none; border: none; border-bottom: 1px solid var(--rule-strong);
@@ -60,25 +91,25 @@
 
     /* Distill.pub Article Layout */
     main { max-width: 1120px; margin: 0 auto; padding: 52px 28px 96px; }
-    .prose { max-width: 760px; }
+    .prose { max-width: 820px; }
 
     .kicker {
-      font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase;
+      font-size: 0.76rem; letter-spacing: 0.08em; text-transform: uppercase;
       color: var(--crimson); font-weight: 700; margin-bottom: 10px;
     }
     h1 {
       font-family: Georgia, "Songti SC", "Noto Serif SC", serif;
-      font-size: 2.35rem; line-height: 1.22; letter-spacing: -0.02em;
+      font-size: 2.3rem; line-height: 1.24; letter-spacing: -0.02em;
       font-weight: 700; margin: 0 0 16px; color: var(--ink);
     }
     .lead {
-      font-size: 1.08rem; line-height: 1.72; color: var(--ink-2);
-      margin: 0 0 26px; max-width: 780px;
+      font-size: 1.05rem; line-height: 1.75; color: var(--ink-2);
+      margin: 0 0 24px; max-width: 820px;
     }
     .meta-line {
       display: flex; flex-wrap: wrap; gap: 24px;
-      padding: 14px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
-      font-size: 0.82rem; color: var(--muted); margin-bottom: 38px;
+      padding: 13px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+      font-size: 0.82rem; color: var(--muted); margin-bottom: 34px;
     }
     .meta-line strong { color: var(--ink); font-weight: 600; }
 
@@ -86,30 +117,57 @@
     section.first-sec { margin-top: 0; padding-top: 0; border-top: none; }
     h2 {
       font-family: Georgia, "Songti SC", "Noto Serif SC", serif;
-      font-size: 1.55rem; font-weight: 700; letter-spacing: -0.015em;
+      font-size: 1.52rem; font-weight: 700; letter-spacing: -0.015em;
       margin: 0 0 12px; color: var(--ink);
     }
-    h2 .sec-num { color: var(--muted); font-family: "SF Mono", Menlo, monospace; font-size: 0.95rem; font-weight: 500; margin-right: 10px; }
-    h3 { font-size: 1.02rem; font-weight: 700; margin: 0 0 6px; color: var(--ink); }
+    h2 .sec-num { color: var(--muted); font-family: "SF Mono", Menlo, monospace; font-size: 0.92rem; font-weight: 500; margin-right: 10px; }
+    h3 { font-size: 1.01rem; font-weight: 700; margin: 0 0 6px; color: var(--ink); }
     p { margin: 0 0 14px; color: var(--ink-2); }
 
-    /* Clean Display Equation (Zero Box!) */
+    /* Display Equation Block (Distill.pub Left-Ruled Style, Zero Boxes!) */
     .equation-block {
-      margin: 28px 0 32px; padding: 18px 0 18px 22px;
+      margin: 26px 0 32px; padding: 16px 0 16px 24px;
       border-left: 2px solid var(--crimson);
     }
-    .equation-math {
-      font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
-      font-size: 1.12rem; color: var(--ink); letter-spacing: -0.01em;
+    .math-display {
+      font-size: 1.32rem; line-height: 1.6;
+      display: flex; align-items: center; flex-wrap: wrap; gap: 0.22em;
+      overflow-x: auto; padding: 2px 0;
+    }
+    .eq-num {
+      margin-left: auto; font-family: "SF Mono", Menlo, monospace;
+      font-style: normal; font-size: 0.82rem; color: var(--muted); padding-left: 16px;
     }
     .equation-caption {
-      margin-top: 8px; font-size: 0.84rem; color: var(--muted); max-width: 740px;
+      margin-top: 10px; font-size: 0.86rem; color: var(--muted); max-width: 820px; line-height: 1.68;
     }
+
+    /* Mathematical Formulation Grid (2x2 Clean Editorial Propositions, Zero Card Boxes!) */
+    .math-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px 42px;
+      margin: 28px 0 38px;
+    }
+    @media (max-width: 880px) { .math-grid { grid-template-columns: 1fr; } }
+    .prop-item { padding-top: 14px; border-top: 1.5px solid var(--rule); }
+    .prop-item.accent { border-top-color: var(--crimson); }
+    .prop-k {
+      font-family: "SF Mono", Menlo, monospace; font-size: 0.74rem; letter-spacing: 0.04em;
+      color: var(--muted); text-transform: uppercase; margin-bottom: 5px;
+    }
+    .prop-item h4 { margin: 0 0 8px; font-size: 0.98rem; font-weight: 700; color: var(--ink); }
+    .prop-eq {
+      font-family: "STIX Two Math", "Cambria Math", "Times New Roman", Georgia, serif;
+      font-style: italic; font-size: 1.04rem; line-height: 1.75; color: var(--ink);
+      margin: 8px 0 10px; padding: 6px 0 6px 14px; border-left: 1.5px solid var(--rule-strong);
+      overflow-x: auto;
+    }
+    .eq-line { white-space: nowrap; }
+    .prop-item p { margin: 0; font-size: 0.86rem; line-height: 1.66; color: var(--ink-2); }
 
     /* Figure 1: 3-Column Borderless Paradigm Strip */
     .fig-grid-3 {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px;
-      margin: 28px 0 24px;
+      margin: 26px 0 28px;
     }
     @media (max-width: 880px) { .fig-grid-3 { grid-template-columns: 1fr; gap: 36px; } }
     .paradigm-col canvas {
@@ -121,23 +179,11 @@
       margin: 12px 0 4px;
     }
     .paradigm-tag {
-      font-family: "SF Mono", Menlo, monospace; font-size: 0.72rem;
+      font-family: "SF Mono", Menlo, monospace; font-size: 0.71rem;
       color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em;
     }
     .paradigm-tag.ours { color: var(--crimson); font-weight: 700; }
-    .paradigm-col p { font-size: 0.86rem; line-height: 1.62; color: var(--muted); margin: 0; }
-
-    /* 4-Step Editorial Strip (Hairline top rules, ZERO boxes!) */
-    .steps-strip {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px;
-      margin: 32px 0 38px;
-    }
-    @media (max-width: 880px) { .steps-strip { grid-template-columns: 1fr 1fr; } }
-    .step-item { padding-top: 12px; border-top: 1.5px solid var(--rule); }
-    .step-item.accent { border-top-color: var(--crimson); }
-    .step-k { font-family: "SF Mono", Menlo, monospace; font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
-    .step-item h4 { margin: 0 0 5px; font-size: 0.92rem; font-weight: 700; color: var(--ink); }
-    .step-item p { margin: 0; font-size: 0.83rem; line-height: 1.58; color: var(--muted); }
+    .paradigm-col p { font-size: 0.85rem; line-height: 1.62; color: var(--muted); margin: 0; }
 
     /* Classic Academic Booktabs Table */
     .table-wrap { overflow-x: auto; margin: 24px 0 12px; }
@@ -149,17 +195,15 @@
       text-align: left; padding: 10px 12px; font-weight: 600; color: var(--ink);
       border-bottom: 1px solid var(--rule-strong); white-space: nowrap;
     }
-    table.booktabs td {
-      padding: 9px 12px; border-bottom: 1px solid var(--rule); color: var(--ink-2);
-    }
+    table.booktabs td { padding: 9px 12px; border-bottom: 1px solid var(--rule); color: var(--ink-2); }
     table.booktabs tr:last-child td { border-bottom: none; }
     table.booktabs tr.ours td { color: var(--ink); font-weight: 600; background: rgba(200, 30, 58, 0.045); }
     table.booktabs td.num, table.booktabs th.num { text-align: right; font-family: "SF Mono", Menlo, monospace; font-size: 0.82rem; }
     .best { color: var(--crimson); font-weight: 700; }
-    .fig-caption { font-size: 0.82rem; color: var(--muted); margin-top: 8px; line-height: 1.55; }
+    .fig-caption { font-size: 0.82rem; color: var(--muted); margin-top: 8px; line-height: 1.58; }
     .fig-caption strong { color: var(--ink-2); }
 
-    /* Interactive Figure Layouts (Clean Split, ZERO nested boxes!) */
+    /* Interactive Figure Layouts */
     .lab-split-3d {
       display: grid; grid-template-columns: minmax(360px, 460px) 1fr; gap: 40px;
       align-items: start; margin-top: 24px;
@@ -179,11 +223,8 @@
       width: 100%; aspect-ratio: 48 / 32; display: block;
       background: #f5f5f3; cursor: crosshair; border: 1px solid var(--rule);
     }
-    .chart-cv {
-      width: 100%; display: block; background: var(--paper);
-    }
+    .chart-cv { width: 100%; display: block; background: var(--paper); }
 
-    /* Ultra-Clean Minimalist Controls */
     .ctrl-bar {
       display: flex; flex-wrap: wrap; align-items: center; gap: 16px;
       padding: 12px 0; border-bottom: 1px solid var(--rule); margin-bottom: 12px;
@@ -201,30 +242,19 @@
       font-size: 0.8rem; font-weight: 600; cursor: pointer; font-family: inherit;
     }
     .ctrl-action:hover { background: var(--crimson); }
-    .ctrl-action.ghost {
-      background: none; color: var(--ink); border: 1px solid var(--rule-strong);
-    }
+    .ctrl-action.ghost { background: none; color: var(--ink); border: 1px solid var(--rule-strong); }
     .ctrl-action.ghost:hover { border-color: var(--crimson); color: var(--crimson); background: none; }
 
     .slider-line {
       display: grid; grid-template-columns: 92px 1fr 48px; align-items: center; gap: 12px;
       font-size: 0.8rem; color: var(--muted); margin: 7px 0;
     }
-    .slider-line span:last-child {
-      text-align: right; font-family: "SF Mono", Menlo, monospace; color: var(--ink); font-size: 0.78rem;
-    }
-    input[type="range"] {
-      width: 100%; accent-color: var(--ink); height: 3px; cursor: pointer;
-    }
+    .slider-line span:last-child { text-align: right; font-family: "SF Mono", Menlo, monospace; color: var(--ink); font-size: 0.78rem; }
+    input[type="range"] { width: 100%; accent-color: var(--ink); height: 3px; cursor: pointer; }
 
-    .stage-group {
-      padding: 10px 0; border-bottom: 1px solid var(--rule);
-    }
+    .stage-group { padding: 10px 0; border-bottom: 1px solid var(--rule); }
     .stage-group:first-child { border-top: 1px solid var(--rule); }
-    .stage-head {
-      display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 600;
-      margin-bottom: 4px; color: var(--ink);
-    }
+    .stage-head { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; color: var(--ink); }
     .stage-head span:last-child { font-family: "SF Mono", Menlo, monospace; color: var(--muted); font-weight: 400; }
 
     .metrics-strip {
@@ -240,10 +270,7 @@
       font-size: 0.79rem; color: var(--muted); margin-top: 8px;
     }
     .swatch { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; }
-    .pmat-row {
-      display: grid; grid-template-columns: 1fr 112px; gap: 18px; align-items: center;
-      margin-bottom: 14px;
-    }
+    .pmat-row { display: grid; grid-template-columns: 1fr 112px; gap: 18px; align-items: center; margin-bottom: 14px; }
     #canvasPmat { width: 112px; height: 112px; display: block; border: 1px solid var(--rule); }
     footer {
       margin-top: 72px; padding-top: 24px; border-top: 1px solid var(--rule);
@@ -257,114 +284,181 @@
   <div class="topbar-inner">
     <a class="brand" href="#top">DPSA <span>Dual-Propagator Semigroup Architecture</span></a>
     <div class="nav-links">
-      <a href="#sec-concept" data-zh="01 范式对比" data-en="01 Paradigm">01 范式对比</a>
-      <a href="#sec-3d" data-zh="02 3D 分子动力学" data-en="02 3D Polymer MD">02 3D 分子动力学</a>
-      <a href="#sec-2d" data-zh="03 2D 概率沙盒" data-en="03 2D Sandbox">03 2D 概率沙盒</a>
+      <a href="#sec-math"><span class="zh">01 数学原理</span><span class="en">01 Formulation</span></a>
+      <a href="#sec-3d"><span class="zh">02 3D 分子动力学</span><span class="en">02 3D Polymer MD</span></a>
+      <a href="#sec-2d"><span class="zh">03 2D 概率沙盒</span><span class="en">03 2D Sandbox</span></a>
       <button class="lang-toggle" id="langBtn" onclick="toggleLang()">EN</button>
     </div>
   </div>
 </nav>
 
 <main id="top">
-  <!-- ==================== HERO & CONCEPT ==================== -->
-  <section class="first-sec" id="sec-concept">
-    <div class="kicker" data-zh="INTERACTIVE RESEARCH ESSAY · CONTROLLED MARKOV SEMIGROUPS" data-en="INTERACTIVE RESEARCH ESSAY · CONTROLLED MARKOV SEMIGROUPS">INTERACTIVE RESEARCH ESSAY · CONTROLLED MARKOV SEMIGROUPS</div>
-    <h1 data-zh="受控对偶传播子半群：面向随机动力学的无坍塌算子底座"
-        data-en="Dual-Propagator Semigroup Architecture: Learning Controlled Markov Operators for Stochastic Dynamics">
-      受控对偶传播子半群：面向随机动力学的无坍塌算子底座
+  <!-- ==================== HERO & MATHEMATICAL FORMULATION ==================== -->
+  <section class="first-sec" id="sec-math">
+    <div class="kicker">INTERACTIVE RESEARCH ESSAY &middot; CONTROLLED MARKOV SEMIGROUPS</div>
+    <h1>
+      <span class="zh">受控对偶传播子半群：面向随机动力学的无坍塌算子底座</span>
+      <span class="en">Dual-Propagator Semigroup Architecture: Learning Controlled Markov Operators for Stochastic Dynamics</span>
     </h1>
-    <p class="lead" data-zh="在分子动力学退火、高分子相分离和势垒跃迁等真实实验中，未来从来不是单一的确定点，而是充满热涨落与对称分叉的概率演化。DPSA 直接学习受控连续时间马尔可夫传播子的密度比——无需防坍塌正则、严格保概率守恒、任意多阶段可代数连乘，为物理仿真加速与物理世界模型提供严格的算子原语。"
-       data-en="In physical experiments—molecular annealing, block copolymer self-assembly, and barrier crossing—the future is not a deterministic point, but a stochastic distribution shaped by thermal noise and symmetry breaking. DPSA directly parameterizes the controlled continuous-time Markov transition density ratio, providing a collapse-free, composable dynamical primitive for stochastic physics and physics-grounded world models.">
-      在分子动力学退火、高分子相分离和势垒跃迁等真实实验中，未来从来不是单一的确定点，而是充满热涨落与对称分叉的概率演化。DPSA 直接学习受控连续时间马尔可夫传播子的密度比——无需防坍塌正则、严格保概率守恒、任意多阶段可代数连乘，为物理仿真加速与物理世界模型提供严格的算子原语。
+    <p class="lead">
+      <span class="zh">对于满足朗之万 / 耗散粒子动力学（DPD）等随机微分方程的物理系统，状态转移本质上由连续时间马尔可夫转移核 <span class="m">p<sub>&tau;</sub>(y &mid; x, u)</span> 支配，而非确定性单点映射。DPSA 通过有限秩正定半群直接参数化转移核相对于参考测度的 Radon–Nikodym 密度比，在数学结构上消除自指表示坍塌，严格保证概率守恒与长时程稳定性，并支持任意多阶段控制协议的代数复合与零训练泛函读出。</span>
+      <span class="en">For physical systems governed by Langevin SDEs or Dissipative Particle Dynamics (DPD), evolution is defined by a controlled continuous-time Markov transition kernel <span class="m">p<sub>&tau;</sub>(y &mid; x, u)</span> rather than a deterministic point map. DPSA parameterizes the Radon–Nikodym transition density ratio directly via a strictly positive finite-rank semigroup—eliminating representation collapse structurally, enforcing exact probability conservation at arbitrary horizon, and enabling algebraic protocol composition with training-free functional readout.</span>
     </p>
     <div class="meta-line">
-      <div><strong data-zh="架构性质" data-en="Properties">架构性质</strong> · <span data-zh="零 EMA · 零 Stop-Grad · 零 SIGReg · 零探针训练" data-en="No EMA · No Stop-Grad · No SIGReg · Zero-Training Readout">零 EMA · 零 Stop-Grad · 零 SIGReg · 零探针训练</span></div>
-      <div><strong data-zh="运行方式" data-en="Runtime">运行方式</strong> · <span data-zh="纯前端 WebGL2 + 真实 PyTorch 权重（单文件离线可跑）" data-en="Live WebGL2 + real PyTorch weights in a single offline HTML file">纯前端 WebGL2 + 真实 PyTorch 权重（单文件离线可跑）</span></div>
+      <div><strong><span class="zh">核心原语</span><span class="en">Primitive</span></strong> &middot; <span class="zh">Metzler Q-矩阵半群 &middot; 精确 Binary NCE &middot; O(Km&sup2;) 耦合单纯形主方程</span><span class="en">Metzler Q-matrix semigroup &middot; Exact Binary NCE &middot; O(Km&sup2;) coupled-simplex master equation</span></div>
+      <div><strong><span class="zh">前端实算</span><span class="en">Live Runtime</span></strong> &middot; <span class="zh">真实 PyTorch 权重 + 全分辨率 24&sup3; WebGL2（单文件离线可跑）</span><span class="en">Real PyTorch weights + full 24&sup3; WebGL2 in a single offline HTML file</span></div>
     </div>
 
+    <!-- Main Display Equation (True Vertical Fraction + Proper Math Typography!) -->
     <div class="equation-block">
-      <div class="equation-math">p<sub>&tau;</sub>(y | x, u) / p<sub>ref</sub>(y) &nbsp;=&nbsp; &phi;<sub>&theta;</sub>(x)<sup>&top;</sup> &middot; exp(&tau; &middot; Q<sub>&omega;</sub>(u)) &middot; &psi;<sub>&eta;</sub>(y)</div>
-      <div class="equation-caption" data-zh="其中 &phi;(x) &in; &Delta;^(d-1) 为宏观状态概率分布（非负、加和为 1），Q(u) 为严格 Metzler 跳转速率矩阵（非对角 &ge; 0、行和 = 0），&psi;(y) &ge; 0 满足 E[&psi;(y)] = 1。任意多阶段实验协议自动复合为矩阵连乘 &prod; exp(&tau;_k Q(u_k))。"
-           data-en="Here &phi;(x) &in; &Delta;^(d-1) is a probability distribution over d emergent macrostates, Q(u) is a valid Metzler rate matrix (off-diagonal &ge; 0, row sums = 0), and &psi;(y) &ge; 0 satisfies E[&psi;(y)] = 1. Multi-stage experimental protocols compose algebraically via &prod; exp(&tau;_k Q(u_k)).">
-        其中 &phi;(x) &in; &Delta;<sup>d-1</sup> 为宏观状态概率分布（非负、加和为 1），Q(u) 为严格 Metzler 跳转速率矩阵（非对角 &ge; 0、行和 = 0），&psi;(y) &ge; 0 满足 E[&psi;(y)] = 1。任意多阶段实验协议自动复合为矩阵连乘 &prod; exp(&tau;<sub>k</sub> Q(u<sub>k</sub>))。
+      <div class="math-display">
+        <span class="m">K<sub>&tau;</sub>(x, y; u)</span>
+        <span class="rm">&nbsp;&equiv;&nbsp;</span>
+        <span class="frac"><span class="fnum">p<sub>&tau;</sub>(y <span class="rm">&mid;</span> x, u)</span><span class="fden">p<sub><span class="rm">ref</span></sub>(y)</span></span>
+        <span class="rm">&nbsp;=&nbsp;</span>
+        <span class="m">&phi;<sub>&theta;</sub>(x)<sup><span class="rm">&top;</span></sup></span>
+        <span class="rm">&thinsp;exp(</span><span class="m">&tau;&thinsp;<span class="bf">Q</span><sub>&omega;</sub>(u)</span><span class="rm">)&thinsp;</span>
+        <span class="m">&psi;<sub>&eta;</sub>(y)</span>
+        <span class="eq-num">(1)</span>
+      </div>
+      <div class="equation-caption">
+        <span class="zh">
+          <strong>结构约束：</strong>
+          (i) 编码分布 <span class="m">&phi;<sub>&theta;</sub>(x) &isin; &Delta;<sup>d&minus;1</sup></span>（Softmax 概率单纯形，<span class="m">&phi;<sub>i</sub> &ge; 0</span> 且 <span class="m">&sum;<sub>i</sub>&thinsp;&phi;<sub>i</sub> = 1</span>）；
+          (ii) 受控生成元 <span class="m"><span class="bf">Q</span><sub>&omega;</sub>(u) &isin; <span class="rm">&#x2133;</span><sub>d</sub></span> 为严格 <strong>Metzler 速率矩阵</strong>（非对角项 <span class="m">Q<sub>ij</sub> &ge; 0</span>，对角项 <span class="m">Q<sub>ii</sub> = &minus;&sum;<sub>j&ne;i</sub> Q<sub>ij</sub></span>），由此保证 <span class="m"><span class="bf">P</span><sub>&tau;</sub>(u) = <span class="rm">exp</span>(&tau;<span class="bf">Q</span><sub>&omega;</sub>(u))</span> 对任意 <span class="m">&tau; &ge; 0</span> 严格行随机且所有特征值满足 Gershgorin 谱界 <span class="m"><span class="rm">Re</span>(&lambda;<sub>k</sub>) &le; 0</span>；
+          (iii) 对偶基 <span class="m">&psi;<sub>&eta;</sub>(y) &isin; <span class="bb">&Ropf;</span><sub>+</sub><sup>d</sup></span> 满足参考测度归一化 <span class="m"><span class="bb">&Eopf;</span><sub>p<sub><span class="rm">ref</span></sub></sub>[&psi;<sub>&eta;</sub>(y)] = <span class="bf">1</span></span>，从而在任意时刻严格守恒 <span class="m">&int; p<sub>&tau;</sub>(y &mid; x, u)&thinsp;<span class="rm">d</span>y = &phi;<sub>&theta;</sub>(x)<sup><span class="rm">&top;</span></sup><span class="bf">P</span><sub>&tau;</sub>(u)<span class="bf">1</span> &equiv; 1</span>。
+        </span>
+        <span class="en">
+          <strong>Structural invariants:</strong>
+          (i) <span class="m">&phi;<sub>&theta;</sub>(x) &isin; &Delta;<sup>d&minus;1</sup></span> lies on the probability simplex (softmax);
+          (ii) <span class="m"><span class="bf">Q</span><sub>&omega;</sub>(u)</span> is a valid <strong>Metzler generator</strong> (<span class="m">Q<sub>ij</sub> &ge; 0</span> for <span class="m">i &ne; j</span>, <span class="m">Q<sub>ii</sub> = &minus;&sum;<sub>j&ne;i</sub> Q<sub>ij</sub></span>), ensuring <span class="m"><span class="bf">P</span><sub>&tau;</sub>(u) = <span class="rm">exp</span>(&tau;<span class="bf">Q</span><sub>&omega;</sub>(u))</span> is strictly row-stochastic for all <span class="m">&tau; &ge; 0</span> with Gershgorin spectral bound <span class="m"><span class="rm">Re</span>(&lambda;<sub>k</sub>) &le; 0</span> and Perron–Frobenius equilibrium as <span class="m">&tau; &rarr; &infin;</span>;
+          (iii) non-negative dual basis <span class="m">&psi;<sub>&eta;</sub>(y) &isin; <span class="bb">&Ropf;</span><sub>+</sub><sup>d</sup></span> normalized to <span class="m"><span class="bb">&Eopf;</span><sub>p<sub><span class="rm">ref</span></sub></sub>[&psi;<sub>&eta;</sub>(y)] = <span class="bf">1</span></span> enforces exact conservation <span class="m">&int; p<sub>&tau;</sub>(y &mid; x, u)&thinsp;<span class="rm">d</span>y &equiv; 1</span> everywhere.
+        </span>
       </div>
     </div>
 
-    <h2><span class="sec-num">01</span><span data-zh="方法对照：生成式采样、潜空间点预测与概率半群算子" data-en="Dynamical Paradigms: Generative Sampling, Latent Regression, and Markov Semigroups">方法对照：生成式采样、潜空间点预测与概率半群算子</span></h2>
-    <p class="prose" data-zh="下面三幅实时动画展示同一个物理场景——粒子从对称双势阱顶部（x=0）释放，真实物理下 50% 滚入左阱、50% 滚入右阱。三种世界模型给出了截然不同的数学建模方式："
-       data-en="Consider releasing a thermal particle from the symmetric barrier top (x = 0) of a double-well potential, where exact physics splits 50% left and 50% right. The three paradigms model this transition fundamentally differently:">
-      下面三幅实时动画展示同一个物理场景——粒子从对称双势阱顶部（x=0）释放，真实物理下 50% 滚入左阱、50% 滚入右阱。三种世界模型给出了截然不同的数学建模方式：
-    </p>
+    <h2><span class="sec-num">01</span><span class="zh">数学原理与方法对照（面向算法工程师）</span><span class="en">Mathematical Formulation &amp; Paradigm Comparison</span></h2>
 
+    <!-- 4 Rigorous Mathematical Propositions (2x2 Editorial Grid, ZERO Card Boxes) -->
+    <div class="math-grid">
+      <div class="prop-item accent">
+        <div class="prop-k">PROPOSITION 1 &middot; COLLAPSE-FREE VARIATIONAL OBJECTIVE</div>
+        <h4><span class="zh">精确 Binary NCE 密度比目标：为什么坍塌解对应损失上界</span><span class="en">Exact Binary NCE: Why Collapse Maximizes Loss</span></h4>
+        <div class="prop-eq">
+          <div class="eq-line">
+            <span class="rm">&#x2112;</span><sub><span class="rm">BNCE</span></sub>
+            <span class="rm">&nbsp;=&nbsp;</span>
+            <span class="bb">&Eopf;</span><sub><span class="rm">pos</span></sub><span class="rm">[&thinsp;log(1 + </span><span class="frac"><span class="fnum">M</span><span class="fden">K<sub>&tau;</sub>(x, y; u)</span></span><span class="rm">)&thinsp;]</span>
+          </div>
+          <div class="eq-line" style="padding-left:2.4em;">
+            <span class="rm">+&nbsp;</span>M&thinsp;<span class="bb">&Eopf;</span><sub><span class="rm">neg</span></sub><span class="rm">[&thinsp;log(1 + </span><span class="frac"><span class="fnum">K<sub>&tau;</sub>(x, y&prime;; u)</span><span class="fden">M</span></span><span class="rm">)&thinsp;]</span>
+          </div>
+        </div>
+        <p>
+          <span class="zh">对于任意负样本数 <span class="m">M</span>，对函数 <span class="m">K<sub>&tau;</sub></span> 求变分极值可得唯一全局最优解 <span class="m">K<sub>&tau;</sub><sup>*</sup> = p<sub>&tau;</sub>(y&mid;x,u)/p<sub><span class="rm">ref</span></sub>(y)</span>。若编码器坍塌为常数（<span class="m">&phi; &equiv; <span class="rm">const</span></span> 或 <span class="m">&psi; &equiv; <span class="bf">1</span></span>），则 <span class="m">K<sub>&tau;</sub> &equiv; 1</span>，此时损失退化为严格上界（区分度为零的最大交叉熵），而不是零。对照 JEPA 的自指回归目标 <span class="m"><span class="bb">&Eopf;</span>[&Vert;P(E(x),u) &minus; E(y)&Vert;&sup2;]</span>（<span class="m">E &equiv; <span class="bf">0</span></span> 即达平凡全局最小值 0），DPSA <strong>无需 EMA、Stop-Gradient 或 VICReg/SIGReg</strong>。</span>
+          <span class="en">Taking the functional derivative w.r.t. <span class="m">K<sub>&tau;</sub></span> yields the unique Bayes-optimal minimizer <span class="m">K<sub>&tau;</sub><sup>*</sup> = p<sub>&tau;</sub>(y&mid;x,u)/p<sub><span class="rm">ref</span></sub>(y)</span>. Any collapsed representation (<span class="m">&phi; &equiv; <span class="rm">const</span></span> or <span class="m">&psi; &equiv; <span class="bf">1</span></span>) forces <span class="m">K<sub>&tau;</sub> &equiv; 1</span>, attaining the trivial upper bound (maximum loss) rather than zero—unlike JEPA's self-referential <span class="m"><span class="bb">&Eopf;</span>[&Vert;P(E(x),u)&minus;E(y)&Vert;&sup2;]</span>. Thus DPSA requires <strong>zero EMA, stop-gradient, or SIGReg</strong>.</span>
+        </p>
+      </div>
+
+      <div class="prop-item">
+        <div class="prop-k">PROPOSITION 2 &middot; SEMIGROUP COMPOSITION &amp; DUAL READOUT</div>
+        <h4><span class="zh">Chapman–Kolmogorov 协议复合与零训练泛函读出</span><span class="en">Chapman–Kolmogorov Composition &amp; 0-Training Readout</span></h4>
+        <div class="prop-eq">
+          <div class="eq-line">
+            <span class="bb">&Eopf;</span><span class="rm">[</span>f(Y) <span class="rm">&mid;</span> x, <span class="rm">proto</span><span class="rm">]</span>
+            <span class="rm">&nbsp;=&nbsp;</span>
+            &phi;<sub>&theta;</sub>(x)<sup><span class="rm">&top;</span></sup>
+            <span class="rm">(</span>
+            <span class="op-stack"><span class="os-top">L</span><span class="os-sym">&prod;</span><span class="os-bot">k=1</span></span>
+            <span class="rm">exp(</span>&tau;<sub>k</sub><span class="bf">Q</span><sub>&omega;</sub>(u<sub>k</sub>)<span class="rm">))</span>
+            <span class="bf">w</span><sub>f</sub>
+          </div>
+          <div class="eq-line" style="padding-left:2.4em;">
+            <span class="rm">where &nbsp;</span><span class="bf">w</span><sub>f</sub> <span class="rm">&nbsp;=&nbsp;</span> <span class="bb">&Eopf;</span><sub>p<sub><span class="rm">ref</span></sub></sub><span class="rm">[</span>f(y)&thinsp;&psi;<sub>&eta;</sub>(y)<span class="rm">]</span>
+          </div>
+        </div>
+        <p>
+          <span class="zh">仅在单阶段恒定控制 <span class="m">(u, &tau;)</span> 上训练后，由马尔可夫半群的 Chapman–Kolmogorov 恒等式，任意分段常数多阶段协议自动等价于随机矩阵连乘 <span class="m"><span class="bf">P</span><sub><span class="rm">proto</span></sub> = &prod;<sub>k</sub> <span class="rm">exp</span>(&tau;<sub>k</sub><span class="bf">Q</span>(u<sub>k</sub>))</span>，且对控制变量 <span class="m">(u<sub>k</sub>, &tau;<sub>k</sub>)</span> 全程可微（支持直接梯度反传做逆向实验设计）。对任意事后新定义的可观测量 <span class="m">f(y)</span>，只需在参考池上做一次无梯度内积求 <span class="m"><span class="bf">w</span><sub>f</sub> &isin; <span class="bb">&Ropf;</span><sup>d</sup></span> 即可直接读出条件期望，<strong>零探针训练</strong>。</span>
+          <span class="en">Trained solely on single-stage constant controls, arbitrary unseen multi-stage protocols compose via <span class="m"><span class="bf">P</span><sub><span class="rm">proto</span></sub> = &prod;<sub>k</sub> <span class="rm">exp</span>(&tau;<sub>k</sub><span class="bf">Q</span>(u<sub>k</sub>))</span> while remaining end-to-end differentiable w.r.t. <span class="m">(u<sub>k</sub>, &tau;<sub>k</sub>)</span> for inverse design. For any post-hoc observable <span class="m">f(y)</span>, conditional expectations follow by one-line dual projection <span class="m"><span class="bf">w</span><sub>f</sub> = <span class="bb">&Eopf;</span><sub>p<sub><span class="rm">ref</span></sub></sub>[f(y)&psi;<sub>&eta;</sub>(y)]</span> with <strong>zero probe gradient descent</strong>.</span>
+        </p>
+      </div>
+
+      <div class="prop-item">
+        <div class="prop-k">PROPOSITION 3 &middot; MANY-BODY SCALING (NEURAL BBGKY)</div>
+        <h4><span class="zh">突破 <span class="m">m<sup>K</sup></span> 组合秩墙：O(Km&sup2;) 耦合单纯形主方程</span><span class="en">Breaking the <span class="m">m<sup>K</sup></span> Rank Wall: O(Km&sup2;) Coupled-Simplex</span></h4>
+        <div class="prop-eq">
+          <div class="eq-line">
+            <span class="bf">p</span><sup>(k)</sup><sub>t+&Delta;t</sub>
+            <span class="rm">&nbsp;=&nbsp;</span>
+            <span class="bf">p</span><sup>(k)</sup><sub>t</sub>
+            <span class="rm">(</span><span class="bf">I</span> <span class="rm">+</span> &Delta;t&thinsp;<span class="bf">Q</span><sub><span class="rm">loc</span></sub>(u, <span class="bf">p</span><sub><span class="rm">&#x1D4A9;</span>(k)</sub>)<span class="rm">)</span>
+          </div>
+          <div class="eq-line" style="padding-left:2.4em;">
+            <span class="rm">s.t. &nbsp;</span>&Delta;t&thinsp;<span class="rm">(&minus;</span>Q<sub>ii</sub><span class="rm">) &le; 0.95 &lt; 1</span>
+          </div>
+        </div>
+        <p>
+          <span class="zh">全局单一单纯形面对 <span class="m">K</span> 体空间系统会撞上 <span class="m">m<sup>K</sup></span> 组合秩墙。我们将体系分解为共享权重的局域单纯形场 <span class="m"><span class="bf">p</span><sup>(k)</sup> &isin; &Delta;<sup>m&minus;1</sup></span>，其局域生成元受空间 6-邻域分布聚合量调制，并采用<strong>有界速率一致化步进（Uniformization）</strong>：通过光滑截断保证 <span class="m">&Delta;t(&minus;Q<sub>ii</sub>) &le; 0.95</span>，使转移矩阵 <span class="m"><span class="bf">I</span> + &Delta;t<span class="bf">Q</span><sub><span class="rm">loc</span></sub></span> 每步严格行随机，<strong>无需 <code>matrix_exp</code></strong>、复杂度线性 <span class="m">O(Km&sup2;)</span>，且天然平移/八面体等变，实现 <span class="m">L=16 &rarr; L=24</span> 零样本尺寸外推。</span>
+          <span class="en">To overcome the <span class="m">m<sup>K</sup></span> many-body rank wall, each spatial cell <span class="m">k</span> maintains a local simplex <span class="m"><span class="bf">p</span><sup>(k)</sup> &isin; &Delta;<sup>m&minus;1</sup></span> whose Metzler generator depends on octahedral-invariant neighbor summaries. Smoothly bounding exit rates <span class="m">&Delta;t(&minus;Q<sub>ii</sub>) &le; 0.95</span> guarantees <span class="m"><span class="bf">I</span> + &Delta;t<span class="bf">Q</span><sub><span class="rm">loc</span></sub></span> stays strictly row-stochastic forever in <span class="m">O(Km&sup2;)</span> with <strong>zero <code>matrix_exp</code></strong> and exact zero-shot box-size scaling (<span class="m">L=16 &rarr; L=24</span>).</span>
+        </p>
+      </div>
+
+      <div class="prop-item">
+        <div class="prop-k">PROPOSITION 4 &middot; SYMMETRY BREAKING &amp; SPECTRAL BOUND</div>
+        <h4><span class="zh">为何 MSE 潜空间点预测在相变中必然失效 + 已知理论边界</span><span class="en">Why MSE Fails Under Symmetry Breaking &amp; Known Bounds</span></h4>
+        <div class="prop-eq">
+          <div class="eq-line">
+            <span class="rm">arg&thinsp;min</span><sub>z&#x0302;</sub>&thinsp;<span class="bb">&Eopf;</span><span class="rm">[&Vert;</span>z&#x0302; <span class="rm">&minus;</span> Z<sub>&tau;</sub><span class="rm">&Vert;&sup2;]</span>
+            <span class="rm">&nbsp;=&nbsp;</span>
+            <span class="bb">&Eopf;</span><span class="rm">[</span>Z<sub>&tau;</sub> <span class="rm">&mid;</span> x<sub>0</sub><span class="rm">]</span>
+          </div>
+          <div class="eq-line" style="padding-left:2.4em;">
+            <span class="frac"><span class="fnum"><span class="rm">|</span>&thinsp;<span class="rm">Im</span>(&lambda;)&thinsp;<span class="rm">|</span></span><span class="fden"><span class="rm">|</span>&thinsp;<span class="rm">Re</span>(&lambda;)&thinsp;<span class="rm">|</span></span></span>
+            <span class="rm">&nbsp;&le;&nbsp;cot(</span><span class="frac"><span class="fnum">&pi;</span><span class="fden">d</span></span><span class="rm">)</span>
+          </div>
+        </div>
+        <p>
+          <span class="zh">在 3D 嵌段高分子自发相分离中，条纹取向（X/Y/Z）与相位完全对称破缺：即便给 3D-JEPA 配备 LayerNorm 与多步滚动训练（彻底不炸 NaN），确定性 MSE 最优预测在数学上仍塌向均匀熔体均值 <span class="m"><span class="bb">&Eopf;</span>[Z<sub>&tau;</sub> &mid; x<sub>0</sub>]</span>（下表实测 MAE 高出 DPSA 10–22 倍）。<strong>诚实边界（Dmitriev–Dynkin 特征值锥定理）</strong>：有限维实 Metzler 矩阵特征值满足 <span class="m">|<span class="rm">Im</span>(&lambda;)|/|<span class="rm">Re</span>(&lambda;)| &le; <span class="rm">cot</span>(&pi;/d)</span>，因此 DPSA 的主场是<strong>耗散、热扩散、相变与随机控制</strong>，而非无摩擦高 Q 值相干波动/轨道力学。</span>
+          <span class="en">In spontaneous 3D phase separation, lamellar orientation and phase break symmetry stochastically: even armored with LayerNorm and 4-step rollout loss, MSE-optimal point prediction collapses to the uniform melt mean (10–22&times; higher MAE below). <strong>Honest boundary (Dmitriev–Dynkin cone theorem)</strong>: any <span class="m">d&times;d</span> real Metzler matrix obeys <span class="m">|<span class="rm">Im</span>(&lambda;)|/|<span class="rm">Re</span>(&lambda;)| &le; <span class="rm">cot</span>(&pi;/d)</span>, making DPSA ideal for <strong>dissipative, diffusive, and stochastic physics</strong> rather than frictionless high-Q coherent waves.</span>
+        </p>
+      </div>
+    </div>
+
+    <!-- Visual 3-Paradigm Strip -->
     <div class="fig-grid-3">
       <div class="paradigm-col">
         <canvas id="miniGen" width="360" height="225"></canvas>
         <div class="paradigm-title">
-          <h3 data-zh="生成式模型（Diffusion / Flow）" data-en="Generative (Diffusion / Flow)">生成式模型（Diffusion / Flow）</h3>
-          <span class="paradigm-tag">Micro Coords</span>
+          <h3><span class="zh">生成式采样（Diffusion / Flow）</span><span class="en">Generative (Diffusion / Flow)</span></h3>
+          <span class="paradigm-tag">Micro ODE / MC</span>
         </div>
-        <p data-zh="在微观坐标/像素空间反复去噪采样。能刻画多峰分布，但必须对每个阶段跑大量蒙特卡洛粒子与 ODE 去噪步（33× 长时程比 DPSA 慢 115 倍），且逐阶段累积采样误差。"
-           data-en="Iteratively denoises microscopic coordinates. Captures multimodality, but requires heavy Monte Carlo sampling and ODE steps at every stage (115× slower than DPSA on 33× rollouts) while accumulating drift.">
-          在微观坐标/像素空间反复去噪采样。能刻画多峰分布，但必须对每个阶段跑大量蒙特卡洛粒子与 ODE 去噪步（33× 长时程比 DPSA 慢 115 倍），且逐阶段累积采样误差。
+        <p>
+          <span class="zh">在坐标空间迭代求解流/扩散 ODE。可表示多峰分布，但多阶段需反复蒙特卡洛采样（33&times; 外推耗时 115 ms，比 DPSA 慢 115&times;）且误差逐段累积。</span>
+          <span class="en">Solves conditional flow/diffusion ODEs in coordinate space. Captures multimodality, but multi-stage rollouts require costly MC sampling (115&times; slower at 33&times; horizon) with compounding drift.</span>
         </p>
       </div>
 
       <div class="paradigm-col">
         <canvas id="miniJepa" width="360" height="225"></canvas>
         <div class="paradigm-title">
-          <h3 data-zh="潜空间点预测（JEPA 家族）" data-en="Latent Point Regression (JEPA)">潜空间点预测（JEPA 家族）</h3>
-          <span class="paradigm-tag">Latent Point</span>
+          <h3><span class="zh">潜空间点预测（JEPA 家族）</span><span class="en">Latent Point Regression (JEPA)</span></h3>
+          <span class="paradigm-tag">Self-Ref MSE</span>
         </div>
-        <p data-zh="舍弃像素，但目标函数仍最小化自指点预测误差：常数输出得零损失，被迫打 EMA / VICReg / SIGReg 补丁；遇对称分叉时倾向输出均值幽灵态，且长时程缺少严格概率守恒。"
-           data-en="Drops pixels, yet minimizes self-referential latent regression error: constant output achieves zero MSE (requiring EMA/VICReg/SIGReg patches), averages bifurcations, and lacks strict probability conservation.">
-          舍弃像素，但目标函数仍最小化自指点预测误差：常数输出得零损失，被迫打 EMA / VICReg / SIGReg 补丁；遇对称分叉时倾向输出均值幽灵态，且长时程缺少严格概率守恒。
+        <p>
+          <span class="zh">需 VICReg / SIGReg / LayerNorm 防止表示坍塌与滚动发散；在对称分叉与 3D 自发对称破缺下，点估计仍塌向低概率均值态。</span>
+          <span class="en">Requires VICReg / SIGReg / LayerNorm to avoid collapse and divergence; under bifurcations and 3D symmetry breaking, point regression collapses toward the low-density mean.</span>
         </p>
       </div>
 
       <div class="paradigm-col">
         <canvas id="miniDpsa" width="360" height="225"></canvas>
         <div class="paradigm-title">
-          <h3 data-zh="概率半群算子（DPSA）" data-en="Markov Semigroup (DPSA)">概率半群算子（DPSA）</h3>
-          <span class="paradigm-tag ours">Our Paradigm</span>
+          <h3><span class="zh">受控马尔可夫半群（DPSA）</span><span class="en">Markov Semigroup (DPSA)</span></h3>
+          <span class="paradigm-tag ours">Operator Algebra</span>
         </div>
-        <p data-zh="直接用无偏对比密度比（Binary NCE）学习受控跳转算子 exp(&tau;Q(u))：坍塌天然得最差分、无需防坍塌正则；严格保概率永不发散，任意多阶段连乘且零训练读出任意新指标。"
-           data-en="Learns controlled operator exp(&tau;Q(u)) via exact Binary NCE: collapse maximizes loss (zero anti-collapse hacks), probability is strictly conserved forever, stages compose via matrix product, and any observable reads out training-free.">
-          直接用无偏对比密度比（Binary NCE）学习受控跳转算子 exp(&tau;Q(u))：坍塌天然得最差分、无需防坍塌正则；严格保概率永不发散，任意多阶段连乘且零训练读出任意新指标。
-        </p>
-      </div>
-    </div>
-
-    <div class="steps-strip">
-      <div class="step-item">
-        <div class="step-k">01 / ENCODE</div>
-        <h4 data-zh="状态编码为经典叠加态" data-en="Classical Superposition">状态编码为经典叠加态</h4>
-        <p data-zh="&phi;(x₀) 把微观构型或 3D 局域场映射到 d 个涌现宏观原型的概率单纯形上（非负、和恒等于 1）。"
-           data-en="&phi;(x₀) maps atoms or 3D cells onto a probability simplex over d emergent macrostates.">
-          &phi;(x₀) 把微观构型或 3D 局域场映射到 d 个涌现宏观原型的概率单纯形上（非负、和恒等于 1）。
-        </p>
-      </div>
-      <div class="step-item">
-        <div class="step-k">02 / PROPAGATE</div>
-        <h4 data-zh="实验条件对应演化算子" data-en="Composable Operators">实验条件对应演化算子</h4>
-        <p data-zh="每个控制参数 u 生成合法 Q 矩阵；三步退火协议直接连乘 exp(&tau;₁Q₁)&middot;exp(&tau;₂Q₂)&middot;exp(&tau;₃Q₃)。"
-           data-en="Each condition u yields a Metzler Q-matrix; any multi-stage protocol composes as a matrix product.">
-          每个控制参数 u 生成合法 Q 矩阵；三步退火协议直接连乘 exp(&tau;₁Q₁)&middot;exp(&tau;₂Q₂)&middot;exp(&tau;₃Q₃)。
-        </p>
-      </div>
-      <div class="step-item">
-        <div class="step-k">03 / COUPLE</div>
-        <h4 data-zh="多体系统采用局域耦合" data-en="Coupled Local Simplices">多体系统采用局域耦合</h4>
-        <p data-zh="3D 空间每个子块维护小型单纯形并与 6 个邻居耦合，O(Km&sup2;) 线性扩展，小盒训练零样本测大盒。"
-           data-en="Each 3D cell evolves a local simplex coupled to 6 neighbors in O(Km&sup2;), scaling zero-shot from L=16 to L=24.">
-          3D 空间每个子块维护小型单纯形并与 6 个邻居耦合，O(Km&sup2;) 线性扩展，小盒训练零样本测大盒。
-        </p>
-      </div>
-      <div class="step-item accent">
-        <div class="step-k">04 / MEASURE</div>
-        <h4 data-zh="零训练对偶投影读出" data-en="Training-Free Readout">零训练对偶投影读出</h4>
-        <p data-zh="对任意新物理量 f(y)，算一次参考期望 w_f = E[f(y)&psi;(y)] 即可与演化态点积读出，无需训练探针。"
-           data-en="For any unseen observable f(y), compute w_f = E[f(y)&psi;(y)] once and dot with the evolved state.">
-          对任意新物理量 f(y)，算一次参考期望 w_f = E[f(y)&psi;(y)] 即可与演化态点积读出，无需训练探针。
+        <p>
+          <span class="zh">直接以 Binary NCE 估计密度比算子 <span class="m"><span class="rm">exp</span>(&tau;<span class="bf">Q</span>(u))</span>：零防坍塌正则、严格保概率永不发散、1 ms 解析直达 33&times; 玻尔兹曼热平衡。</span>
+          <span class="en">Directly estimates density-ratio operator <span class="m"><span class="rm">exp</span>(&tau;<span class="bf">Q</span>(u))</span> via Binary NCE: zero anti-collapse hacks, strict probability conservation, 1 ms analytic 33&times; Boltzmann equilibrium.</span>
         </p>
       </div>
     </div>
@@ -374,93 +468,92 @@
       <table class="booktabs">
         <thead>
           <tr>
-            <th data-zh="严格同参数量公平基准（RTX 4090 实测）" data-en="Strictly Parameter-Matched Fair Benchmark (RTX 4090)">严格同参数量公平基准（RTX 4090 实测）</th>
-            <th class="num" data-zh="参数量" data-en="Params">参数量</th>
-            <th data-zh="防坍塌/探针" data-en="Reg / Probe">防坍塌/探针</th>
-            <th class="num" data-zh="多阶段未见协议 MAE" data-en="Multi-Stage MAE">多阶段未见协议 MAE</th>
-            <th class="num" data-zh="长时程 / 大尺寸外推" data-en="Extrapolation">长时程 / 大尺寸外推</th>
+            <th><span class="zh">严格同参数量、同步数公平基准（RTX 4090 实测）</span><span class="en">Strictly Parameter- &amp; Step-Matched Fair Benchmark (RTX 4090)</span></th>
+            <th class="num"><span class="zh">参数量</span><span class="en">Params</span></th>
+            <th><span class="zh">正则 / 读出方式</span><span class="en">Reg / Readout</span></th>
+            <th class="num"><span class="zh">多阶段未见协议 MAE</span><span class="en">Multi-Stage MAE</span></th>
+            <th class="num"><span class="zh">长时程 / 大尺寸外推</span><span class="en">Extrapolation</span></th>
           </tr>
         </thead>
         <tbody id="fairBenchBody">
           
 <tr class="ours">
-  <td><strong>2D · DPSA-BNCE (Ours)</strong></td>
+  <td><strong>2D &middot; DPSA-BNCE (Ours)</strong></td>
   <td class="num">596k</td>
   <td>None / 0-Training Dual</td>
   <td class="num best">0.0152</td>
   <td class="num best">0.0449 (1.0 ms)</td>
 </tr>
 <tr>
-  <td>2D · Cond-FlowMatch (Generative)</td>
+  <td>2D &middot; Cond-FlowMatch (Generative)</td>
   <td class="num">599k</td>
   <td>Flow ODE / Direct MC</td>
   <td class="num">0.0338</td>
   <td class="num">0.0884 (115 ms)</td>
 </tr>
 <tr>
-  <td>2D · VICReg-JEPA-Large + LN</td>
+  <td>2D &middot; VICReg-JEPA-Large + LN</td>
   <td class="num">627k</td>
   <td>VICReg+LN / MLP Probe</td>
   <td class="num">0.1072</td>
   <td class="num">0.3587 (7.0 ms)</td>
 </tr>
 <tr>
-  <td>2D · Branch-JEPA-Large + LN (2026)</td>
+  <td>2D &middot; Branch-JEPA-Large + LN (2026)</td>
   <td class="num">636k</td>
   <td>Energy+LN / MLP Probe</td>
   <td class="num">0.2024</td>
   <td class="num">0.2540 (9.3 ms)</td>
 </tr>
 <tr>
-  <td>2D · LeJEPA-Large + LN</td>
+  <td>2D &middot; LeJEPA-Large + LN</td>
   <td class="num">627k</td>
   <td>SIGReg+LN / MLP Probe</td>
   <td class="num">0.2313</td>
   <td class="num">0.3885 (7.0 ms)</td>
 </tr>
 <tr class="ours">
-  <td><strong>3D MD (L=16→24) · 3D-Coupled-DPSA</strong></td>
+  <td><strong>3D MD (L=16&rarr;24) &middot; 3D-Coupled-DPSA</strong></td>
   <td class="num">802k</td>
   <td>None / 0-Training Dual</td>
-  <td class="num best">Seg 0.0165 · r² 0.0082</td>
+  <td class="num best">Seg 0.0165 &middot; r&sup2; 0.0082</td>
   <td class="num best">45k: 0.0253 (~40 ms)</td>
 </tr>
 <tr>
-  <td>3D MD (L=16→24) · 3D-JEPA-Large+LN+Rollout</td>
+  <td>3D MD (L=16&rarr;24) &middot; 3D-JEPA-Large+LN+Rollout</td>
   <td class="num">787k</td>
   <td>VICReg+LN+4-Step / MLP</td>
-  <td class="num">Seg 0.2449 · r² 0.0154</td>
+  <td class="num">Seg 0.2449 &middot; r&sup2; 0.0154</td>
   <td class="num">45k: 0.2976 (No NaN)</td>
 </tr>
 
         </tbody>
       </table>
     </div>
-    <div class="fig-caption" data-zh="表 1：同参数量、同训练步数、且给 JEPA 配备 LayerNorm 防爆装甲与有监督 MLP 探针后的公平对比结果（详见下文 3D 与 2D 实时交互实验）。"
-         data-en="Table 1: Strictly parameter- and step-matched fair benchmarks, where JEPA baselines receive LayerNorm stabilization, multi-step rollout training (3D), and supervised MLP probes, while DPSA uses zero anti-collapse regularizers and zero probe training.">
-      <strong>表 1</strong>：同参数量、同训练步数、且给 JEPA 配备 LayerNorm 防爆装甲与有监督 MLP 探针后的公平对比结果（详见下文 3D 与 2D 实时交互实验）。
+    <div class="fig-caption">
+      <span class="zh"><strong>表 1</strong>：2D（全部 ~60 万参数、3,000 步）与 3D 真实分子动力学（全部 ~80 万参数、4,000 步）的严格同预算对照。所有 JEPA 基线均配备 LayerNorm、满秩正则及有监督 MLP 探针（3D 还额外加入 4 步自回归滚动损失）；DPSA 全程零防坍塌正则、零探针训练。</span>
+      <span class="en"><strong>Table 1</strong>: Strictly matched parameter and step budgets across 2D (~600k params, 3,000 steps) and real 3D MD (~800k params, 4,000 steps). All JEPA baselines receive LayerNorm, anti-collapse regularization, and supervised MLP probes (plus 4-step rollout training in 3D); DPSA uses zero regularizers and zero probe training.</span>
     </div>
   </section>
 
   <!-- ==================== SECTION 02: WEBGL2 3D POLYMER MD ==================== -->
   <section id="sec-3d">
-    <h2><span class="sec-num">02</span><span data-zh="真实 3D 分子动力学：41,470 颗高分子珠子的零样本尺度外推" data-en="Real 3D Molecular Dynamics: Zero-Shot Scaling to 41,470 Polymer Beads">真实 3D 分子动力学：41,470 颗高分子珠子的零样本尺度外推</span></h2>
-    <p class="prose" data-zh="数据全部由最新版 PYGAMD v1.5.1 在 GPU 上真实运行耗散粒子动力学（DPD，A₅B₅ 嵌段共聚物）生成。3D-Coupled-DPSA 仅在 L=16（12,290 珠）的恒定排斥参数 &alpha; 轨迹上训练，测试时直接零样本迁移到 3.4 倍体积的 L=24（41,470 珠）大盒子，约 40 毫秒一口气推演完 20,000 步未见三阶段热循环（骤冷 &alpha;=56 → 部分融化 &alpha;=31 → 重排 &alpha;=48）。"
-       data-en="All trajectories are generated with PYGAMD v1.5.1 GPU Dissipative Particle Dynamics (A₅B₅ diblock copolymer melt). 3D-Coupled-DPSA trains exclusively on constant-&alpha; runs in an L=16 box (12,290 beads) and generalizes zero-shot to a 3.4× larger L=24 box (41,470 beads) across unseen multi-stage thermal cycles in ~40 ms.">
-      数据全部由最新版 PYGAMD v1.5.1 在 GPU 上真实运行耗散粒子动力学（DPD，A₅B₅ 嵌段共聚物）生成。3D-Coupled-DPSA 仅在 L=16（12,290 珠）的恒定排斥参数 &alpha; 轨迹上训练，测试时直接零样本迁移到 3.4 倍体积的 L=24（41,470 珠）大盒子，约 40 毫秒一口气推演完 20,000 步未见三阶段热循环（骤冷 &alpha;=56 → 部分融化 &alpha;=31 → 重排 &alpha;=48）。
+    <h2><span class="sec-num">02</span><span class="zh">真实 3D 分子动力学：41,470 颗高分子珠子的零样本尺度外推</span><span class="en">Real 3D Molecular Dynamics: Zero-Shot Scaling to 41,470 Polymer Beads</span></h2>
+    <p class="prose">
+      <span class="zh">数据由最新版 PYGAMD v1.5.1 在 GPU 上运行耗散粒子动力学（DPD，A<sub>5</sub>B<sub>5</sub> 嵌段共聚物）生成。3D-Coupled-DPSA 仅在 <span class="m">L=16</span>（12,290 珠）的恒定排斥参数 <span class="m">&alpha;<sub>AB</sub></span> 轨迹上训练，测试时零样本外推至 3.4 倍体积的 <span class="m">L=24</span>（41,470 珠）大盒子，约 40 ms 完成 20,000 步未见三阶段热循环（骤冷 <span class="m">&alpha;=56</span> &rarr; 融化 <span class="m">&alpha;=31</span> &rarr; 重排 <span class="m">&alpha;=48</span>）。</span>
+      <span class="en">Trajectories are simulated with PYGAMD v1.5.1 GPU Dissipative Particle Dynamics (A<sub>5</sub>B<sub>5</sub> diblock melt). 3D-Coupled-DPSA trains strictly on constant-<span class="m">&alpha;<sub>AB</sub></span> runs in <span class="m">L=16</span> (12,290 beads) and generalizes zero-shot to a 3.4&times; larger <span class="m">L=24</span> box (41,470 beads) across unseen multi-stage thermal cycles in ~40 ms.</span>
     </p>
 
     <div class="lab-split-3d">
-      <!-- Left: Seamless Light-Studio WebGL2 3D Cube -->
       <div>
         <canvas id="glCanvas3d" class="gl-stage" width="560" height="560"></canvas>
         <div class="legend-inline">
           <div>
-            <span class="swatch" style="background:#d9384a;"></span><span data-zh="A 嵌段微相" data-en="A-Block Domain">A 嵌段微相</span>
+            <span class="swatch" style="background:#d9384a;"></span><span class="zh">A 嵌段微相</span><span class="en">A-Block Domain</span>
             &nbsp;&nbsp;
-            <span class="swatch" style="background:#1e6bb8;"></span><span data-zh="B 嵌段微相" data-en="B-Block Domain">B 嵌段微相</span>
+            <span class="swatch" style="background:#1e6bb8;"></span><span class="zh">B 嵌段微相</span><span class="en">B-Block Domain</span>
           </div>
-          <div id="stageBadge3d" style="font-family:'SF Mono',Menlo,monospace; font-weight:600; color:var(--ink);">Stage 3 · &alpha;=48</div>
+          <div id="stageBadge3d" style="font-family:'SF Mono',Menlo,monospace; font-weight:600; color:var(--ink);">Stage 3 &middot; &alpha;=48</div>
         </div>
         <div class="ctrl-bar">
           <button class="ctrl-action" id="btnPlay3d" onclick="togglePlay3d()">Pause</button>
@@ -469,34 +562,33 @@
           <button class="ctrl-link" onclick="resetCam3d()">Reset View</button>
         </div>
         <div class="slider-line">
-          <span data-zh="仿真时间步" data-en="Timestep">仿真时间步</span>
+          <span><span class="zh">仿真时间步</span><span class="en">Timestep</span></span>
           <input type="range" id="sliderT3d" min="0" max="20" value="18" oninput="onScrub3d()" />
           <span id="lblT3d">18k</span>
         </div>
         <div class="slider-line">
-          <span data-zh="3D 剖切面" data-en="Cutaway">3D 剖切面</span>
+          <span><span class="zh">3D 剖切面</span><span class="en">Cutaway</span></span>
           <input type="range" id="sliderCut3d" min="0.0" max="0.88" step="0.02" value="0.24" oninput="onCut3d()" />
           <span id="lblCut3d">24%</span>
         </div>
         <div class="slider-line">
-          <span data-zh="等值面阈值" data-en="Iso Level">等值面阈值</span>
+          <span><span class="zh">等值面阈值</span><span class="en">Iso Level</span></span>
           <input type="range" id="sliderIso3d" min="0.14" max="0.62" step="0.02" value="0.28" oninput="onCut3d()" />
           <span id="lblIso3d">0.28</span>
         </div>
-        <div class="fig-caption" data-zh="图 2a：按住画面 360° 旋转、滚轮缩放，拖动剖切面切开 41,470 珠子形成的 3D 双连续/层状微相结构（全分辨率 24³ WebGL2 实时等值面光线步进）。"
-             data-en="Figure 2a: Drag to orbit 360°, scroll to zoom, and slide Cutaway to inspect internal 3D microphase domains of the 41,470-bead melt (full 24³ WebGL2 raymarched isosurface).">
-          <strong>图 2a</strong>：按住画面 360° 旋转、滚轮缩放，拖动剖切面切开 41,470 珠子形成的 3D 双连续/层状微相结构（全分辨率 24³ WebGL2 实时等值面光线步进）。
+        <div class="fig-caption">
+          <span class="zh"><strong>图 2a</strong>：鼠标 360&deg; 拖拽旋转、滚轮缩放，拖动剖切面切开 41,470 珠子形成的 3D 互穿层状微相结构（全分辨率 24&sup3; WebGL2 实时等值面光线步进）。</span>
+          <span class="en"><strong>Figure 2a</strong>: Drag to orbit 360&deg;, scroll to zoom, and slide Cutaway to inspect internal 3D microphase domains of the 41,470-bead melt (full 24&sup3; WebGL2 raymarched isosurface).</span>
         </div>
       </div>
 
-      <!-- Right: Publication-Style White-Background Charts -->
       <div>
         <div class="ctrl-bar" id="dpdProtoBtns" style="padding-top:0;"></div>
         <canvas id="canvas3dChartSeg" class="chart-cv" width="760" height="255" style="margin-bottom:18px;"></canvas>
         <canvas id="canvas3dChartBs" class="chart-cv" width="760" height="255"></canvas>
-        <div class="fig-caption" id="chart3dCaption" data-zh="图 2b：黑色实线为真实 PYGAMD v1.5.1 GPU 仿真；朱红虚线为 3D-Coupled-DPSA（零探针训练、零防坍塌补丁）；蓝灰点线为同参数量 (~80万) 满配防爆 3D-JEPA（LayerNorm + 4 步滚动训练 + 有监督 MLP 探针）。"
-             data-en="Figure 2b: Solid charcoal = real PYGAMD v1.5.1 GPU MD; crimson dashed = 3D-Coupled-DPSA (zero probe training); slate dotted = parameter-matched (~800k) armored 3D-JEPA (LayerNorm + 4-step rollout loss + supervised MLP probe).">
-          <strong>图 2b</strong>：黑色实线为真实 PYGAMD v1.5.1 GPU 仿真；朱红虚线为 3D-Coupled-DPSA（零探针训练、零防坍塌补丁）；蓝灰点线为同参数量 (~80万) 满配防爆 3D-JEPA（LayerNorm + 4 步滚动训练 + 有监督 MLP 探针）。
+        <div class="fig-caption">
+          <span class="zh"><strong>图 2b</strong>：黑色实线 = 真实 PYGAMD v1.5.1 GPU 仿真；朱红虚线 = 3D-Coupled-DPSA（80.2万参数，零探针训练）；蓝灰点线 = 满配防爆 3D-JEPA（78.7万参数，LayerNorm + 4步滚动损失 + 有监督 MLP 探针）。</span>
+          <span class="en"><strong>Figure 2b</strong>: Solid charcoal = real PYGAMD v1.5.1 GPU MD; crimson dashed = 3D-Coupled-DPSA (802k params, 0-training readout); slate dotted = armored 3D-JEPA (787k params, LayerNorm + 4-step rollout loss + supervised MLP probe).</span>
         </div>
       </div>
     </div>
@@ -504,10 +596,10 @@
 
   <!-- ==================== SECTION 03: LIVE 2D SEMIGROUP SANDBOX ==================== -->
   <section id="sec-2d">
-    <h2><span class="sec-num">03</span><span data-zh="2D 实时概率沙盒：亲手拼接未见多阶段协议与逆向设计" data-en="Live 2D Semigroup Sandbox: Compose Unseen Protocols & Inverse Design">2D 实时概率沙盒：亲手拼接未见多阶段协议与逆向设计</span></h2>
-    <p class="prose" data-zh="该 2D DPSA 模型在训练时仅见过单阶段恒定外场与温度 (h, T) 且时长 &tau; &le; 1.5。下方浏览器直接运行真实 PyTorch 权重计算矩阵指数 exp(&tau;Q)，你可以点击画布任意移动起点 x₀、自由拼接三阶段实验，并与 500 颗实时蒙特卡洛布朗粒子对照。"
-       data-en="This 2D DPSA model was trained solely on single-stage constant controls (h, T) with &tau; &le; 1.5. Your browser runs the real PyTorch weights live via matrix exponentials exp(&tau;Q). Click anywhere to move x₀, compose arbitrary 3-stage schedules, and compare against 500 live Langevin SDE particles.">
-      该 2D DPSA 模型在训练时仅见过单阶段恒定外场与温度 (h, T) 且时长 &tau; &le; 1.5。下方浏览器直接运行真实 PyTorch 权重计算矩阵指数 exp(&tau;Q)，你可以点击画布任意移动起点 x₀、自由拼接三阶段实验，并与 500 颗实时蒙特卡洛布朗粒子对照。
+    <h2><span class="sec-num">03</span><span class="zh">2D 实时概率沙盒：多阶段半群复合与可微逆向设计</span><span class="en">Live 2D Semigroup Sandbox: Protocol Composition &amp; Inverse Design</span></h2>
+    <p class="prose">
+      <span class="zh">该 2D DPSA 模型仅在单阶段恒定控制 <span class="m">(h, T)</span> 且 <span class="m">&tau; &le; 1.5</span> 上训练。浏览器直接加载真实 PyTorch 权重计算矩阵指数 <span class="m"><span class="rm">exp</span>(&tau;<span class="bf">Q</span>)</span>：点击画布移动初态 <span class="m">x<sub>0</sub></span>、任意拼接三阶段协议，并与 500 颗实时 Langevin SDE 布朗粒子对照。</span>
+      <span class="en">Trained solely on single-stage constant controls <span class="m">(h, T)</span> with <span class="m">&tau; &le; 1.5</span>, this browser sandbox executes real PyTorch weights via live matrix exponentials <span class="m"><span class="rm">exp</span>(&tau;<span class="bf">Q</span>)</span>. Click anywhere to move <span class="m">x<sub>0</sub></span>, compose unseen 3-stage protocols, and compare against 500 live Langevin SDE particles.</span>
     </p>
 
     <div class="lab-split-2d">
@@ -515,28 +607,28 @@
         <canvas id="canvas2d" class="stage-2d" width="672" height="448"></canvas>
         <div class="legend-inline">
           <div>
-            <span class="swatch" style="background:#c81e3a;"></span><span data-zh="DPSA 概率密度云" data-en="DPSA Density">DPSA 概率密度云</span>
+            <span class="swatch" style="background:#c81e3a;"></span><span class="zh">DPSA 概率密度</span><span class="en">DPSA Density</span>
             &nbsp;&nbsp;
-            <span class="swatch" style="background:#1d5fa7;"></span><span data-zh="500 颗真实 SDE 粒子" data-en="500 Real SDE Particles">500 颗真实 SDE 粒子</span>
+            <span class="swatch" style="background:#1d5fa7;"></span><span class="zh">500 颗 SDE 粒子</span><span class="en">500 SDE Particles</span>
             &nbsp;&nbsp;
-            <span class="swatch" style="background:#0f766e;"></span><span data-zh="粒子均值（JEPA 塌缩点）" data-en="Mean (JEPA Target)">粒子均值（JEPA 塌缩点）</span>
+            <span class="swatch" style="background:#0f766e;"></span><span class="zh">粒子均值（MSE 点目标）</span><span class="en">Mean (MSE Target)</span>
           </div>
           <div id="inferBadge" style="font-family:'SF Mono',Menlo,monospace; color:var(--ink);">DPSA: 0.8 ms</div>
         </div>
 
         <div class="metrics-strip">
           <div class="m-item">
-            <div class="m-lbl" data-zh="左势阱 (x₁ < -0.5)" data-en="Left Well (x₁ < -0.5)">左势阱 (x₁ &lt; -0.5)</div>
+            <div class="m-lbl"><span class="zh">左势阱</span><span class="en">Left Well</span> (<span class="m">x<sub>1</sub> &lt; &minus;0.5</span>)</div>
             <div class="m-val" id="mDpsaL">--%</div>
             <div class="m-sub" id="mSdeL">SDE: --%</div>
           </div>
           <div class="m-item">
-            <div class="m-lbl" data-zh="势垒区 (|x₁| ≤ 0.5)" data-en="Barrier (|x₁| ≤ 0.5)">势垒区 (|x₁| &le; 0.5)</div>
+            <div class="m-lbl"><span class="zh">势垒区</span><span class="en">Barrier</span> (<span class="m">|x<sub>1</sub>| &le; 0.5</span>)</div>
             <div class="m-val" id="mDpsaB">--%</div>
             <div class="m-sub" id="mSdeB">SDE: --%</div>
           </div>
           <div class="m-item">
-            <div class="m-lbl" data-zh="右势阱 (x₁ > 0.5)" data-en="Right Well (x₁ > 0.5)">右势阱 (x₁ &gt; 0.5)</div>
+            <div class="m-lbl"><span class="zh">右势阱</span><span class="en">Right Well</span> (<span class="m">x<sub>1</sub> &gt; 0.5</span>)</div>
             <div class="m-val" id="mDpsaR">--%</div>
             <div class="m-sub" id="mSdeR">SDE: --%</div>
           </div>
@@ -547,19 +639,19 @@
         <div class="pmat-row">
           <div>
             <div class="ctrl-bar" style="padding-top:0; margin-bottom:8px;">
-              <button class="ctrl-action" onclick="replayParticles()" data-zh="重播粒子" data-en="Replay">重播粒子</button>
-              <button class="ctrl-action ghost" onclick="autoOptimizeProtocol()" data-zh="自动搜最优退火" data-en="Auto-Design">自动搜最优退火</button>
+              <button class="ctrl-action" onclick="replayParticles()"><span class="zh">重播粒子</span><span class="en">Replay</span></button>
+              <button class="ctrl-action ghost" onclick="autoOptimizeProtocol()"><span class="zh">自动搜最优退火</span><span class="en">Auto-Design</span></button>
             </div>
             <div class="ctrl-bar" style="padding:4px 0 8px; border-bottom:none; margin-bottom:0; gap:12px;">
-              <button class="ctrl-link" onclick="loadPreset('bifurc')" data-zh="势垒分叉" data-en="Bifurcation">势垒分叉</button>
-              <button class="ctrl-link" onclick="loadPreset('anneal')" data-zh="升温→骤冷" data-en="Heat→Quench">升温→骤冷</button>
-              <button class="ctrl-link" onclick="loadPreset('switch')" data-zh="三阶段反转" data-en="3-Stage Flip">三阶段反转</button>
-              <button class="ctrl-link" onclick="loadPreset('boltz')" data-zh="33× 平衡态" data-en="33× Eq">33× 平衡态</button>
+              <button class="ctrl-link" onclick="loadPreset('bifurc')"><span class="zh">势垒分叉</span><span class="en">Bifurcation</span></button>
+              <button class="ctrl-link" onclick="loadPreset('anneal')"><span class="zh">升温&rarr;骤冷</span><span class="en">Heat&rarr;Quench</span></button>
+              <button class="ctrl-link" onclick="loadPreset('switch')"><span class="zh">三阶段反转</span><span class="en">3-Stage Flip</span></button>
+              <button class="ctrl-link" onclick="loadPreset('boltz')"><span class="zh">33&times; 平衡态</span><span class="en">33&times; Eq</span></button>
             </div>
           </div>
           <div>
             <canvas id="canvasPmat" width="112" height="112" title="Live 32x32 Stochastic Matrix P"></canvas>
-            <div style="font-size:0.71rem; color:var(--muted); text-align:center; margin-top:3px; font-family:'SF Mono',Menlo,monospace;">P = &prod;exp(&tau;Q)</div>
+            <div style="font-size:0.74rem; color:var(--muted); text-align:center; margin-top:3px;"><span class="m"><span class="bf">P</span> = &prod; <span class="rm">exp</span>(&tau;<span class="bf">Q</span>)</span></div>
           </div>
         </div>
         <div id="stagesContainer"></div>
@@ -569,10 +661,10 @@
   </section>
 
   <footer>
-    <div>DPSA — Dual-Propagator Semigroup Architecture · Open-Source Research Prototype</div>
-    <div data-zh="诚实适用边界：擅长耗散、扩散、相变、自组装与随机控制；不适用于无摩擦高 Q 值纯相干机械/波动振荡。"
-         data-en="Scope: Ideal for dissipative, diffusive, phase-transition, and stochastic control physics; not for frictionless high-Q coherent oscillations.">
-      诚实适用边界：擅长耗散、扩散、相变、自组装与随机控制；不适用于无摩擦高 Q 值纯相干机械/波动振荡。
+    <div>DPSA &mdash; Dual-Propagator Semigroup Architecture &middot; MIT License</div>
+    <div>
+      <span class="zh">适用边界：耗散、热扩散、相变、自组装与随机控制；不适用于无摩擦高 Q 值相干波动/轨道系统。</span>
+      <span class="en">Domain of validity: dissipative, diffusive, phase-transition, and stochastic control physics; not frictionless high-Q coherent waves.</span>
     </div>
   </footer>
 </main>
@@ -581,15 +673,11 @@
 
 <script>
 // ============================================================================
-// 0. Bilingual Toggle (ZH / EN)
+// 0. Zero-Break CSS Bilingual Toggle (ZH / EN)
 // ============================================================================
-let curLang = "zh";
 function toggleLang() {
-  curLang = (curLang === "zh") ? "en" : "zh";
-  document.getElementById("langBtn").textContent = (curLang === "zh") ? "EN" : "中文";
-  document.querySelectorAll("[data-zh]").forEach((el) => {
-    el.textContent = el.getAttribute("data-" + curLang);
-  });
+  const isEn = document.body.classList.toggle("en");
+  document.getElementById("langBtn").textContent = isEn ? "中文" : "EN";
 }
 
 // ============================================================================
@@ -603,12 +691,10 @@ function startConceptAnimations() {
 
   function drawWellsBg(ctx, W, H) {
     ctx.fillStyle = "#f4f4f2"; ctx.fillRect(0, 0, W, H);
-    // Subtle vertical guides at x = -1, 0, +1
     ctx.strokeStyle = "#e4e4e7"; ctx.lineWidth = 1;
     for (const fx of [0.22, 0.50, 0.78]) {
       ctx.beginPath(); ctx.moveTo(W * fx, 14); ctx.lineTo(W * fx, H - 18); ctx.stroke();
     }
-    // Double-well potential U(x)
     ctx.strokeStyle = "#a1a1aa"; ctx.lineWidth = 1.6;
     ctx.beginPath();
     for (let px = 0; px < W; px++) {
@@ -625,7 +711,6 @@ function startConceptAnimations() {
     const phase = (Math.sin(tick * 0.7) * 0.5 + 0.5);
     const W = 360, H = 225;
 
-    // 1. Generative (noisy MC samples)
     drawWellsBg(cG, W, H);
     for (let i = 0; i < 90; i++) {
       const side = (i % 2 === 0 ? 1 : -1);
@@ -637,7 +722,6 @@ function startConceptAnimations() {
     cG.fillStyle = "#52525b"; cG.font = "500 11px -apple-system, sans-serif";
     cG.fillText("Iterative MC denoising (slow multi-stage)", 12, 20);
 
-    // 2. JEPA (mean collapse at barrier)
     drawWellsBg(cJ, W, H);
     cJ.strokeStyle = "rgba(29, 95, 167, 0.42)"; cJ.lineWidth = 1.3; cJ.setLineDash([4, 3]);
     cJ.beginPath(); cJ.arc(W * 0.22, H * 0.73, 18, 0, Math.PI * 2); cJ.stroke();
@@ -648,7 +732,6 @@ function startConceptAnimations() {
     cJ.fillStyle = "#52525b"; cJ.font = "500 11px -apple-system, sans-serif";
     cJ.fillText("Regressed mean = ghost barrier state", 12, 20);
 
-    // 3. DPSA (bimodal probability cloud)
     drawWellsBg(cD, W, H);
     const drawCloud = (cx, cy, rad, alpha) => {
       const g = cD.createRadialGradient(cx, cy, 1, cx, cy, rad);
@@ -738,7 +821,6 @@ function expmStochastic(Q, tau) {
 }
 function dot(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
 
-// Paper-friendly scientific crimson-amber colormap (white background -> deep crimson)
 function paperHeatColor(v) {
   v = Math.max(0, Math.min(1, v));
   const stops = [[248,248,246],[252,226,216],[244,158,136],[218,68,83],[146,16,46]];
@@ -988,7 +1070,6 @@ vec3 shadeGallery(vec3 p, vec3 N, vec3 rd, float v, bool isCap) {
   vec3 L3 = normalize(vec3(0.0, -0.85, 0.4));
   float av = abs(v);
 
-  // Refined Nature-journal crimson & cobalt matte-ceramic palette
   vec3 colA = mix(vec3(0.78, 0.14, 0.24), vec3(0.92, 0.42, 0.36), smoothstep(0.25, 0.85, av));
   vec3 colB = mix(vec3(0.10, 0.36, 0.72), vec3(0.26, 0.62, 0.88), smoothstep(0.25, 0.85, av));
   vec3 base = (v >= 0.0) ? colA : colB;
@@ -1009,7 +1090,6 @@ vec3 shadeGallery(vec3 p, vec3 N, vec3 rd, float v, bool isCap) {
 }
 
 void main() {
-  // Seamless warm-alabaster Distill gallery background (#f4f4f2)
   vec3 bg = mix(vec3(0.962, 0.962, 0.954), vec3(0.935, 0.935, 0.926), 0.5 - 0.5 * v_uv.y);
   vec3 rd = normalize(u_camFwd * 1.72 + u_camRight * v_uv.x + u_camUp * v_uv.y);
   vec3 ro = u_camPos;
@@ -1176,7 +1256,6 @@ function toggleMode3d() {
 }
 function resetCam3d() { camYaw = 0.68; camPitch = 0.44; camDist = 3.22; }
 
-// Publication-Grade Minimalist Light-Paper Line Charts
 function drawLineChart(canvasId, title, gt, dp, jp, stagesList, cursorStepK) {
   const cv = document.getElementById(canvasId), ctx = cv.getContext("2d");
   const W = cv.width, H = cv.height;
@@ -1190,7 +1269,6 @@ function drawLineChart(canvasId, title, gt, dp, jp, stagesList, cursorStepK) {
   const tx = (tk) => pad.l + (tk / maxTk) * pw;
   const ty = (v) => pad.t + (1 - (v - yMin) / (yMax - yMin)) * ph;
 
-  // Hairline horizontal grid & clean axes
   ctx.strokeStyle = "#ecece8"; ctx.lineWidth = 1;
   for (let g = 0; g <= 4; g++) {
     const yy = pad.t + (g / 4) * ph;
@@ -1257,7 +1335,6 @@ function render3dCharts() {
   drawLineChart("canvas3dChartBs", `${curProto3d} — True MD Covalent Bond Stretch <r²>`, c.gt_bs, c.dp_bs, c.jp_bs, c.stages, cursor);
 }
 
-// Launch!
 startConceptAnimations();
 buildStageUI();
 build3dProtoBtns();
