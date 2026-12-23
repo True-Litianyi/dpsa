@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.pt
+*.pth
+*.npz
+*.mst
+*.dcd
+data_3d_dpd/
+results_3d_dpd/
+.DS_Store
+.venv/
+venv/
