@@ -63,3 +63,19 @@ python examples/01_quickstart_2d.py
 # 3. 复现 8 格子训完零样本测 32 格子（43 亿态）（约 2 分钟）
 python examples/02_manybody_4billion.py
 ```
+
+---
+
+## 引用方式（Citation）
+
+如果你的科研工作参考或使用了 DPSA、耦合单纯形主方程（Coupled-Simplex Master Equation）或本仓库实验基准，欢迎引用：
+
+```bibtex
+@software{li2026dpsa,
+  author  = {Li, Tianyi},
+  title   = {{DPSA}: Learning Controlled Markov Semigroups for Stochastic Dynamics},
+  year    = {2026},
+  version = {0.1.0},
+  url     = {https://github.com/True-Litianyi/dpsa}
+}
+```

@@ -122,3 +122,19 @@ python examples/02_manybody_4billion.py
 python examples/03_real_3d_dpd/generate_data.py --data_dir ./data_3d_dpd --n_train 100
 python examples/03_real_3d_dpd/train_3d.py --data_dir ./data_3d_dpd
 ```
+
+---
+
+## Citation
+
+If you build upon DPSA, the Coupled-Simplex Master Equation, or our benchmarks in academic work, please cite:
+
+```bibtex
+@software{li2026dpsa,
+  author  = {Li, Tianyi},
+  title   = {{DPSA}: Learning Controlled Markov Semigroups for Stochastic Dynamics},
+  year    = {2026},
+  version = {0.1.0},
+  url     = {https://github.com/True-Litianyi/dpsa}
+}
+```

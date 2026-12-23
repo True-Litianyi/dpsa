@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+title: "DPSA: Dual-Propagator Semigroup Architecture for Stochastic Dynamics"
+message: "If you use DPSA or the Coupled-Simplex Master Equation in your research, please cite this repository."
+type: software
+authors:
+  - family-names: Li
+    given-names: Tianyi
+repository-code: "https://github.com/True-Litianyi/dpsa"
+url: "https://true-litianyi.github.io/dpsa/playground/"
+license: MIT
+version: "0.1.0"
+date-released: "2026-12-23"
+keywords:
+  - markov-semigroup
+  - stochastic-dynamics
+  - molecular-dynamics
+  - physics-ml
+  - operator-learning
+  - world-model
