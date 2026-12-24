@@ -414,7 +414,9 @@
       <a href="#sec-vlab"><span class="zh">01 3D 虚拟实验室</span><span class="en">01 3D Lab</span></a>
       <a href="#sec-h100"><span class="zh">02 H100 帕累托</span><span class="en">02 Pareto</span></a>
       <a href="#sec-math"><span class="zh">03 原理</span><span class="en">03 Math</span></a>
-      <a href="#sec-2d"><span class="zh">04 2D</span><span class="en">04 2D</span></a>
+      <a href="#sec-v040"><span class="zh">04 蛋白 &amp; SOTA</span><span class="en">04 Bio &amp; SOTA</span></a>
+      <a href="#sec-2d"><span class="zh">05 2D 沙盒</span><span class="en">05 2D</span></a>
+      <a href="https://github.com/True-Litianyi/dpsa/blob/main/REPORT.md" target="_blank" style="color:#0f766e;font-weight:700;"><span class="zh">技术报告</span><span class="en">Report</span></a>
       <button class="lang-toggle" id="langBtn" onclick="toggleLang()">EN</button>
     </div>
   </div>
@@ -423,7 +425,7 @@
 <main id="top">
   <!-- ==================== HERO & 30-SECOND INTUITION (SECTION 00) ==================== -->
   <section class="first-sec" id="sec-intuition">
-    <div class="kicker">INTERACTIVE RESEARCH ESSAY &middot; CONTROLLED MARKOV SEMIGROUPS &middot; v0.2.0</div>
+    <div class="kicker">INTERACTIVE RESEARCH ESSAY &middot; CONTROLLED MARKOV SEMIGROUPS &middot; v0.4.0</div>
     <h1>
       <span class="zh">受控对偶传播子半群：面向随机物理的无坍塌概率算子底座</span>
       <span class="en">Dual-Propagator Semigroup Architecture: A Collapse-Free Probabilistic Operator for Stochastic Physics</span>
@@ -1027,6 +1029,64 @@
   </section>
 
   <!-- ==================== SECTION 03: WEBGL2 3D POLYMER MD ==================== -->
+
+
+  <!-- ==================== SECTION 04: v0.4.0 CROSS-DOMAIN AI4BIO, MAINSTREAM SOTA & CLOSED-LOOP INVERSE DESIGN ==================== -->
+  <section id="sec-v040">
+    <h2><span class="sec-num">04</span><span class="zh">v0.4.0 跨领域实证：全原子蛋白 MD、主流 SOTA 3-Seed 对决、Hybrid 3D 与闭环逆向设计</span><span class="en">v0.4.0 Cross-Domain Validation: All-Atom Protein MD, Mainstream SOTA, Hybrid 3D &amp; Closed-Loop Inverse Design</span></h2>
+    <p class="prose">
+      <span class="zh">同一套连续时间 Metzler 概率半群方程，在不改核心算子结构的前提下，同时打穿<strong>介观高分子 3D 自组装（PYGAMD，98,304 珠子）</strong>与<strong>全原子蛋白质构象动力学（Microsoft Research <code>Timewarp 2AA &amp; 4AA</code>，OpenMM AMBER14 力场）</strong>。完整数学推导（Graph-RPA 定理、Dmitriev–Dynkin 谱锥与诚实局限性）见 <a href="https://github.com/True-Litianyi/dpsa/blob/main/REPORT.md" target="_blank" style="color:#0f766e;font-weight:700;">v0.4.0 硬核技术报告 (REPORT.md)</a>。</span>
+      <span class="en">Without changing the underlying continuous-time Metzler semigroup primitive, DPSA generalizes across both <strong>mesoscale 3D polymer self-assembly (PYGAMD, up to 98,304 beads)</strong> and <strong>all-atom protein conformational dynamics (Microsoft Research <code>Timewarp 2AA &amp; 4AA</code>, OpenMM AMBER14)</strong>. See the full <a href="https://github.com/True-Litianyi/dpsa/blob/main/REPORT.md" target="_blank" style="color:#0f766e;font-weight:700;">v0.4.0 Technical Report (REPORT.md)</a> for proofs, ablations, and scope boundaries.</span>
+    </p>
+
+    <h3 style="margin-top:26px;font-size:1.12rem;color:#0f172a;">
+      <span class="zh">4.1 全原子蛋白质 MD（40 条零样本未见 2AA 多肽，3 随机种子 Mean &plusmn; Std 主流 SOTA 对决）</span>
+      <span class="en">4.1 All-Atom Protein MD (40 Zero-Shot Unseen 2AA Peptides, 3-Seed Mainstream SOTA Showdown)</span>
+    </h3>
+    <p class="prose">
+      <span class="zh">严格共享 34D SE(3)-不变骨架几何编码器（零氨基酸序列泄漏），训练仅看 <code>10 ps–1 ns</code>，测试直接外推 <strong>5 倍至 5 ns 平衡态</strong>。即便给现代 <code>AdaLN-DiT FlowMatch</code> 与 <code>ITO-DDPM (NeurIPS 2023)</code> <strong>2.9 倍参数量（2.0M vs 687k）并砸 32&times; 蒙特卡洛（6,400 条 ODE 轨迹）</strong>，<code>DPSA-Bio</code> 仍以 <strong>7.7 ms（快 24.8&times;–37.0&times;）</strong> 在 2D Ramachandran 自由能面（<strong>0.968 &plusmn; 0.015 kJ/mol = 0.23 kcal/mol</strong>）与分布 JSD（<strong>0.0124 &plusmn; 0.0006</strong>）上显著胜出，同时零训练读出未见重原子回转半径 <em>R<sub>g</sub></em>（<strong>0.33 &Aring;</strong>）。</span>
+      <span class="en">With strict geometry-only state encoders (zero sequence leakage), trained on <code>10 ps–1 ns</code> lags and extrapolated <strong>5&times; to 5 ns equilibrium</strong> across 3 random seeds: <code>DPSA-Bio</code> (<code>687k</code>, <strong>7.7 ms</strong>) achieves <strong>0.968 &plusmn; 0.015 kJ/mol</strong> (0.23 kcal/mol) free-energy MAE and <strong>0.0124 &plusmn; 0.0006</strong> JSD, outperforming 2.9&times;-larger <code>AdaLN-DiT FlowMatch (MC=32, 191 ms)</code>, <code>ITO-DDPM (NeurIPS 2023, MC=32, 285 ms)</code>, <code>VAMPNet (Nature Comm.)</code>, <code>Bio-Koopman (25% neg prob)</code>, and collapsed <code>Bio-JEPA</code>.</span>
+    </p>
+    <div style="display:grid;grid-template-columns:1fr;gap:16px;margin:18px 0;">
+      <figure style="margin:0;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+        <img src="../assets/battle2_ai4bio_timewarp.png" alt="AI4Bio Unseen Peptide Ramachandran Free Energy Surfaces and Kinetics" style="width:100%;border-radius:6px;display:block;" />
+        <figcaption style="font-size:0.84rem;color:#475569;margin-top:8px;">
+          <span class="zh"><strong>图 4A：</strong>40 条零样本未见全原子多肽（含未见脯氨酸位阻锁 AP 与多盆地 CR）的 2D Ramachandran 自由能面、10 ps&rarr;5 ns 动力学留存与帕累托前沿。</span>
+          <span class="en"><strong>Fig 4A:</strong> Zero-shot 2D Ramachandran free-energy landscapes (unseen CR &amp; Proline-locked AP), 10 ps&rarr;5 ns kinetic survival, and latency Pareto across 40 unseen peptides.</span>
+        </figcaption>
+      </figure>
+      <figure style="margin:0;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+        <img src="../assets/battle2_sota_3seed_pareto.png" alt="3-Seed Mainstream SOTA Benchmark on Timewarp 2AA" style="width:100%;border-radius:6px;display:block;" />
+        <figcaption style="font-size:0.84rem;color:#475569;margin-top:8px;">
+          <span class="zh"><strong>图 4B：</strong>3 独立随机种子（Mean &plusmn; Std）主流已发表 SOTA 受控对决：DPSA-Bio vs VAMPNet (VAMP-2) vs 2.0M AdaLN-DiT FlowMatch vs 2.0M ITO-DDPM (NeurIPS 2023) vs DPSA-Bio-Hybrid（单次 12 步 3D 构象，28 重原子距离误差 0.015 &Aring;）。</span>
+          <span class="en"><strong>Fig 4B:</strong> 3-seed matched-data mainstream SOTA comparison (Mean &plusmn; Std) plus single-shot <code>DPSA-Bio-Hybrid</code> (0.015 &Aring; heavy-atom distance MAE, zero autoregressive hops).</span>
+        </figcaption>
+      </figure>
+    </div>
+
+    <h3 style="margin-top:26px;font-size:1.12rem;color:#0f172a;">
+      <span class="zh">4.2 高分子 Graph-RPA + Controlled Koopman 严格消融 + DPSA-Hybrid 单次 3D 生成 + 闭环 PYGAMD 逆向设计</span>
+      <span class="en">4.2 Polymer Graph-RPA, Controlled Koopman Ablation, DPSA-Hybrid 3D Generation &amp; Closed-Loop PYGAMD Inverse Design</span>
+    </h3>
+    <p class="prose">
+      <span class="zh">在完全相同 <code>704k</code> 参数量与着色拉普拉斯 Graph-RPA 编码器下，拿掉 Metzler 单纯形约束（<code>Controlled Koopman</code>）会导致 11-OOD 平均误差恶化 <strong>2.22&times;</strong>（<code>0.0504 &rarr; 0.1120</code>）并出现 2.7% 负方差违规；冻结 DPSA 接单次 12 步 3D OT-Flow 解码器（<strong><code>DPSA-Hybrid-v3RPA</code></strong>）将全 3D 体积误差压至 <strong>0.0358</strong>（<code>L=32</code> 98,304 珠子仅 <strong>0.0063 / 81.8 ms</strong>，比 3D-CFM 准 2.6&times;、快 32.5&times;）；直接穿透半群反传梯度可在 <strong>~2.1 秒</strong> 内为零样本环状链与五臂星形链反推出 3 阶段热退火协议，并在真实 3D PYGAMD MD 中闭环验证。</span>
+      <span class="en">On identical <code>704k</code>-param Graph-RPA encoders, removing DPSA's Metzler simplex constraint (<code>Controlled Koopman</code>) worsens 11-OOD MAE by <strong>2.22&times;</strong> with 2.7% negative variances. Pairing frozen DPSA with a single-shot 12-step 3D flow decoder (<strong><code>DPSA-Hybrid-v3RPA</code></strong>) achieves <strong>0.0358</strong> 11-OOD 3D volume MAE (<code>L=32</code> 98.3k beads: <strong>0.0063 in 81.8 ms</strong>, 2.6&times; more accurate &amp; 32.5&times; faster than 3D-CFM), while end-to-end differentiable inverse design discovers 3-stage annealing protocols for unseen topologies in <strong>~2.1 s</strong> verified directly in real 3D PYGAMD MD.</span>
+    </p>
+    <div style="display:grid;grid-template-columns:1fr;gap:16px;margin:18px 0;">
+      <figure style="margin:0;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+        <img src="../assets/battle1_master_ablation.png" alt="Polymer 11-OOD Master Ablation and Pareto Frontier" style="width:100%;border-radius:6px;display:block;" />
+      </figure>
+      <figure style="margin:0;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+        <img src="../assets/battle1_hybrid_v3rpa_3d_saxs.png" alt="DPSA-Hybrid-v3RPA 3D Neural Microstructures and Radial SAXS" style="width:100%;border-radius:6px;display:block;" />
+      </figure>
+      <figure style="margin:0;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+        <img src="../assets/wedge1_closed_loop_inverse_design.png" alt="Closed-Loop Differentiable Inverse Design Verified in Real 3D PYGAMD MD" style="width:100%;border-radius:6px;display:block;" />
+      </figure>
+      <figure style="margin:0;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+        <img src="../assets/battle1_dmitriev_dynkin_cone.png" alt="Dmitriev-Dynkin Spectral Cone Quantitative Verification" style="width:100%;border-radius:6px;display:block;" />
+      </figure>
+    </div>
+  </section>
 
   <!-- ==================== SECTION 03: LIVE 2D SEMIGROUP SANDBOX ==================== -->
   <section id="sec-2d">

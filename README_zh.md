@@ -1,81 +1,56 @@
-# DPSA：面向随机动力学的受控马尔可夫半群算子
+# DPSA：面向随机分子动力学的受控对偶传播子半群架构
 
-**一种无坍塌、可微、可代数复合的概率算子原语——面向 AI 分子/材料虚拟实验室、随机物理仿真加速，并作为混合世界模型（Hybrid World Model）的毫秒级概率推演底座。**
+**一个基于算子代数的无坍塌概率动力学基座引擎——已在 3D 介观高分子自组装（`PYGAMD`，高达 98,304 珠子）与全原子蛋白质构象动力学（`Microsoft Timewarp 2AA & 4AA`，OpenMM AMBER14）两大跨尺度物理域完成系统实证。**
 
-> *面对「50% 横条纹 `===` vs 50% 竖条纹 `|||`」的自发对称破缺分叉：**JEPA** 强行猜均值糊成一团灰，**Diffusion / Flow** 必须反复掷骰子慢速采样，而 **DPSA** 在 **1 毫秒**内直接把整张概率账本演成「50% 横 + 50% 竖」。*
+> *面对 50/50 对称破缺分叉（`50% ===` 横纹 vs `50% |||` 竖纹，或蛋白质多盆地构象跳转 $\alpha_R \leftrightarrow \beta/\text{PPII}$），**JEPA** 塌缩进禁阻位垒，**Diffusion / Flow Matching** 必须反复扔数千支蒙特卡洛飞镖，**无约束 Koopman** 在长程外推时出现负概率违规；而 **DPSA** 在毫秒内解析演化整张概率半群 $p(0)e^{\tau Q(u)}$，需要 3D 微观结构时再接单次流解码器（`DPSA-Hybrid`）一键渲染。*
 
-[English README](README.md) · **[在线打开交互式 AI 虚拟高分子实验室（免安装、零后端）](https://true-litianyi.github.io/dpsa/playground/)** *(单文件离线可跑：浏览器直接实时运行 H100 `DPSA-Polymer-v2` 真实权重，约 20 毫秒跑完 2 万步 3D 分子动力学，支持自由搭拓扑、实时 Rouse 谱、ODT 相变扫描对比与逆向配方设计！)*
+[English README](README.md) · **[完整硬核技术报告 (REPORT.md)](REPORT.md)** · **[在线打开 3D WebGL2 交互式高分子虚拟实验室](https://true-litianyi.github.io/dpsa/playground/)** *(单文件离线运行真实 H100 权重 + 9 条真实 PYGAMD 3D 轨迹！)*
+
+---
+
+## `v0.4.0` 核心突破一览
+
+1. **跨领域全原子蛋白质动力学（`Microsoft Timewarp 2AA & 4AA`, OpenMM AMBER14）—— 3-Seed 主流已发表 SOTA 受控对决**：
+   - 在 **40 条零样本未见 `2AA` 多肽**（`49 ns` MD，**5 倍外推至 5 ns**，3 独立随机种子 `42, 123, 777`）上，**`DPSA-Bio`（`687k` 参数，`7.7 ms`）** 达到 **2D Ramachandran 自由能面 $\Delta G$ MAE = `0.968 ± 0.015 kJ/mol`（`0.23 kcal/mol`，远低于 1 kcal/mol 化学精度！）**、**`JSD = 0.0124 ± 0.0006`**、零训练读出未见重原子 **$R_g$ 误差 `0.33 Å`**、精确质量守恒（`2.6e-7`）与 Chapman–Kolmogorov 误差 **`1.5e-13`**。
+   - 在严格同数据受控对比下，超越参数量 **2.9 倍** 的 **`AdaLN-DiT FlowMatch (2.0M, MC=32)`**（`1.056 ± 0.017 kJ/mol`, `191 ms` —— **快 24.8×**）、**`ITO-DDPM (NeurIPS 2023, 2.0M, MC=32)`**（`1.551 ± 0.079 kJ/mol`, `285 ms` —— **快 37.0×**）、**`VAMPNet (Nature Comm., 真实 VAMP-2 损失)`**（`JSD=0.0346`, `1.476 kJ/mol` —— **JSD 准 2.8×**）、**`Bio-Koopman`**（`8.38 kJ/mol`, `25%` 负概率）与 **`Bio-JEPA`**（`17.61 kJ/mol`, 塌缩进位垒）。
+   - **`DPSA-Bio-Hybrid`**（单次 12 步构象解码器）直接生成完整 34 维 SE(3)-不变骨架构象，全部 28 条重原子键距平均误差仅 **`0.015 Å`**，5 ns **零自回归跳步**。
+   - 在 **16 条官方未见 `4AA-large/test` 四肽**（`100 ns` OpenMM MD，**20 倍外推至 20 ns**）上，`DPSA-Bio` 拿到官方 Timewarp **2D TICA JSD = `0.0451`**（`ΔG = 2.66 kJ/mol`）、3 平面 Ramachandran **`ΔG = 1.80 kJ/mol`**、零训练折叠 $R_g$ 误差 **`0.20 Å`**（仅 `12.4 ms`，领先 `VAMPNet` **2.1×–2.6×**）；同时新增线性复杂度 $O(L \cdot m \cdot r)$ 的 **`CoupledResidueGraphDPSA`**（`dpsa/bio.py`）打通大蛋白扩展架构。
+2. **着色拉普拉斯 Graph-RPA 定理 + 双尺度 `DPSA-v3.1` + 同参数量 `Controlled Koopman` 严格消融**：
+   - 无参数解析公式 $N_{\text{RPA}}^{(s,t)}(G) = \sqrt{\frac{12}{V}\frac{\max(0,-\delta_s^\top L^+(G)\delta_t)}{\max(f_s f_t, 10^{-4})}}$ 彻底消除交替多嵌段与环状链盲区（零样本环状链 `Ring = 0.0089`、五嵌段 `0.0347`、`11-OOD` 平均 `0.0467–0.0497`）。
+   - 相同 `704k` 参数量与完全相同 Graph-RPA 编码器的 **`Controlled Koopman`** 消融证明：拿掉 Metzler 单纯形约束后 11-OOD 误差恶化 **2.22×**（`0.0504 → 0.1120`，Dendrimer 崩坏 **5.2×**），且出现 `2.7%` 负方差违规。
+3. **`DPSA-Hybrid-v3RPA`（单次 12 步 3D 条件 OT-Flow 解码器）**：
+   - 在全部 11 套零样本 OOD 上直接生成全分辨率 3D 微结构与 3D 径向 SAXS 散射谱 $S(q)$：**11-OOD 平均 Seg MAE = `0.0358`**（`L=32` 98,304 珠子 **`0.0063`，仅 `81.8 ms`**）——比自回归 `Fair 3D-CFM (MC=16)` **准 2.6 倍、快 32.5 倍**，比 H100 PYGAMD **快 660 倍**！
+4. **第一落点闭环验证：端到端可微逆向配方设计 + 真实 3D PYGAMD MD 物理实测**：
+   - 直接穿透 40 步连续时间 3D 半群反向传播梯度，**`~2.1 秒`** 为零样本未见环状链、五嵌段、五臂星形链反推出 3 阶段热退火协议，并在真实 12,288 珠子 3D `PYGAMD` MD 中实测吻合（全轨迹 MAE `0.0185–0.0323`）。
+5. **Proposition 3（Dmitriev–Dynkin 谱锥定理）48/48 紧贴实证**：
+   - 48 组实验 100% 严格服从并以 `99.9%` 贴死解析上限 $|\operatorname{Im}\lambda/\operatorname{Re}\lambda| \le \cot(\pi/m)$，清晰刻画 DPSA 的物理适用边界。
+
+---
+
+## 核心图表总览
 
 <p align="center">
-  <img src="assets/v3_pareto_and_11ood.png" width="96%" alt="v0.3.0 三方精度-延迟帕累托前沿与 11 套零样本 OOD 总拆解" />
+  <img src="assets/battle2_ai4bio_timewarp.png" width="96%" alt="全原子蛋白 MD 自由能面、多尺度动力学与帕累托前沿" />
 </p>
-
----
-
-## 30 秒看懂本质区别：JEPA vs Diffusion vs LLM vs DPSA
-
-| 范式 | 单步表示 | 多步演化方式 | 面对 50/50 对称分叉 | 在混合世界模型中的最佳定位 |
-| :--- | :--- | :--- | :--- | :--- |
-| **JEPA** | 连续向量（无概率单纯形） | 确定性单点回归 | 平均成均匀灰浆（**均值坍塌**） | 感知编码、短程确定性刚体运动 |
-| **Diffusion / Flow** | 连续坐标/隐场 | 迭代去噪随机抽样 | 清晰画一条，但多步易漂移且抽样慢 | 按需渲染单帧高清视频 / 原子快照 |
-| **LLM (Next-Token)** | 离散词表单纯形 $\Delta^{V-1}$ | 逐词单路径抽样（不可微） | 单步不坍塌，但多步仍需逐词采样 | 人类语言、代码、符号推理与规划 |
-| **`DPSA`（本项目）** | **连续可微概率单纯形 $\Delta^{m-1}$** | **解析半群演化 $p(0)e^{tQ}$** | **1–20 ms 账本同时记「50% 横 + 50% 竖」** | **随机物理、AI 虚拟材料实验室、逆向设计** |
-
----
-
-## `v0.3.0` 三大核心升级：网页实时虚拟实验室 + Rouse 谱物理 + 三方 3D 帕累托前沿
-
-1. **零后端网页版「AI 虚拟高分子实验室」（`playground/index.html` Section 01）**
-   - 直接内嵌在 H100 上训好的真实 `DPSA-Polymer-v2`（`m=64`, `702k` 参数 `int8` 量化，仅 `888 KB`）权重，在浏览器纯 JS 里约 **20 ms** 实时演完 **20,000 步 3D MD**（与 H100 PyTorch 精度对齐至小数点后 4 位：未见 4 臂星形 `0.0176`、`L=32` 98k 珠子 `0.0259`！）；
-   - 支持自由搭建 **8 种分子拓扑**（二嵌段 / `ABA` / `ABC` / 3·4·5 臂星形 / 梳状 / 共混溶剂 / 未见闭环 / 树枝状大分子），浏览器内实时 Jacobi 求解图拉普拉斯特征值与 Rouse 收缩比 $g_{\text{topo}}$，一键叠加真实 PYGAMD 黑线对照、扫描并固定对比 ODT 相变曲线、120 ms 完成逆向配方设计！
-2. **图拉普拉斯 Rouse/Zimm 连续谱物理特征（`dpsa/polymer_v2.py`）**
-   - 用分子图拉普拉斯矩阵 $L=D-A$ 的精确连续谱不变量——回转收缩比 $g_{\text{topo}}=R_g^2/R_{g,\text{lin}}^2$（线形 `1.000`、4 臂星 `0.686`、**闭环 `0.500`**）、Fiedler 特征值 $\lambda_2$ 与节点电阻中心度 $L^+_{ii}$——彻底替代离散死特征；
-   - **效果**：在训练集 **0 条环状链**下，未见闭环 `Cyclic Ring A6B6` 零样本 MAE 从 v0.2.0 的 `0.2619` **暴降 4.4× 至 `0.0596`**，零样本同时击败 `3D-FNO-JEPA`（`0.0748`）与 `Fair 3D-CondFlowMatch`（`0.1068`）！
-3. **11 套零样本 OOD 三方公平帕累托对决（3,000 条真实 3D `PYGAMD v1.5.1` 训练）**
-   - 正面硬刚 **长视界 `3D-FNO-JEPA`**（`2.00M`，3D 傅里叶谱卷积 + 与 DPSA 同长视界 $\tau\le 2.4$ + 阶段直跳 + 监督 MLP）与全 18 通道 z-score 公平版 **`3D Conditional Flow Matching`**（`2.33M`，`MC=1/8/16` 蒙特卡洛 ODE）：
 
 <p align="center">
-  <img src="assets/v3_ring_star5_pareto_trajectories.png" width="96%" alt="v0.3.0 6 套未见拓扑与 98k 珠子 8x 体积三方逐帧轨迹对比" />
+  <img src="assets/battle2_sota_3seed_pareto.png" width="96%" alt="Timewarp 2AA 3-Seed 主流已发表 SOTA 受控对比" />
 </p>
 
-| 模型（严格同 3,000 条数据 + 同 Rouse GNN） | 参数量 | **11 套 OOD 均值 (Seg)** | **原 6 套均值 (Seg)** | **11 套键长 `<r²>`** | **未见闭环 `Ring`** *(0 环训练)* | **未见 4 臂星 `L=24`** | **未见 5 臂星 (`deg=5`)** | **`L=32` 98k 珠 (8×)** | **`L=32` 耗时** |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`DPSA-v2 Rouse m=64` (0-tr 对偶)** | **`0.70M`** | **`0.0505`** | **`0.0273`** | `0.0265` | `0.0744` | **`0.0197`** | `0.0857` | **`0.0211`** | **`120 ms`** *(快 MD 450×)* |
-| **`DPSA-v2 Rouse m=128` (0-tr 对偶)** | **`1.95M`** | `0.0615` | `0.0350` | **`0.0232`** | `0.0967` | `0.0429` | **`0.0279`** | `0.0308` | `302 ms` |
-| **`DPSA-v2 Rouse m=192` (0-tr 对偶)** | **`4.73M`** | `0.0600` | `0.0377` | `0.0243` | **`0.0596`** | `0.0559` | `0.0521` | `0.0294` | `453 ms` |
-| `Fair 3D-CondFlowMatch (MC=1)` | `2.33M` | `0.1023` | `0.1083` | **`0.0200`** | `0.1080` | `0.0431` | `0.1043` | `0.0359` | `430 ms` |
-| **`Fair 3D-CondFlowMatch (MC=16)`** | **`2.33M`** | `0.0937` | `0.0938` | `0.0204` | `0.1068` | `0.0460` | `0.1053` | `0.0368` | **`2,661 ms`** *(慢 22×)* |
-| **`Long-Horizon 3D-FNO-JEPA (MLP)`** | **`2.00M`** | `0.1235` | `0.1294` | `0.0944` | `0.0748` | `0.0760` | `0.1084` | `0.1214` | `69 ms` |
+<p align="center">
+  <img src="assets/battle1_master_ablation.png" width="96%" alt="高分子 11-OOD 总榜、Controlled Koopman 消融与帕累托前沿" />
+</p>
 
----
+<p align="center">
+  <img src="assets/battle1_hybrid_v3rpa_3d_saxs.png" width="96%" alt="DPSA-Hybrid-v3RPA 3D 神经微结构与 3D SAXS 散射谱" />
+</p>
 
-## 诚实适用边界
-* **绝对主场**：耗散随机物理、高分子/材料虚拟筛选、相图扫描与可微逆向配方设计（与 PYGAMD 搭配「DPSA 海选 10,000 个 → PYGAMD 精算 Top 3」）。
-* **明确局限**：(1) 不适合无摩擦高频刚体振荡（Dmitriev–Dynkin 谱锥边界）或毫米级刚体抓取；(2) 直接输出宏观/介观统计期望而非单珠 `.mst/.dcd` 原子坐标；(3) 在极远未见拓扑如 5 嵌段超短交替链 `A3B3A3B3A3` 上三方误差均在 `0.115–0.169`，精算前仍需少量同族微调数据。
+<p align="center">
+  <img src="assets/wedge1_closed_loop_inverse_design.png" width="96%" alt="端到端可微逆向配方设计 + 真实 3D PYGAMD MD 闭环验证" />
+</p>
 
----
+<p align="center">
+  <img src="assets/battle1_dmitriev_dynkin_cone.png" width="96%" alt="Dmitriev-Dynkin 谱锥定理 48/48 实证" />
+</p>
 
-## 一键体验
-
-```bash
-# 1. 最快体验：浏览器直接打开零后端 AI 虚拟高分子实验室 + WebGL2 交互论文
-open playground/index.html
-
-# 2. 复现 2D 分叉 + 33x 玻尔兹曼平衡 + 逆向设计（~1 分钟）
-pip install -r requirements.txt
-python examples/01_quickstart_2d.py
-```
-
----
-
-## 引用方式（Citation）
-
-```bibtex
-@software{li2026dpsa,
-  author  = {Li, Tianyi},
-  title   = {{DPSA}: Learning Controlled Markov Semigroups for Stochastic Dynamics},
-  year    = {2026},
-  version = {0.3.0},
-  url     = {https://github.com/True-Litianyi/dpsa}
-}
-```
+完整数学定理、推导、全部实验表与诚实局限性讨论请阅读 **[REPORT.md](REPORT.md)**。

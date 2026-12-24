@@ -2,6 +2,14 @@ from .core import DPSA
 from .coupled import CoupledSimplex1D, CoupledSimplex3D
 from .polymer_v1 import DPSAPolymerV1, PolymerGraphEncoder
 from .polymer_v2 import DPSAPolymerV2, RousePolymerGNN, compute_rouse_laplacian_features
+from .polymer_v3 import (
+    DPSAPolymerV3,
+    RPAPolymerGNN,
+    SingleShot3DFlowDecoder,
+    compute_rpa_laplacian_features,
+    pack_global_chem_v31,
+)
+from .bio import DPSABio, CoupledResidueGraphDPSA, SingleShotBioFlowDecoder
 
 __all__ = [
     "DPSA",
@@ -12,5 +20,13 @@ __all__ = [
     "DPSAPolymerV2",
     "RousePolymerGNN",
     "compute_rouse_laplacian_features",
+    "DPSAPolymerV3",
+    "RPAPolymerGNN",
+    "SingleShot3DFlowDecoder",
+    "compute_rpa_laplacian_features",
+    "pack_global_chem_v31",
+    "DPSABio",
+    "CoupledResidueGraphDPSA",
+    "SingleShotBioFlowDecoder",
 ]
-__version__ = "0.3.0"
+__version__ = "0.4.0"

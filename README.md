@@ -1,103 +1,102 @@
-# DPSA: Learning Controlled Markov Semigroups for Stochastic Dynamics
+# DPSA: Dual-Propagator Semigroup Architecture for Stochastic Molecular Dynamics
 
-**An operator-algebraic, collapse-free probabilistic primitive — built for stochastic physics, AI virtual materials labs, and as a principled dynamics core for hybrid world models.**
+**An operator-algebraic, collapse-free probabilistic dynamics engine — validated across BOTH 3D mesoscale polymer self-assembly (`PYGAMD`, up to 98,304 beads) AND all-atom protein conformational dynamics (`Microsoft Timewarp 2AA & 4AA`, OpenMM AMBER14).**
 
-> *At a 50/50 symmetry-breaking fork (`50% ===` horizontal stripes vs. `50% |||` vertical stripes), **JEPA** averages both into gray mush, **Diffusion / Flow Matching** rolls slow Monte Carlo dice one trajectory at a time, and **DPSA** evolves the entire probability ledger (`50% === + 50% |||`) analytically in 1 millisecond.*
+> *At a 50/50 symmetry-breaking fork (`50% ===` horizontal stripes vs. `50% |||` vertical stripes, or protein $\alpha_R \leftrightarrow \beta/\text{PPII}$ basins), **JEPA** collapses into the forbidden barrier, **Diffusion / Flow Matching** throws thousands of slow Monte Carlo darts, **Unconstrained Koopman** violates non-negativity under extrapolation, and **DPSA** evolves the exact probability semigroup $p(0)e^{\tau Q(u)}$ analytically in milliseconds — then pairs with a single-shot flow decoder (`DPSA-Hybrid`) whenever 3D microstructures or conformers are needed.*
 
-[中文文档 (README_zh.md)](README_zh.md) · **[Launch Live Browser Virtual Polymer MD Lab & Essay](https://true-litianyi.github.io/dpsa/playground/)** *(single offline HTML file running REAL H100 `DPSA-Polymer-v2` weights in pure JS — ~20 ms per 20,000-step 3D MD rollout, live Rouse-Laplacian graph spectrum, ODT phase scanner & inverse design!)*
+[中文文档 (README_zh.md)](README_zh.md) · **[Full Hardcore Technical Report (REPORT.md)](REPORT.md)** · **[Launch Interactive 3D WebGL2 Virtual Polymer Lab](https://true-litianyi.github.io/dpsa/playground/)** *(offline single-file HTML running real H100 weights + 9 real PYGAMD 3D trajectories!)*
+
+---
+
+## What's New in `v0.4.0`: Cross-Domain AI4Bio, Mainstream SOTA Showdown, Graph-RPA, `DPSA-Hybrid` 3D & Closed-Loop Inverse Design
+
+1. **Cross-Domain All-Atom Protein Dynamics (`Microsoft Timewarp 2AA & 4AA`, OpenMM AMBER14)** — **3-Seed Mainstream SOTA Benchmark**:
+   - On **40 zero-shot unseen `2AA` peptides** (`49 ns` MD, **5× lag extrapolation to 5 ns**, 3 independent seeds `42, 123, 777`), **`DPSA-Bio` (`687k` params, `7.7 ms`)** achieves **2D Ramachandran Free Energy $\Delta G$ MAE = `0.968 ± 0.015 kJ/mol` (`0.23 kcal/mol` — 4.3× below chemical accuracy!)**, **`JSD = 0.0124 ± 0.0006`**, zero-training unseen heavy-atom **$R_g$ MAE = `0.33 Å`**, exact probability conservation (`~2.5e-7`), and Chapman–Kolmogorov error **`1.5e-13`**.
+   - Under matched training data & compute, `DPSA-Bio` outperforms `2.9×`-larger **`AdaLN-DiT FlowMatch (2.0M, MC=32)`** (`1.056 ± 0.017 kJ/mol`, `191 ms` — **24.8× faster**), **`ITO-DDPM (NeurIPS 2023, 2.0M, MC=32)`** (`1.551 ± 0.079 kJ/mol`, `285 ms` — **37.0× faster**), **`VAMPNet (Nature Comm., VAMP-2)`** (`JSD = 0.0346`, `1.476 kJ/mol` — **2.8× better JSD**), **`Bio-Koopman`** (`8.38 kJ/mol`, `25%` negative probabilities), and **`Bio-JEPA`** (`17.61 kJ/mol`, collapsed into the barrier).
+   - **`DPSA-Bio-Hybrid`** (single-shot 12-step conformer decoder) generates full 34D SE(3)-invariant backbone conformers with **`0.015 Å`** mean heavy-atom distance error and zero autoregressive hops at 5 ns.
+   - On **16 official unseen `4AA-large/test` tetrapeptides** (`100 ns` OpenMM MD, **20× lag extrapolation to 20 ns**), `DPSA-Bio` achieves official Timewarp **2D TICA JSD = `0.0451`** (`ΔG = 2.66 kJ/mol`), 3-plane Ramachandran **`ΔG = 1.80 kJ/mol`**, unseen folding **$R_g$ = `0.20 Å`**, beating `VAMPNet` by **2.1×–2.6×**; plus **`CoupledResidueGraphDPSA`** (`dpsa/bio.py`) demonstrates linear $O(L \cdot m \cdot r)$ factorized scaling for longer proteins.
+2. **Colored-Laplacian Graph-RPA Theorem + Dual-Scale `DPSA-v3.1` + Controlled Koopman Ablation**:
+   - Parameter-free Graph-RPA susceptibility $N_{\text{RPA}}^{(s,t)}(G) = \sqrt{\frac{12}{V}\frac{\max(0,-\delta_s^\top L^+(G)\delta_t)}{\max(f_s f_t, 10^{-4})}}$ eliminates the alternating-block & cyclic blindspots (`Ring = 0.0089`, `Pentablock = 0.0347`, `11-OOD Mean = 0.0467–0.0497` at `m=64`).
+   - Exact parameter-matched **`Controlled Koopman` (`704k` vs `704k`)** ablation proves removing the Metzler simplex constraint degrades 11-OOD error by **2.22×** (`0.0504 → 0.1120`, **5.2×** worse on dendrimers) with `2.7%` negative variance violations.
+3. **`DPSA-Hybrid-v3RPA` (Single-Shot 12-Step 3D Conditional OT-Flow Decoder)**:
+   - Generates full-resolution 3D microstructures and 3D radial SAXS $S(q)$ across all 11 zero-shot OOD suites at **`0.0358` 11-OOD Seg MAE** (`L=32` 98,304 beads: **`0.0063` in `81.8 ms`**) — **2.6× more accurate and 32.5× faster** than autoregressive `Fair 3D-CFM (MC=16)` (`0.0937`, `2,661 ms`), and **660× faster** than H100 PYGAMD!
+4. **Closed-Loop Differentiable Inverse Design Verified in Real 3D PYGAMD MD**:
+   - Backpropagates directly through 40 continuous-time 3D semigroup steps to design 3-stage thermal annealing protocols for **unseen Cyclic Rings, Pentablocks, and 5-Arm Stars** in **`~2.1 s`**, physically verified inside real 12,288-bead 3D `PYGAMD v1.5.1` MD (`0.0185–0.0323` full-trajectory MAE).
+5. **Tight Empirical Saturation of Proposition 3 (Dmitriev–Dynkin Spectral Cone Theorem)**:
+   - 48/48 runs strictly obey and saturate $|\operatorname{Im}\lambda/\operatorname{Re}\lambda| \le \cot(\pi/m)$ to `99.9%` (`m=3..32`).
+
+---
+
+## Headline Results Gallery
+
+### 1. All-Atom Protein Dynamics (`Microsoft Timewarp 2AA`, 40 Zero-Shot Unseen Peptides)
 
 <p align="center">
-  <img src="assets/v3_pareto_and_11ood.png" width="96%" alt="v0.3.0 3-Way Accuracy vs Latency Pareto Frontier and 11-Suite Zero-Shot OOD Breakdown" />
+  <img src="assets/battle2_ai4bio_timewarp.png" width="96%" alt="Unseen Peptide Ramachandran Free Energy Surfaces, Kinetics & Pareto" />
+</p>
+
+<p align="center">
+  <img src="assets/battle2_sota_3seed_pareto.png" width="96%" alt="3-Seed Mainstream SOTA Benchmark on Timewarp 2AA" />
+</p>
+
+| Paradigm (Matched-Data 3-Seed Benchmark on 40 Unseen 2AA Peptides) | Params | 2D Rama JSD ↓ | Free Energy $\Delta G$ (`kJ/mol`) ↓ | 4-Basin MAE ↓ | `10 ps → 5 ns` Kinetics ↓ | Latency (`ms`) ↓ |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`DPSA-Bio` (`m=64`, Zero-Train Dual)** | **`687k`** | **`0.0124 ± 0.0006`** | **`0.968 ± 0.015`** | `0.0224 ± 0.0012` | `0.0258 ± 0.0002` | **`7.7 ms`** |
+| `AdaLN-DiT FlowMatch (MC=32, 6,400 ODEs)` | `1,995k` | `0.0134 ± 0.0004` | `1.056 ± 0.017` | **`0.0197 ± 0.0003`** | **`0.0196 ± 0.0005`** | `191.0 ms` *(24.8×)* |
+| `VAMPNet (Nature Comm., VAMP-2 Loss)` | `622k` | `0.0346 ± 0.0011` | `1.476 ± 0.003` | `0.0307 ± 0.0041` | `0.0475 ± 0.0077` | `2.5 ms` |
+| `ITO-DDPM (NeurIPS 2023, MC=32)` | `1,995k` | `0.0181 ± 0.0012` | `1.551 ± 0.079` | `0.0243 ± 0.0001` | `0.0278 ± 0.0006` | `285.2 ms` *(37.0×)* |
+| `DPSA-Bio-Hybrid (Single-Shot 12-Step)` | `+220k` | `0.0195` | `1.731` *(0.015 Å dist)* | `0.0263` | `0.0242` | `38.2 ms` |
+| `Controlled Bio-Koopman` | `679k` | `0.2519` | `8.376` *(25% neg!)* | `0.3684` | `0.1332` | `6.9 ms` |
+| `Bio-JEPA` (Point / Supervised Probe) | `170k` | `0.6887 / 0.5015` | `17.61 / 16.69` | `0.1203` | `0.0950` | `3.6 ms` |
+
+### 2. Mesoscale 3D Polymer Self-Assembly (`PYGAMD v1.5.1`, 11 Zero-Shot OOD Suites)
+
+<p align="center">
+  <img src="assets/battle1_master_ablation.png" width="96%" alt="Battle #1 Master Ablation and Accuracy-Speed Pareto Frontier" />
+</p>
+
+<p align="center">
+  <img src="assets/battle1_hybrid_v3rpa_3d_saxs.png" width="96%" alt="DPSA-Hybrid-v3RPA 3D Neural Microstructures and Radial SAXS" />
+</p>
+
+### 3. Closed-Loop Differentiable Inverse Design & Dmitriev–Dynkin Spectral Cone
+
+<p align="center">
+  <img src="assets/wedge1_closed_loop_inverse_design.png" width="96%" alt="Closed-Loop Differentiable Inverse Design Verified in Real 3D PYGAMD MD" />
+</p>
+
+<p align="center">
+  <img src="assets/battle1_dmitriev_dynkin_cone.png" width="96%" alt="Dmitriev-Dynkin Spectral Cone Saturation (48/48 Verified)" />
 </p>
 
 ---
 
-## 30-Second Intuition: JEPA vs. Diffusion vs. LLM vs. DPSA
+## Core Operator Axiom
 
-Cool a uniform polymer melt below its phase-separation threshold. Symmetry breaks spontaneously: **50% horizontal stripes (`===`)**, **50% vertical stripes (`|||`)**.
+$$\frac{p_\tau(y \mid x, u)}{\bar{\pi}(y)} \;=\; \phi_\theta(x)^\top \, \exp\!\big(\tau \, \mathbf{Q}_\omega(u)\big) \, \psi_\eta(y), \qquad \phi_\theta(x) \in \Delta^{m-1},\quad Q_{ij} \ge 0\;(i \ne j),\quad \sum_j Q_{ij} = 0$$
 
-| Paradigm | Single-Step State | Multi-Step Rollout | At a 50/50 Symmetry Fork | Ideal Niche in a Hybrid World Model |
-| :--- | :--- | :--- | :--- | :--- |
-| **JEPA** | Continuous vector (no simplex) | Deterministic point map | Averages branches into **gray mush** (mean collapse) | Perception, short-horizon rigid-body kinematics |
-| **Diffusion / Flow** | Continuous coordinates/fields | Iterative denoising MC draw | Sharp single draw; needs slow MC rolls & drifts over 40 steps | On-demand photorealistic frame / snapshot rendering |
-| **LLM (Next-Token)** | Discrete vocab simplex $\Delta^{V-1}$ | Autoregressive single sampled path | Exact at 1 step; multi-step still samples non-differentiably | Language, code, symbolic reasoning & planning |
-| **`DPSA` (Ours)** | **Differentiable simplex $\Delta^{m-1}$** | **Analytic semigroup $p(0)e^{tQ}$** | **Holds `50% === + 50% |||` simultaneously in ~1–20 ms** | **Stochastic physics, virtual materials labs, inverse design** |
+See **[REPORT.md](REPORT.md)** for full mathematical derivations (Shared-Geometry Zero-Training Dual Readout, Colored-Laplacian Graph-RPA Susceptibility Theorem, Matrix-Free $O(G^3 m r)$ and $O(L m r)$ Factorized Semigroups, Dmitriev–Dynkin Cone Boundary, and complete honest scope/limitations).
 
 ---
 
-## What's New in `v0.3.0`: Live Browser Virtual Lab, Rouse-Laplacian Spectral Physics & 3-Way 3D Pareto Frontier
-
-1. **Interactive AI Virtual Polymer MD Lab Directly in Browser (`playground/index.html`)**:
-   - Embeds our **real H100-trained `DPSA-Polymer-v2` (`m=64`, 702k params in `int8`, 888 KB)** executing live in pure JavaScript with **zero backend**:
-   - Design custom polymer topologies (`Diblock`, `ABA`, `3-Species ABC`, `3/4/5-Arm Star`, `Comb`, `Blend/Solvent`, `Cyclic Ring`, `Gen-2 Dendrimer`), compute exact Graph Laplacian eigenvalues & Rouse contraction ratios $g_{\text{topo}}$ live via Jacobi diagonalization, compose 3-stage thermal protocols in **~20 ms** (exact match to PyTorch to 4 decimal places: `Seg MAE = 0.0176` on unseen 4-Arm Star, `0.0259` on 98,304-bead `L=32`!), scan 21-point ODT phase curves with Pin-to-Compare, and run inverse $\alpha_{AB}^*$ design in ~120 ms!
-2. **Continuous Graph Laplacian Rouse/Zimm Spectral Features (`dpsa/polymer_v2.py`)**:
-   - Replaces brittle binary cycle flags with continuous polymer physics spectral invariants derived from the unnormalized Graph Laplacian $L = D - A$: exact Rouse contraction ratio $g_{\text{topo}} = R_g^2 / R_{g,\text{lin}}^2$ (`Linear = 1.000`, `4-Arm Star = 0.686`, **`Cyclic Ring = 0.500`**), Fiedler algebraic connectivity $\lambda_2$, and per-node resistance centrality $L^+_{ii}$.
-   - **Result**: With **ZERO cyclic rings in training**, unseen `Cyclic Ring A6B6` zero-shot MAE drops **4.4×** (from v0.2.0 `0.2619` → **`0.0596`**), outperforming both `3D-FNO-JEPA` (`0.0748`) and `Fair 3D-CondFlowMatch` (`0.1068`)!
-3. **True 3-Way 3D Pareto Benchmark across 11 Brutal Zero-Shot OOD Suites (3,000 Real 3D `PYGAMD v1.5.1` Training Runs)**:
-   - Compared head-to-head against BOTH **`Long-Horizon 3D-FNO-JEPA`** (`2.00M` params, 3D spectral Fourier convolutions + full multi-horizon lags $\tau \le 2.4$ + stage-jump evaluation + supervised MLP probes) AND a converged, full-18-channel z-scored **`Fair 3D-CondFlowMatch`** (`2.33M` params, `MC = 1, 8, 16` Monte Carlo ODE rollouts with physical clamping):
-
-<p align="center">
-  <img src="assets/v3_ring_star5_pareto_trajectories.png" width="96%" alt="v0.3.0 Zero-Shot Multi-Stage Rollouts across Ring, Star4, Star5, L=32 98k, ABC, and Blend" />
-</p>
-
-| Model (All Trained on Identical 3,000 Runs + Rouse GNN) | Params | **11-OOD Seg MAE** | **Core 6-OOD Seg** | **11-OOD Bond $\langle r^2\rangle$** | **Unseen Ring** *(0 in train!)* | **Unseen 4-Arm Star (`L=24`)** | **Unseen 5-Arm Star (`deg=5`)** | **`L=32` 98.3k (8× Vol)** | **`L=32` Latency** |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`DPSA-v2 Rouse m=64` (0-tr Dual)** | **`0.70M`** | **`0.0505`** | **`0.0273`** | `0.0265` | `0.0744` | **`0.0197`** | `0.0857` | **`0.0211`** | **`120 ms`** *(450× < MD)* |
-| **`DPSA-v2 Rouse m=128` (0-tr Dual)** | **`1.95M`** | `0.0615` | `0.0350` | **`0.0232`** | `0.0967` | `0.0429` | **`0.0279`** | `0.0308` | `302 ms` |
-| **`DPSA-v2 Rouse m=192` (0-tr Dual)** | **`4.73M`** | `0.0600` | `0.0377` | `0.0243` | **`0.0596`** | `0.0559` | `0.0521` | `0.0294` | `453 ms` |
-| `Fair 3D-CondFlowMatch (MC=1)` | `2.33M` | `0.1023` | `0.1083` | **`0.0200`** | `0.1080` | `0.0431` | `0.1043` | `0.0359` | `430 ms` |
-| `Fair 3D-CondFlowMatch (MC=8)` | `2.33M` | `0.0962` | `0.0979` | `0.0209` | `0.1067` | `0.0452` | `0.1057` | `0.0354` | `1,303 ms` |
-| **`Fair 3D-CondFlowMatch (MC=16)`** | **`2.33M`** | `0.0937` | `0.0938` | `0.0204` | `0.1068` | `0.0460` | `0.1053` | `0.0368` | **`2,661 ms`** *(22× slower!)* |
-| **`Long-Horizon 3D-FNO-JEPA (MLP)`** | **`2.00M`** | `0.1235` | `0.1294` | `0.0944` | `0.0748` | `0.0760` | `0.1084` | `0.1214` | `69 ms` |
-
----
-
-## Core Operator Axiom & Matrix-Free Many-Body Extension
-
-$$\frac{p_\tau(y \mid x, u)}{p_{\text{ref}}(y)} \;=\; \phi_\theta(x)^\top \, \exp\!\big(\tau \, \mathbf{Q}_\omega(u)\big) \, \psi_\eta(y)$$
-
-1. **Zero Anti-Collapse Bandages**: Exact Binary NCE density-ratio objective — constant embeddings attain *maximum* loss (**zero EMA target encoder, zero stop-gradient, zero SIGReg**).
-2. **Matrix-Free $O(G^3 m r)$ Bipartite-Channel Metzler Operator**: $Q_{\text{off}}(i\to j) = g_i B_{ij} + \sum_{k=1}^r \lambda_{ik} W_{kj}$ ($W_k = \text{softmax}(V_k) \in \Delta^{m-1}$) never materializes per-cell $m\times m$ matrices (**4.6× faster** on H100), eliminates quadratic dead zones, and preserves probability mass to **`~1e-6`** across 80 substeps on **98,304-bead** boxes.
-3. **Pure Geometry Separation + Training-Free Dual Readout**: $\phi(x), \psi(y)$ encode pure local 3D geometry while molecular graphs & $3\times 3$ force fields enter strictly into $\mathbf{Q}$; any post-hoc observable $f(y)$ is read out with **zero probe training** via $\mathbf{w}_f = \mathbb{E}_{p_{\text{ref}}}[f(y)\psi(y)]$.
-
----
-
-## Additional Verified Benchmarks (2D & Many-Body $2^8 \to 2^{32}$)
-
-* **2D Controlled Double-Well (~600k params, 3,000 steps)**: `DPSA-BNCE` achieves Multi-Stage MAE **`0.0152`** & $33\times$ Boltzmann Equilibrium **`0.0449`** (`1.00 ms`) vs. `Cond-FlowMatch` (`0.0338` / `0.0884` / `115 ms`), `VICReg-JEPA+LN` (`0.1072` / `0.3587`), `Branch-JEPA+LN` (`0.2024` / `0.2540`), and `LeJEPA+LN` (`0.2313` / `0.3885`).
-* **Many-Body Scaling ($2^8 \to 2^{32}$, 4.3 Billion Macrostates)**: Zero-shot Site MAE **`0.0168`** vs. `Conv-VICReg-JEPA` `0.0967` (**5.8× better**).
-
-<p align="center">
-  <img src="assets/hero_2d_bifurcation.gif" width="48%" alt="2D Bifurcation Semigroup Cloud" />
-  <img src="assets/hero_3d_dpd_cycle.gif" width="49%" alt="3D PYGAMD 41,470-Bead Microphase Separation" />
-</p>
-
----
-
-## Honest Limitations & Domain of Validity
-
-1. **Dissipative Physics vs. Frictionless Oscillations**: By the Dmitriev–Dynkin spectral cone theorem ($|\text{Im}(\lambda)|/|\text{Re}(\lambda)| \le \cot(\pi/d)$), finite real Metzler semigroups are naturally damped — ideal for **overdamped MD/DPD, soft matter, chemical kinetics, and stochastic control**, not frictionless waves or rigid-body millimeter robotics.
-2. **Ensemble Observables vs. Atomic Coordinates**: DPSA outputs fast, differentiable ensemble statistics ($\langle\phi^2\rangle, |\nabla\phi|, \langle r^2\rangle$), not individual atomic trajectories (`.dcd/.mst`); pair with an on-demand generative decoder or PYGAMD for final top-candidate microscopic inspection.
-3. **Extreme Unseen Topology Extrapolation**: On unseen 5-block alternating `A3B3A3B3A3` (4 A–B junctions, never seen in training), all three paradigms sit at `0.115–0.169` MAE — highlighting where few-shot domain fine-tuning remains necessary.
-
----
-
-## Quickstart
+## Repository Modules & Quickstart
 
 ```bash
 pip install -r requirements.txt
 
-# 1. Open the self-contained Virtual Polymer MD Lab & WebGL2 Essay offline!
+# 1. Open the self-contained 3D WebGL2 Virtual Polymer MD Lab offline!
 open playground/index.html
 
-# 2. Reproduce 2D bifurcation, 33x Boltzmann extrapolation & inverse design (~1 min)
+# 2. Core Python library modules (v0.4.0)
+#   dpsa/core.py         — Base continuous-time Metzler semigroup (DPSA)
+#   dpsa/coupled.py      — Coupled-Simplex 1D/3D master equation (4.3B macrostates)
+#   dpsa/polymer_v2.py   — Rouse-Laplacian spectral GNN + matrix-free O(G^3 m r) semigroup
+#   dpsa/polymer_v3.py   — Colored-Laplacian Graph-RPA + Dual-Scale + SingleShot3DFlowDecoder
+#   dpsa/bio.py          — Zero-leakage DPSABio + linear O(L m r) CoupledResidueGraphDPSA + BioFlowDecoder
+
+# 3. Quickstart reproducible examples
 python examples/01_quickstart_2d.py
-
-# 3. Reproduce K=8 -> K=32 (4.3 billion macrostates) zero-shot scaling (~2 min)
 python examples/02_manybody_4billion.py
-
-# 4. Stage 3 Multi-Topology Polymer Scaling (DPSA-Polymer-v1 / v2)
-python examples/04_stage3_multi_topology/train_scaling.py --data_dir ./data_stage3_full --m 64
 ```
 
 ---
@@ -107,9 +106,9 @@ python examples/04_stage3_multi_topology/train_scaling.py --data_dir ./data_stag
 ```bibtex
 @software{li2026dpsa,
   author  = {Li, Tianyi},
-  title   = {{DPSA}: Learning Controlled Markov Semigroups for Stochastic Dynamics},
+  title   = {{DPSA}: Dual-Propagator Semigroup Architecture for Stochastic Molecular Dynamics},
   year    = {2026},
-  version = {0.3.0},
+  version = {0.4.0},
   url     = {https://github.com/True-Litianyi/dpsa}
 }
 ```
