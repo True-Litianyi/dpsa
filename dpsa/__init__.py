@@ -9,7 +9,7 @@ from .polymer_v3 import (
     compute_rpa_laplacian_features,
     pack_global_chem_v31,
 )
-from .bio import DPSABio, CoupledResidueGraphDPSA, SingleShotBioFlowDecoder
+from .bio import DPSABio, CoupledResidueGraphDPSA, ExponentialResidueGraphDPSA, SingleShotBioFlowDecoder
 
 __all__ = [
     "DPSA",
@@ -27,6 +27,7 @@ __all__ = [
     "pack_global_chem_v31",
     "DPSABio",
     "CoupledResidueGraphDPSA",
+    "ExponentialResidueGraphDPSA",
     "SingleShotBioFlowDecoder",
 ]
-__version__ = "0.4.0"
+__version__ = "0.5.0"

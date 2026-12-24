@@ -142,6 +142,75 @@ class CoupledResidueGraphDPSA(nn.Module):
         return p
 
 
+class ExponentialResidueGraphDPSA(nn.Module):
+    """
+    Graph-DPSA-v2: Drift-Free Exponential-Integrator Residue-Graph Semigroup with Linear O(L * m_loc^2) Scaling.
+    Factorizes an L-site folding protein (e.g., 10-AA Chignolin CLN025 with L=8 interior sites, m_loc=16 ->
+    16^8 = 4.29 BILLION effective joint states!) with:
+      1. Exact matrix_exp(dt * Q_eff^{(i)}) substeps (zero Euler drift, machine-precision mass conservation),
+      2. Bounded multiplicative Metzler modulation over covalent + tertiary contact graphs,
+      3. Multi-Lag Chapman-Kolmogorov self-consistency regularization for 20x lag extrapolation.
+    """
+
+    def __init__(self, state_dim=77, n_sites=8, m_loc=16, hidden=192, adj=None):
+        super().__init__()
+        self.n_sites = n_sites
+        self.m_loc = m_loc
+        self.ctx_enc = nn.Sequential(nn.Linear(state_dim, 64), nn.LayerNorm(64), nn.SiLU())
+        self.phi_sites = nn.ModuleList([nn.Sequential(nn.Linear(4 + 64, 96), nn.SiLU(), nn.Linear(96, m_loc)) for _ in range(n_sites)])
+        self.psi_sites = nn.ModuleList([nn.Sequential(nn.Linear(4 + 64, 96), nn.SiLU(), nn.Linear(96, m_loc)) for _ in range(n_sites)])
+        self.Q_base_raw = nn.Parameter(torch.randn(n_sites, m_loc, m_loc) * 0.05 - 1.8)
+        if adj is None:
+            adj = torch.zeros(n_sites, n_sites)
+            for i in range(n_sites):
+                if i > 0:
+                    adj[i, i - 1] = 1.0
+                if i < n_sites - 1:
+                    adj[i, i + 1] = 1.0
+                j_opp = n_sites - 1 - i
+                if j_opp != i:
+                    adj[i, j_opp] = 1.0
+            adj = adj / adj.sum(dim=-1, keepdim=True).clamp(min=1.0)
+        self.register_buffer("adj", adj)
+        self.register_buffer("off_mask", 1.0 - torch.eye(m_loc))
+        self.register_buffer("site_eye", torch.eye(n_sites))
+        self.couple_net = nn.Sequential(
+            nn.Linear(2 * m_loc + n_sites, hidden), nn.LayerNorm(hidden), nn.SiLU(),
+            nn.Linear(hidden, m_loc * m_loc),
+        )
+        nn.init.zeros_(self.couple_net[-1].weight)
+        nn.init.zeros_(self.couple_net[-1].bias)
+
+    def encode_phi(self, x):
+        ctx = self.ctx_enc(x)
+        tors = x[:, : 4 * self.n_sites].view(-1, self.n_sites, 4)
+        return torch.stack([F.softmax(self.phi_sites[s](torch.cat([tors[:, s, :], ctx], dim=-1)).float(), dim=-1) for s in range(self.n_sites)], dim=1)
+
+    def encode_psi(self, y):
+        ctx = self.ctx_enc(y)
+        tors = y[:, : 4 * self.n_sites].view(-1, self.n_sites, 4)
+        return torch.stack([F.softmax(self.psi_sites[s](torch.cat([tors[:, s, :], ctx], dim=-1)).float(), dim=-1) for s in range(self.n_sites)], dim=1)
+
+    def propagate(self, p0, tau, n_sub=None):
+        B, L, m = p0.shape
+        tau_t = torch.full((B,), float(tau), device=p0.device, dtype=torch.float32) if isinstance(tau, (int, float)) else tau.float()
+        if n_sub is None:
+            n_sub = max(2, min(16, int(math.ceil(float(tau_t.max().item()) / 1.0))))
+        dt = (tau_t / float(n_sub)).view(B, 1, 1, 1)
+        p = p0.float()
+        Q_base = F.softplus(self.Q_base_raw.float()) * self.off_mask.unsqueeze(0)
+        site_oh = self.site_eye.unsqueeze(0).expand(B, -1, -1)
+        for _ in range(n_sub):
+            nbr = torch.einsum("ij,bjm->bim", self.adj, p)
+            dlog = 0.8 * torch.tanh(self.couple_net(torch.cat([p, nbr, site_oh], dim=-1)).view(B, L, m, m))
+            Q_off = (Q_base.unsqueeze(0) * torch.exp(dlog)) * self.off_mask.view(1, 1, m, m)
+            Q = Q_off - torch.diag_embed(Q_off.sum(dim=-1))
+            P_step = torch.linalg.matrix_exp((Q * dt).reshape(B * L, m, m)).view(B, L, m, m)
+            p = torch.einsum("blm,blmn->bln", p, P_step).clamp(min=1e-9)
+            p = p / p.sum(dim=-1, keepdim=True)
+        return p
+
+
 class SingleShotBioFlowDecoder(nn.Module):
     """Single-Shot 12-Step OT-Flow Conformer Decoder conditioned on frozen DPSA simplex microstates."""
 
