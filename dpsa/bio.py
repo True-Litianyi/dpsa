@@ -400,13 +400,13 @@ class SingleShotAllAtom3DFlowDecoder(nn.Module):
 
 class DPSAArrheniusCrossDomain(nn.Module):
     """
-    Cross-Protein Zero-Shot Eyring-Arrhenius Metzler Semigroup (`DPSA-Arrhenius-CrossDom`, v0.7.0):
-    ZERO domain ID one-hot — conditions the continuous-time Arrhenius generator Q(u_phys, 1/k_B T)
-    strictly on generalizable crystal-structure & sequence physics descriptors (log L, contact density,
-    Plaxco Relative Contact Order RCO, compactness, chemistry fractions, and initial DSSP profile).
+    Cross-Protein Zero-Shot Eyring-Arrhenius Metzler Semigroup (`DPSA-Arrhenius-CrossDom`, Battle #6A):
+    ZERO domain ID one-hot — conditions the continuous-time Arrhenius generator Q(u_struct, 1/k_B T)
+    strictly on the 34D crystal-structure & sequence physics descriptor (20D AA composition + log L,
+    contact density, Plaxco Relative Contact Order RCO, compactness, chemistry fractions, and initial DSSP).
     """
 
-    def __init__(self, state_dim=40, phys_dim=14, m=64, hidden=192, rank=10):
+    def __init__(self, state_dim=40, phys_dim=34, m=128, hidden=224, rank=32):
         super().__init__()
         self.m = m
         self.rank = rank
@@ -420,22 +420,21 @@ class DPSAArrheniusCrossDomain(nn.Module):
             nn.Linear(hidden, hidden), nn.LayerNorm(hidden), nn.SiLU(),
             nn.Linear(hidden, m),
         )
-        self.phys_enc = nn.Sequential(
-            nn.Linear(phys_dim, 48), nn.LayerNorm(48), nn.SiLU(), nn.Dropout(0.20),
-            nn.Linear(48, 32), nn.LayerNorm(32), nn.SiLU(),
+        self.struct_enc = nn.Sequential(
+            nn.Linear(phys_dim, 128), nn.LayerNorm(128), nn.SiLU(), nn.Dropout(0.10),
+            nn.Linear(128, 128), nn.LayerNorm(128), nn.SiLU(),
         )
-        self.q_base0 = nn.Parameter(torch.full((m, m), -3.0))
-        self.q_base1 = nn.Parameter(torch.zeros(m, m))
-        self.ex0 = nn.Linear(32, m)
-        self.ex1 = nn.Linear(32, m)
-        self.ds0 = nn.Linear(32, m)
-        self.ds1 = nn.Linear(32, m)
-        self.u0 = nn.Linear(32, m * rank)
-        self.u1 = nn.Linear(32, m * rank)
-        self.v0 = nn.Linear(32, m * rank)
-        self.v1 = nn.Linear(32, m * rank)
-        for lin in (self.ex0, self.ex1, self.ds0, self.ds1, self.u0, self.u1, self.v0, self.v1):
-            nn.init.normal_(lin.weight, std=0.01)
+        self.arr_u0 = nn.Linear(128, m * rank)
+        self.arr_u1 = nn.Linear(128, m * rank)
+        self.arr_v0 = nn.Linear(128, m * rank)
+        self.arr_v1 = nn.Linear(128, m * rank)
+        self.ex0 = nn.Linear(128, m)
+        self.ex1 = nn.Linear(128, m)
+        self.ds0 = nn.Linear(128, m)
+        self.ds1 = nn.Linear(128, m)
+        self.q_bias = nn.Parameter(torch.full((m, m), -3.2))
+        for lin in (self.arr_u0, self.arr_u1, self.arr_v0, self.arr_v1, self.ex0, self.ex1, self.ds0, self.ds1):
+            nn.init.normal_(lin.weight, std=0.015)
             nn.init.zeros_(lin.bias)
         self.register_buffer("off_mask", 1.0 - torch.eye(m))
 
@@ -447,17 +446,17 @@ class DPSAArrheniusCrossDomain(nn.Module):
 
     def get_Q(self, phys_vec, inv_t, double_prec=False):
         B = phys_vec.shape[0]
-        h = self.phys_enc(phys_vec.float())
+        h = self.struct_enc(phys_vec.float())
         it = inv_t.float().view(B, 1)
         it3 = inv_t.float().view(B, 1, 1)
-        B_arr = (F.softplus(self.q_base0.unsqueeze(0) + it3 * self.q_base1.unsqueeze(0)) / float(self.m)) * self.off_mask.unsqueeze(0)
-        ex = torch.exp(2.2 * torch.tanh((self.ex0(h) + it * self.ex1(h)).float() / 2.2))
-        ds = torch.exp(2.2 * torch.tanh((self.ds0(h) + it * self.ds1(h)).float() / 2.2))
-        U = (self.u0(h).view(B, self.m, self.rank) + it3 * self.u1(h).view(B, self.m, self.rank)).float()
-        V = (self.v0(h).view(B, self.m, self.rank) + it3 * self.v1(h).view(B, self.m, self.rank)).float()
-        lam = torch.exp(2.5 * torch.tanh(U / 2.5) - 1.5) / float(self.rank)
+        U = (self.arr_u0(h).view(B, self.m, self.rank) + it3 * self.arr_u1(h).view(B, self.m, self.rank)).float()
+        V = (self.arr_v0(h).view(B, self.m, self.rank) + it3 * self.arr_v1(h).view(B, self.m, self.rank)).float()
+        ex = torch.exp(2.6 * torch.tanh((self.ex0(h) + it * self.ex1(h)).float() / 2.6))
+        ds = torch.exp(2.6 * torch.tanh((self.ds0(h) + it * self.ds1(h)).float() / 2.6))
+        lam = torch.exp(3.0 * torch.tanh(U / 3.0) - 1.2) / float(self.rank)
         W = F.softmax(V, dim=-2)
-        Q_off = ex.unsqueeze(-1) * B_arr * ds.unsqueeze(1) + torch.einsum("bir,bjr->bij", lam, W) * self.off_mask.unsqueeze(0)
+        B_off = (F.softplus(self.q_bias.float()) / float(self.m)) * self.off_mask
+        Q_off = ex.unsqueeze(-1) * B_off.unsqueeze(0) * ds.unsqueeze(1) + torch.einsum("bir,bjr->bij", lam, W) * self.off_mask.unsqueeze(0)
         if double_prec:
             Q_off = Q_off.double()
         return Q_off - torch.diag_embed(Q_off.sum(dim=-1))

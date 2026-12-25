@@ -13,8 +13,14 @@ Key Theoretical Upgrade (Colored-Laplacian Graph-RPA Theorem):
     - Alternating 5-Block ABABA: 4.47
     - Gen-2 Dendrimer A4B12:     3.94
   Dual-Scale v3.1 retains BOTH microphase susceptibility (chi * N_RPA) and global Rouse blend dilution
-  (chi * N * g_topo * mol_frac), achieving 0.0497 11-OOD Seg MAE (0.0089 on zero-shot Cyclic Ring!)
-  and 0.0358 full-3D volume Seg MAE when paired with SingleShot3DFlowDecoder (32.5x faster than 3D-CFM).
+  (chi * N * g_topo * mol_frac), achieving 0.0470 +- 0.0021 11-OOD Seg MAE (3 seeds; 0.0187 +- 0.0070 on
+  zero-shot Cyclic Ring) and 0.0358 full-3D volume Seg MAE when paired with SingleShot3DFlowDecoder
+  (6.31M total params; 232.3 ms MC=4 / 81.8 ms MC=1 at L=32 vs. 2,661 ms 3D-CFM).
+
+  Numerical Distinction: On 3D spatial polymer fields (G^3 coupled simplexes), `coupled_substep` integrates
+  the state-dependent Metzler master equation via a damped explicit Euler step (`dt_eff = tanh(dt*rate)`),
+  preserving row-sum mass conservation & non-negativity at O(G^3 m r) cost — distinct from the exact linear
+  matrix-exponential semigroup `exp(tau Q(u))` used in single-simplex protein dynamics (`dpsa/bio.py`).
 """
 
 import math

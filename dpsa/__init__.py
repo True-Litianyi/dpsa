@@ -61,4 +61,4 @@ try:
 except ImportError:
     pass
 
-__version__ = "0.8.0"
+__version__ = "0.8.1"

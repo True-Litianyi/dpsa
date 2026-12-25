@@ -35,7 +35,7 @@
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\footnotesize\color{dpsaSlate} Dual-Propagator Semigroup Architecture (DPSA) --- Technical Report v0.8.0}
+\fancyhead[L]{\footnotesize\color{dpsaSlate} Dual-Propagator Semigroup Architecture (DPSA) --- Technical Report v0.8.1}
 \fancyhead[R]{\footnotesize\color{dpsaSlate}\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 
@@ -58,16 +58,16 @@
       \vspace{8pt}
       {\normalsize\bfseries Tianyi Li\par}
       \vspace{3pt}
-      {\small\color{dpsaSlate} Technical Report \texttt{v0.8.0} \quad$\cdot$\quad
+      {\small\color{dpsaSlate} Technical Report \texttt{v0.8.1} \quad$\cdot$\quad
       Code, SDK \& Workbench: \url{https://github.com/True-Litianyi/dpsa} \quad$\cdot$\quad
       Interactive 3D Lab: \url{https://true-litianyi.github.io/dpsa/playground/}\par}
       \vspace{10pt}
     \end{center}
     \begin{quote}
       \small\noindent\textbf{\color{dpsaDark}Abstract.}
-      Deterministic latent world models (such as JEPA) provably collapse toward conditional expectations across multimodal symmetry-breaking forks in stochastic physical systems, whereas autoregressive generative samplers (diffusion and flow matching) suffer $O(\tau)$ rollout latency and multi-hop free-energy drift, and equilibrium Boltzmann generators lack a physical time axis $\tau$, kinetic rates, and non-equilibrium control. We introduce the \textbf{Dual-Propagator Semigroup Architecture (DPSA)}, an operator-algebraic probabilistic primitive that represents physical states as simplex densities $p(t)\in\DeltaSimp$ evolved analytically under a control-conditioned continuous-time \textbf{Metzler Markov semigroup} $\exp(\tau\mathbf{Q}_\omega(u))$, trained via exact contrastive density-ratio estimation with zero anti-collapse heuristics. We prove three theoretical foundations---(1) \emph{Shared-Geometry Zero-Training Dual Readout}, (2) a parameter-free \emph{Colored-Laplacian Graph-RPA Susceptibility Theorem}, and (3) tight empirical saturation ($99.9\%$, $48/48$ runs) of the \emph{Dmitriev--Dynkin Spectral Cone}---and validate DPSA across \textbf{two strategic physical scales}:
-      \textbf{(I) Mesoscale 3D Polymer Self-Assembly \& Industrial Inverse Co-Design} (\texttt{PYGAMD v1.5.1}, up to $98{,}304$ beads): 3-seed \texttt{DPSA-v3.1} ($0.0470\pm 0.0021$ 11-OOD Seg MAE) beats 3-seed \texttt{VAMPNet-3D} ($0.1289\pm 0.0029$) by $2.74\times$ ($>38\sigma$) and parameter-matched \texttt{Controlled Koopman} ($0.1120$, $2.7\%$ negative variances) by $2.38\times$; single-shot \texttt{DPSA-Hybrid} generates 3D volumes and SAXS at $0.0358$ MAE ($32.5\times$ faster than 3D-CFM); differentiable multi-objective co-design across 10 topologies is verified directly in real 3D \texttt{PYGAMD} MD ($22.1\text{ s}$ total screening) and shipped as an installable CPU-ready Python SDK (\texttt{dpsa-engine}, $257\text{ ms}$ laptop CPU inverse solve).
-      \textbf{(II) All-Atom Protein Folding, 3D PDB Generation \& Large-Scale Cross-Protein Thermal Unfolding (\texttt{mdCATH-4704})}: across \texttt{Timewarp 2AA} ($25\times$--$37\times$ faster, $\Delta G = 0.968\text{ kJ/mol}$), \texttt{4AA-large} ($55\times$--$70\times$ faster, best TICA JSD $0.0451$), and real 10-AA explicit-water \texttt{Chignolin CLN025} ($19.85\,\mu\text{s}$ CHARMM22* MD, $20\times\to 40\text{ ns}$), analytic \texttt{DPSA-Bio} ($1.2\text{ ms}$) outperforms 20-hop \texttt{AdaLN-DiT CFM} ($13.80\text{ s}$, $11{,}500\times$ slower) and \texttt{ITO-DDPM} ($21.80\text{ s}$, $18{,}169\times$ slower) by $2.6\times$--$9.8\times$ on 40\,ns TICA JSD; paired with single-shot 16-step 3D OT-Flow decoders, it generates $7{,}920$ exportable \texttt{.pdb} conformers at $40\text{ ns}$ for both 40-atom backbone ($0.0008\%$ clash, $18.2\times$ faster) and all \textbf{92 heavy atoms including every sidechain} ($99.97\%$ L-chirality, $0.0051\%$ clash, $19.4\times$ faster than 20-hop \texttt{DiT-92}). Finally, scaling \texttt{mdCATH} by $162\times$ to \textbf{4,704 real full-length CATH domains} ($50$--$500\text{ AA}$, $112{,}847$ explicit-water CHARMM22* trajectories, $36.1\text{M}$ frames, $320$--$450\text{ K}$, \textbf{ZERO domain ID}) with a strict zero-homolog split (\textbf{470 completely unseen proteins}, $0$ PDB4 and $0$ CATH H-superfamily overlap, $<20\%$ sequence identity), \textbf{\texttt{DPSA-GNM-CRPS}} ($3.17\text{M}$ params, 20-mode Gibbs--Helmholtz Metzler basis + Colored-Contact-Laplacian GNM spectrum + Closed-Form Analytic Simplex CRPS) conquers cross-protein absolute RMSD across \textbf{9 mainstream SOTA paradigms} (3-seed \texttt{Mean$\pm$Std}): achieving \textbf{\#1 Unseen 0--300\,ns RMSD ($1.302\pm 0.010\text{ \AA}$, beating a single real MD trajectory $1.388\text{ \AA}$)}, \textbf{\#1 End-State Melting RMSD ($1.509\pm 0.012\text{ \AA}$, $>4\sigma$ over 3-seed \texttt{AdaLN-DiT} $1.556\text{ \AA}$ and \texttt{EDM} $1.557\text{ \AA}$)}, \textbf{\#1 Unseen $R_g$ ($0.534\pm 0.003\text{ \AA}$)}, \textbf{\#1 $R^2$ ($0.812\pm 0.004$)}, and \textbf{\#1 Spearman $\rho$ ($0.896\pm 0.002$; fixed-$379\text{ K}$ cross-protein $\rho=0.815$)}, while running \textbf{44$\times$--70$\times$ faster} ($0.95\text{ s}$ vs.\ $65.8\text{ s}$ / $65.1\text{ s}$ / $41.8\text{ s}$) with $17\%$ fewer parameters, $\text{CK}=4.8\times 10^{-14}$, $6/6$ power-law domain scaling wins ($n=25\to 4{,}234$), and analytic non-equilibrium thermal-shock hysteresis inaccessible to equilibrium-only Boltzmann generators.
+      Deterministic latent world models (such as JEPA) provably collapse toward conditional expectations across multimodal symmetry-breaking forks in stochastic physical systems, whereas autoregressive generative samplers (diffusion and flow matching) suffer $O(\tau)$ rollout latency and multi-hop free-energy drift, and equilibrium Boltzmann generators lack a physical time axis $\tau$, kinetic rates, and non-equilibrium control. We introduce the \textbf{Dual-Propagator Semigroup Architecture (DPSA)}, an operator-algebraic probabilistic primitive that represents physical states as simplex densities $p(t)\in\DeltaSimp$ evolved under a control-conditioned continuous-time \textbf{Metzler Markov semigroup} $\exp(\tau\mathbf{Q}_\omega(u))$, trained via contrastive density-ratio estimation (exact Binary NCE in Battles \#1--\#3; entropy-regularized InfoNCE with weight EMA in Battles \#4--\#6; calibrated CTMC-MLE + Analytic Simplex CRPS over fixed K-Means++ prototypes in Battle \#7). We establish three theoretical foundations---(1) \emph{Shared-Geometry Zero-Retraining Dual Readout}, (2) a parameter-free \emph{Colored-Laplacian Graph-RPA Susceptibility Theorem}, and (3) empirical adherence ($48/48$ zero violations, up to $99.9\%$ max / $83.8\%$ median saturation) of the \emph{Dmitriev--Dynkin Spectral Cone}---and validate DPSA across \textbf{two strategic physical scales}:
+      \textbf{(I) Mesoscale 3D Polymer Self-Assembly \& Inverse Co-Design} (\texttt{PYGAMD v1.5.1}, up to $98{,}304$ beads): 3-seed \texttt{DPSA-v3.1} ($0.0470\pm 0.0021$ 11-OOD Seg MAE) beats 3-seed \texttt{VAMPNet-3D} ($0.1289\pm 0.0029$, $665\text{k}$) by $2.74\times$ ($22.9\sigma$ pooled) and parameter-matched \texttt{Controlled Koopman} ($0.1120$, $2.7\%$ negative variances) by $2.38\times$; single-shot \texttt{DPSA-Hybrid} ($6.31\text{M}$ total) generates 3D volumes at $0.0358$ MAE ($11.5\times$ faster at MC=4 / $32.5\times$ at MC=1 than 3D-CFM); differentiable multi-objective co-design across 10 topologies is tested directly in real 3D \texttt{PYGAMD} MD and shipped as a CPU Python SDK (\texttt{dpsa-engine v0.8.1}).
+      \textbf{(II) All-Atom Protein Folding, 3D PDB Generation \& Large-Scale Cross-Protein Thermal Unfolding (\texttt{mdCATH-4704})}: across \texttt{Timewarp 2AA} ($25\times$--$37\times$ faster, $\Delta G = 0.968\text{ kJ/mol}$), \texttt{4AA-large} ($55\times$--$70\times$ faster, best TICA JSD $0.0451$), and real 10-AA explicit-water \texttt{Chignolin CLN025} ($19.85\,\mu\text{s}$ CHARMM22* MD, $20\times\to 40\text{ ns}$), analytic \texttt{DPSA-Bio} ($1.15\text{ ms}$) attains best $\Delta G=1.32\text{ kJ/mol}$ and $0.0266$ TICA JSD---running $431\times$--$733\times$ faster than MC=1 and $11{,}980\times$--$19{,}551\times$ faster than MC=32 20-hop \texttt{AdaLN-DiT CFM} ($0.0692$ JSD) and cosine \texttt{ITO-DDPM} ($0.0224$ JSD); paired with single-shot 16-step 3D OT-Flow decoders, it generates $7{,}920$ exportable \texttt{.pdb} conformers at $40\text{ ns}$ for 40-atom backbone ($18.2\times$ faster) and all \textbf{92 heavy atoms including sidechains} ($99.97\%$ L-chirality, $19.4\times$ faster than 20-hop \texttt{DiT-92}). Finally, scaling \texttt{mdCATH} by $162\times$ to \textbf{4,704 real full-length CATH domains} ($50$--$500\text{ AA}$, $112{,}847$ trajectories, $36.1\text{M}$ frames, $320$--$450\text{ K}$, \textbf{ZERO domain ID}) with a strict zero-homolog split (\textbf{470 completely unseen proteins}, $0$ PDB4 and $0$ CATH H-superfamily overlap, $<20\%$ sequence identity), \textbf{\texttt{DPSA-GNM-CRPS}} ($3.17\text{M}$ params, 20-mode Gibbs--Helmholtz Metzler basis + Colored-Contact-Laplacian GNM spectrum + Closed-Form Analytic Simplex CRPS) conquers cross-protein absolute RMSD across \textbf{9 mainstream SOTA paradigms} (3-seed \texttt{Mean$\pm$Std}): at \textbf{exact matched $30\text{k}\times 512$ ($15.36\text{M}$-pair) budget} ($1.320\pm 0.014\text{ \AA}$ RMSD, \#1 EndRMSD $1.530\pm 0.016\text{ \AA}$, \#1 $R_g$ $0.537\pm 0.001\text{ \AA}$, \#1 $R^2$ $0.808\pm 0.003$, \#1 470-protein mean $\rho=0.844$ vs.\ DiT $0.823$, winning all $5/5$ fixed temperatures; beating MC=1 DiT $1.981\text{ \AA}$ by $-0.66\text{ \AA}$ at $1.9\times$ lower latency) and at $35\text{k}$ steps (still $<40\%$ of DiT's wall-clock training time: \textbf{\#1 RMSD $1.302\pm 0.010\text{ \AA}$}, beating a single real MD trajectory $1.388\text{ \AA}$, \textbf{\#1 EndRMSD $1.509\pm 0.012\text{ \AA}$}, \textbf{\#1 $R_g$ $0.534\text{ \AA}$}, \textbf{\#1 $R^2$ $0.812$}) while running \textbf{44$\times$--70$\times$ faster} than MC=32 generative SOTAs ($0.95\text{ s}$ vs.\ $41.8$--$65.8\text{ s}$) with $\text{CK}=4.8\times 10^{-14}$ and $6/6$ power-law domain scaling wins.
     \end{quote}
     \vspace{6pt}
   \end{@twocolumnfalse}
@@ -100,7 +100,7 @@ By Hille--Yosida semigroup theory, $\mathbf{P}(\tau;u)=\exp(\tau\mathbf{Q}_\omeg
 \begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
   \item \textbf{Exact Probability Conservation \& Positivity}: $P_{ij}(\tau;u)\ge 0$ and $\sum_j P_{ij}(\tau;u)=1$ to machine precision ($\le 10^{-12}$ in \texttt{fp64}), eliminating the negative probabilities/variances exhibited by unconstrained Koopman operators.
   \item \textbf{Exact Chapman--Kolmogorov Composition}: $\mathbf{P}(\tau_1;u)\mathbf{P}(\tau_2;u) = \mathbf{P}(\tau_1+\tau_2;u)$ holds analytically ($\text{CK error}\sim 10^{-14}$--$0$), enabling $O(1)$ arbitrary-lag jumps and differentiable piecewise-constant non-equilibrium schedules $\prod_{k=1}^S \exp(\Delta t_k \mathbf{Q}_\omega(u_k))$.
-  \item \textbf{Collapse-Free Contrastive Training}: Minimizing Binary NCE or dual InfoNCE against reference negatives $y_j\sim\bar{\pi}$ has unique Bayes optimum $p_\tau(y\mid x,u)/\bar{\pi}(y)$; constant embeddings maximize risk, eliminating stop-gradient, EMA target encoders, and variance/covariance heuristics.
+  \item \textbf{Contrastive \& Calibrated Training Objectives}: In Battles \#1--\#3, exact Binary NCE against global reference negatives $y_j\sim\bar{\pi}$ has unique Bayes optimum $p_\tau(y\mid x,u)/\bar{\pi}(y)$ with zero entropy or variance penalties. In Battles \#4--\#6, softmax-normalized dual InfoNCE adds lightweight marginal-uniformity regularization (\texttt{ent\_bar}) and weight EMA for stable multi-temperature optimization. In Battle \#7, fixed K-Means++ RBF prototypes eliminate representation collapse structurally and permit exact calibrated CTMC-MLE paired with closed-form Analytic Simplex CRPS.
 \end{itemize}
 
 \subsection{Three Theoretical Foundations}
@@ -112,7 +112,7 @@ Suppose $\phi_\theta(x)$ and $\psi_\eta(y)$ depend strictly on physical geometry
   \E_{y\sim p_\tau(\cdot\mid x,u^*)}[h(y)] = \big(\phi_\theta(x)^\top e^{\tau\mathbf{Q}_\omega(u^*)}\big)\mathbf{w}_h,
   \label{eq:readout}
 \end{equation}
-where $\mathbf{w}_h = \E_{y\sim\bar{\pi}}[\psi_\eta(y)h(y)]$ is calibrated once on training trajectories with zero retraining.
+where $\mathbf{w}_h = \E_{y\sim\bar{\pi}}[\psi_\eta(y)h(y)]$ is estimated via a single empirical average over training frames with zero gradient retraining.
 \end{proposition}
 \noindent\emph{Proof.} Multiplying Eq.~\eqref{eq:axiom} by $\bar{\pi}(y)h(y)$ and integrating over $\mathcal{X}$ yields $\int p_\tau(y\mid x,u^*)h(y)\,dy = \phi_\theta(x)^\top e^{\tau\mathbf{Q}_\omega(u^*)}\int \psi_\eta(y)h(y)\bar{\pi}(y)\,dy$, which is independent of $u^*$ if and only if $\psi_\eta$ excludes $u$.\hfill$\square$
 
@@ -135,12 +135,12 @@ Every real $m\times m$ Metzler generator $\mathbf{Q}$ satisfies the spectral sec
   \max_{\lambda\in\sigma(\mathbf{Q})\setminus\{0\}} \left|\frac{\operatorname{Im}\lambda}{\operatorname{Re}\lambda}\right| \;\le\; \cot\!\left(\frac{\pi}{m}\right).
 \end{equation}
 \end{proposition}
-Across $48/48$ independent runs ($m\in\{3,\dots,32\}$; Fig.~\ref{fig:cone}), learned DPSA generators strictly obey and saturate this ceiling to $99.9\%$, mathematically delineating DPSA's domain as \emph{dissipative stochastic/thermal physics} (MD, DPD, polymer self-assembly, protein folding) rather than frictionless Hamiltonian waves or rigid-body collisions.
+Across $48/48$ independent runs ($m\in\{3,\dots,32\}$; Fig.~\ref{fig:cone}), learned DPSA generators strictly obey this ceiling with zero violations (up to $99.9\%$ max saturation; median $83.8\%$, mean $83.1\%$, min $55.1\%$), mathematically delineating DPSA's domain as \emph{dissipative stochastic/thermal physics} (MD, DPD, polymer self-assembly, protein folding) rather than frictionless Hamiltonian waves or rigid-body collisions.
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{../assets/battle1_dmitriev_dynkin_cone.png}
-  \caption{\textbf{Empirical Verification of Proposition~\ref{prop:cone}.} Across $48/48$ learned Metzler generators ($m=3\dots 32$), eigenvalue phase ratios saturate the exact Dmitriev--Dynkin ceiling $\cot(\pi/m)$ to $99.9\%$, formally establishing DPSA's dissipative domain.}
+  \caption{\textbf{Empirical Verification of Proposition~\ref{prop:cone}.} Across $48/48$ learned Metzler generators ($m=3\dots 32$), eigenvalue phase ratios strictly obey the Dmitriev--Dynkin ceiling $\cot(\pi/m)$ with zero violations (max $99.9\%$, median $83.8\%$), formally establishing DPSA's dissipative domain.}
   \label{fig:cone}
 \end{figure}
 
@@ -151,7 +151,7 @@ All models train on identical $3{,}000$ real 3D \texttt{PYGAMD v1.5.1} Dissipati
 
 \begin{table*}[t]
   \centering
-  \caption{\textbf{Battle \#1: 3D Polymer 11-Suite Zero-Shot OOD Benchmark (Identical 3,000 \texttt{PYGAMD v1.5.1} Training Runs).} Dual-Scale \texttt{DPSA-v3.1} (3 seeds) outperforms 3-seed \texttt{VAMPNet-3D} (identical 29D Graph-RPA GNN) by $2.74\times$ ($>38\sigma$) and parameter-matched \texttt{Controlled Koopman} (unconstrained $K$, $2.7\%$ negative variances) by $2.38\times$, while \texttt{DPSA-Hybrid-v3RPA} generates full 3D volumes \& SAXS $32.5\times$ faster than autoregressive 3D-CFM.}
+  \caption{\textbf{Battle \#1: 3D Polymer 11-Suite Zero-Shot OOD Benchmark (Identical 3,000 \texttt{PYGAMD v1.5.1} Training Runs).} Dual-Scale \texttt{DPSA-v3.1} (3 seeds) outperforms 3-seed \texttt{VAMPNet-3D} ($665\text{k}$, identical 29D Graph-RPA GNN) by $2.74\times$ ($22.9\sigma$ pooled) and parameter-matched \texttt{Controlled Koopman} ($0.1120$, $2.7\%$ negative variances) by $2.38\times$. \texttt{DPSA-Hybrid-v3RPA} ($6.31\text{M}$ total = $704\text{k}$ DPSA + $5.61\text{M}$ 3D decoder) generates full 3D volumes at $0.0358$ MAE ($11.5\times$ faster at MC=4 / $32.5\times$ at MC=1 than 3D-CFM).}
   \label{tab:polymer}
   \footnotesize
   \setlength{\tabcolsep}{4.0pt}
@@ -160,7 +160,7 @@ All models train on identical $3{,}000$ real 3D \texttt{PYGAMD v1.5.1} Dissipati
     \toprule
     \textbf{Model} & \textbf{Params} & \textbf{Ring} & \textbf{ABABA} & \textbf{Dendr.} & \textbf{Star5} & \textbf{ABC $L24$} & \textbf{$L32$ (98k)} & \textbf{11-OOD Seg} & \textbf{$L32$ Lat.} \\
     \midrule
-    \texttt{VAMPNet-3D} (29D GNN, 3 seeds) & 706k & 0.0874 & 0.1612 & 0.2129 & 0.0855 & 0.0938 & 0.1180 & $0.1289\pm 0.0029$ & 42.0\,ms \\
+    \texttt{VAMPNet-3D} (29D GNN, 3 seeds) & 665k & 0.0866 & 0.1658 & 0.1996 & 0.0919 & 0.1037 & 0.1175 & $0.1289\pm 0.0029$ & 42.0\,ms \\
     \texttt{3D-FNO-JEPA} (MLP Probes) & 2.00M & 0.0748 & 0.1151 & 0.1144 & 0.1084 & 0.1359 & 0.1214 & 0.1235 & 69.0\,ms \\
     \texttt{Controlled Koopman} (No Metzler!) & 704k & 0.1291 & 0.1390 & 0.2509$^*$ & 0.1111 & 0.0692 & 0.0780 & 0.1120$^*$ & 29.1\,ms \\
     \texttt{Fair 3D-CFM} (MC=16, Autoreg) & 2.33M & 0.1068 & 0.1687 & 0.0502 & 0.1053 & 0.2470 & 0.0368 & 0.0937 & 2{,}661\,ms \\
@@ -168,14 +168,14 @@ All models train on identical $3{,}000$ real 3D \texttt{PYGAMD v1.5.1} Dissipati
     \rowcolor{dpsaTint}
     \textbf{\texttt{DPSA-v3.1 Dual-Scale} (3 Seeds)} & \textbf{704k} & \textbf{0.0187$\pm$.007} & \textbf{0.0363$\pm$.001} & \textbf{0.0486$\pm$.006} & 0.0465$\pm$.007 & \textbf{0.0271$\pm$.004} & \textbf{0.0381$\pm$.011} & \textbf{0.0470$\pm$0.0021} & \textbf{30.9\,ms} \\
     \rowcolor{dpsaTint}
-    \textbf{\texttt{DPSA-Hybrid-v3RPA} (3D Vol/SAXS)} & 704k+Dec & \textbf{0.0048} & \textbf{0.0195} & \textbf{0.0320} & 0.0450 & \textbf{0.0212} & \textbf{0.0063} & \textbf{0.0358} & \textbf{81.8\,ms} \\
+    \textbf{\texttt{DPSA-Hybrid-v3RPA} (MC4 Vol/SAXS)} & 6.31M & \textbf{0.0048} & \textbf{0.0195} & \textbf{0.0320} & 0.0450 & \textbf{0.0212} & \textbf{0.0063} & \textbf{0.0358}$^\dagger$ & \textbf{232 / 82\,ms} \\
     \bottomrule
-    \multicolumn{10}{@{}l@{}}{\scriptsize $^*$Controlled Koopman violates positivity ($2.7\%$ overall negative predicted variances; $5.0\%$ on Dendrimer). Bond MAE: \texttt{DPSA-v3.1} $0.0259\pm 0.0003$ vs \texttt{VAMPNet-3D} $0.0353\pm 0.0029$.}
   \end{tabular}%
-  }
+  }\par\vspace{2pt}
+  \parbox{\textwidth}{\scriptsize $^*$Controlled Koopman violates positivity ($2.7\%$ negative variances; $5.0\%$ on Dendrimer). $^\dagger$\texttt{DPSA-Hybrid-v3RPA} ($704\text{k}+5.61\text{M}$ decoder): $232.3\text{ ms}$ (MC=4 matching reported MAE, $11.5\times$ faster than 3D-CFM) / $81.8\text{ ms}$ (MC=1, $32.5\times$); 11-OOD SAXS Rel-L1 $=0.476$ ($L=32$: $0.288$). Bond MAE: \texttt{DPSA-v3.1} $0.0259\pm 0.0003$ vs.\ \texttt{VAMPNet-3D} $0.0353\pm 0.0029$.}
 \end{table*}
 
-Table~\ref{tab:polymer} and Fig.~\ref{fig:polymer} summarize the results. Removing the Metzler constraint while keeping the exact same 704k Graph-RPA GNN (\texttt{Controlled Koopman}) degrades 11-OOD Seg MAE by $2.38\times$ ($0.0470\to 0.1120$) and produces negative variances, proving that exact Metzler positivity is essential rather than cosmetic. Pairing frozen \texttt{DPSA-v3} simplex trajectories with a single-shot 12-step 3D flow decoder (\texttt{DPSA-Hybrid-v3RPA}, Fig.~\ref{fig:hybrid3d}) reconstructs full 3D concentration fields and radial SAXS $S(q)$ at $0.0358$ 11-OOD MAE ($L=32$: $0.0063$ in $81.8\text{ ms}$, $32.5\times$ faster than 3D-CFM and $660\times$ faster than GPU MD).
+Table~\ref{tab:polymer} and Fig.~\ref{fig:polymer} summarize the results. Note that on 3D spatial polymer fields ($G^3$ coupled simplexes), \texttt{DPSAPolymerV3} integrates the state-dependent Metzler master equation via a damped explicit Euler substep (\texttt{coupled\_substep}) for $O(G^3 mr)$ speed, distinct from the exact linear matrix-exponential semigroups used in Battles \#2--\#7. Removing Metzler positivity while keeping the exact same 704k Graph-RPA GNN (\texttt{Controlled Koopman}) degrades 11-OOD Seg MAE by $2.38\times$ ($0.0470\to 0.1120$) and produces negative variances. Pairing frozen \texttt{DPSA-v3} simplex trajectories with a single-shot 12-step 3D flow decoder (\texttt{DPSA-Hybrid-v3RPA}, $6.31\text{M}$ total, Fig.~\ref{fig:hybrid3d}) reconstructs full 3D concentration fields at $0.0358$ 11-OOD Seg MAE ($L=32$: $0.0063$ in $232.3\text{ ms}$ at MC=4 [$11.5\times$ faster than 3D-CFM] or $81.8\text{ ms}$ at MC=1 [$32.5\times$]; radial SAXS Rel-L1 $=0.476$ across 11-OOD, $0.288$ at $L=32$).
 
 \begin{figure}[t]
   \centering
@@ -187,14 +187,14 @@ Table~\ref{tab:polymer} and Fig.~\ref{fig:polymer} summarize the results. Removi
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{../assets/battle1_hybrid_v3rpa_3d_saxs.png}
-  \caption{\textbf{Single-Shot 3D Neural Microstructures \& Radial SAXS $S(q)$.} \texttt{DPSA-Hybrid-v3RPA} generates $L=32$ ($98{,}304$-bead) 3D morphologies in $81.8\text{ ms}$ with zero autoregressive drift.}
+  \caption{\textbf{Single-Shot 3D Neural Microstructures \& Radial SAXS $S(q)$.} \texttt{DPSA-Hybrid-v3RPA} ($6.31\text{M}$) generates $L=32$ ($98{,}304$-bead) 3D morphologies in $232.3\text{ ms}$ (MC=4) / $81.8\text{ ms}$ (MC=1) with zero autoregressive drift.}
   \label{fig:hybrid3d}
 \end{figure}
 
 \subsection{Differentiable Multi-Objective Inverse Co-Design Verified in Real 3D \texttt{PYGAMD} MD \& CPU SDK}
-Because $\prod_{k} \exp(\Delta t_k \mathbf{Q}_\omega(u_k))$ is end-to-end differentiable, gradient-based inverse design over 40 continuous-time steps solves 3-stage annealing protocols in $\sim 2.1\text{ s}$. Screening 10 polymer architectures simultaneously for a target segregation profile ($0.26\to 0.09\to 0.26$) and zero-training internal chain-stretch stress $\langle r^2\rangle$ completes in $22.1\text{ s}$ (Fig.~\ref{fig:codesign}). Direct re-simulation inside real 12,288-bead 3D \texttt{PYGAMD v1.5.1} MD confirms \texttt{Triblock} ($\text{SegMAE}=0.0103$, $\text{StressMAE}=0.0135$), \texttt{Linear A6B6} ($0.0107$), unseen \texttt{Star5} ($\text{Seg}_{20\text{k}}=0.252\pm 0.004$ vs.\ $0.249$), and unseen \texttt{Star4 A5B12} as the lowest-stress branched architecture ($\text{Stress}=0.9054$ vs.\ \texttt{Triblock} $0.9511$, $\text{FullStressMAE}=0.0080$).
+Because $\prod_{k} \exp(\Delta t_k \mathbf{Q}_\omega(u_k))$ is end-to-end differentiable, gradient-based inverse design over 40 continuous-time steps solves 3-stage annealing protocols in $\sim 2.1\text{ s}$. Screening 10 polymer architectures simultaneously for a target segregation profile ($0.26\to 0.09\to 0.26$) and zero-training internal chain-stretch stress $\langle r^2\rangle$ completes in $22.1\text{ s}$ (Fig.~\ref{fig:codesign}). Direct re-simulation of all 5 Pareto candidates inside real 12,288-bead 3D \texttt{PYGAMD v1.5.1} MD confirms strong segregation control for \texttt{Triblock} ($\text{SegMAE}=0.0103$, $\text{StressMAE}=0.0135$), \texttt{Linear A6B6} ($0.0107$), \texttt{Star4 A5B12} ($0.0224$, $\text{StressMAE}=0.0080$, though under-segregating at $0.1841$ vs.\ $0.26$), and unseen \texttt{Star5} ($0.0309$, $\text{Seg}_{20\text{k}}=0.252\pm 0.004$), while \texttt{Ring A8B8} shows higher drift ($\text{SegMAE}=0.0535$, $\text{Seg}_{20\text{k}}=0.3312$). We note honestly that \texttt{Linear A6B6} ($0.8855$) and \texttt{Ring A8B8} ($0.8920$) exhibited lower MD chain stretch than \texttt{Star4} ($0.9054$), and cross-topology stress ranking across the 5 verified candidates remained noisy (Spearman $\rho=-0.20$), highlighting stress-head calibration as an open refinement.
 
-We package the quantized \texttt{DPSA-v3.1} engine as an installable zero-GPU Python SDK (\texttt{dpsa-engine v0.8.0}, \texttt{pip install -e .}, CLI \texttt{dpsa-sim}, batch CSV screener \texttt{dpsa-sim batch}, printable HTML/SVG engineering spec report generator \texttt{dpsa-sim report}, and zero-dependency Formulation Workbench UI served at \texttt{dpsa-sim serve} and statically on GitHub Pages at \texttt{/workbench/}; $8/8$ unit/HTTP tests passing, laptop CPU 3-stage inverse solve in $257\text{ ms}$).
+We package the quantized \texttt{DPSA-v3.1} engine as an installable zero-GPU Python SDK (\texttt{dpsa-engine v0.8.1}, \texttt{pip install -e .}, CLI \texttt{dpsa-sim}, batch CSV screener \texttt{dpsa-sim batch}, printable HTML/SVG engineering spec report generator \texttt{dpsa-sim report}, and zero-dependency Formulation Workbench UI served at \texttt{dpsa-sim serve} and statically on GitHub Pages at \texttt{/workbench/}; $8/8$ unit/HTTP tests passing, laptop CPU 3-stage inverse solve in $257\text{ ms}$).
 
 \begin{figure}[t]
   \centering
@@ -210,12 +210,12 @@ We scale DPSA across three real all-atom explicit/implicit-water protein benchma
 \begin{itemize}[leftmargin=1.2em,itemsep=2pt,topsep=2pt]
   \item \textbf{Battle \#2 (\texttt{Timewarp 2AA}, 40 Unseen Dipeptides, 3 Seeds, $5\times\to 5\text{ ns}$)}: \texttt{DPSA-Bio} ($687\text{k}$, $7.7\text{ ms}$) achieves best 2D Ramachandran JSD ($0.0124\pm 0.0006$) and free energy $\Delta G = 0.968\pm 0.015\text{ kJ/mol}$ ($0.23\text{ kcal/mol}$)---$24.8\times$ faster than \texttt{AdaLN-DiT CFM} ($191\text{ ms}$) and $37.0\times$ faster than \texttt{ITO-DDPM} ($285\text{ ms}$), while \texttt{Bio-JEPA} collapses to $17.61\text{ kJ/mol}$ and \texttt{Bio-Koopman} produces $25\%$ negative probabilities.
   \item \textbf{Battle \#3 (\texttt{Timewarp 4AA-large}, 16 Unseen 100\,ns Tetrapeptides, $20\times\to 20\text{ ns}$)}: \texttt{DPSA-Bio} ($939\text{k}$, $12.4\text{ ms}$) attains the best official 2D TICA JSD ($0.0451$) and unseen folding $R_g$ ($0.20\text{ \AA}$) at $54.6\times$--$70.0\times$ lower latency than 3.16M \texttt{AdaLN-DiT CFM} ($676.5\text{ ms}$) and \texttt{ITO-DDPM} ($867.0\text{ ms}$), beating \texttt{VAMPNet} by $2.1\times$--$2.6\times$.
-  \item \textbf{Battle \#4 (Real 10-AA \texttt{Chignolin CLN025}, $19.85\,\mu\text{s}$ Explicit-Water CHARMM22* MD at 350\,K, 333 Folding + 316 Unfolding Events, 99 Unseen 50\,ns Trajs, $20\times\to 40\text{ ns}$)}: Trained solely on short lags $\tau\le 2\text{ ns}$, \texttt{DPSA-Bio} ($m=64$, $210\text{k}$) jumps all 990 folding ensembles to $40\text{ ns}$ in \textbf{1.2\,ms} with $40\text{ ns}$ TICA JSD $=0.0266$, best $\Delta G=1.32\text{ kJ/mol}$ ($0.32\text{ kcal/mol}$), reversible folding/unfolding kinetics $0.0382$ ($2.20\times$ better than \texttt{VAMPNet} $0.0841$), $d(\text{Asp3--Thr8})=0.07\text{ \AA}$, $R_g=0.02\text{ \AA}$, $\text{CK}=0.00$, and analytic slowest folding timescale $t_2=199.6\text{ ns}$. Over 20 autoregressive hops, $18\times$-larger \texttt{3.79M AdaLN-DiT CFM} takes $13.80\text{ s}$ (\textbf{11,500$\times$ slower}) with $2.60\times$ worse TICA JSD ($0.0692$), and \texttt{ITO-DDPM} takes $21.80\text{ s}$ (\textbf{18,169$\times$ slower}) and drifts ($0.2602$). Linear-scaling \texttt{Graph-DPSA-v2} ($L=8$ sites $\times m_{\text{loc}}=16 \Rightarrow 4.29\times 10^9$ joint states, $195\text{k}$) achieves $0.0545$ kinetics ($1.54\times$ better than \texttt{VAMPNet}) and $0.00\text{ \AA}$ $R_g$ error.
+  \item \textbf{Battle \#4 (Real 10-AA \texttt{Chignolin CLN025}, $19.85\,\mu\text{s}$ Explicit-Water CHARMM22* MD at 350\,K, 333 Folding + 316 Unfolding Events, 99 Unseen 50\,ns Trajs, $20\times\to 40\text{ ns}$)}: Trained solely on short lags $\tau\le 2\text{ ns}$ (note: \texttt{DPSA} sampled $384$ grouped pairs/step vs.\ $256$ for \texttt{DiT}/\texttt{ITO}), \texttt{DPSA-Bio} ($m=64$, $210\text{k}$) jumps all 990 folding ensembles to $40\text{ ns}$ in \textbf{1.15\,ms} with $40\text{ ns}$ TICA JSD $=0.0266$, best $\Delta G=1.32\text{ kJ/mol}$ ($0.32\text{ kcal/mol}$), reversible folding kinetics $0.0382$ ($2.20\times$ better than \texttt{VAMPNet} $0.0841$, while \texttt{VAMPNet} achieves slightly tighter TICA JSD $0.0218$ at $0.22\text{ ms}$), best $d(\text{Asp3--Thr8})=0.07\text{ \AA}$, best $R_g=0.02\text{ \AA}$, $\text{CK}=0.00$, and analytic slowest folding timescale $t_2=199.6\text{ ns}$. Over 20 autoregressive hops, $18\times$-larger \texttt{3.79M AdaLN-DiT CFM} achieves $0.0692$ JSD ($2.60\times$ worse; $\Delta G=1.63$, best kinetics $0.0204$) at $13.80\text{ s}$ (MC=32, $11{,}980\times$ slower; MC=1: $496\text{ ms}$, $431\times$ slower, JSD $0.0778$), while cosine-schedule \texttt{ITO-DDPM} achieves strong JSD $0.0224$ ($\Delta G=1.76$, kinetics $0.0294$) at $22.52\text{ s}$ (MC=32, $19{,}551\times$ slower; MC=1: $843\text{ ms}$, $733\times$ slower, JSD $0.0321$). Linear-scaling \texttt{Graph-DPSA-v2} ($L=8$ sites $\times m_{\text{loc}}=16 \Rightarrow 4.29\times 10^9$ joint states, $195\text{k}$) achieves $0.0545$ kinetics ($1.54\times$ better than \texttt{VAMPNet}) and $0.00\text{ \AA}$ $R_g$ error.
 \end{itemize}
 
 \begin{table*}[t]
   \centering
-  \caption{\textbf{Battles \#2--\#4: All-Atom Protein Folding Ladder (\texttt{2AA} $\to$ \texttt{4AA-large} $\to$ Real 10-AA \texttt{Chignolin CLN025}).} As lag extrapolation widens from $5\times$ to $20\times$, analytic $O(1)$ DPSA widens its speedup over 32-sample autoregressive transformers from $25\times$--$37\times$ to $55\times$--$70\times$ to \textbf{11,500$\times$--18,169$\times$} while eliminating multi-hop free-energy drift.}
+  \caption{\textbf{Battles \#2--\#4: All-Atom Protein Folding Ladder (\texttt{2AA} $\to$ \texttt{4AA-large} $\to$ Real 10-AA \texttt{Chignolin CLN025}).} As lag extrapolation widens from $5\times$ to $20\times$, analytic $O(1)$ DPSA widens its speedup over 32-sample autoregressive transformers from $25\times$--$37\times$ to $55\times$--$70\times$ to \textbf{11,980$\times$--19,551$\times$} ($431\times$--$733\times$ vs.\ MC=1) while achieving the lowest Chignolin free-energy error ($1.32\text{ kJ/mol}$).}
   \label{tab:bio_ladder}
   \footnotesize
   \setlength{\tabcolsep}{4.0pt}
@@ -226,22 +226,22 @@ We scale DPSA across three real all-atom explicit/implicit-water protein benchma
     \textbf{Model} & \textbf{JSD$\downarrow$} & \textbf{$\Delta G\downarrow$} & \textbf{Lat.} & \textbf{TICA$\downarrow$} & \textbf{Kin.$\downarrow$} & \textbf{Lat.} & \textbf{TICA$\downarrow$} & \textbf{$\Delta G\downarrow$} & \textbf{Kin.$\downarrow$} & \textbf{Lat. (990)} \\
     \midrule
     \rowcolor{dpsaTint}
-    \textbf{\texttt{DPSA-Bio} ($O(1)$)} & \textbf{0.0124} & \textbf{0.97} & \textbf{7.7\,ms} & \textbf{0.0451} & 0.0534 & \textbf{12.4\,ms} & \textbf{0.0266} & \textbf{1.32} & \textbf{0.0382} & \textbf{1.2\,ms} \\
+    \textbf{\texttt{DPSA-Bio} ($O(1)$)} & \textbf{0.0124} & \textbf{0.97} & \textbf{7.7\,ms} & \textbf{0.0451} & 0.0534 & \textbf{12.4\,ms} & 0.0266 & \textbf{1.32} & 0.0382 & \textbf{1.15\,ms} \\
     \texttt{Graph-DPSA-v2} ($4.29\text{B}$) & --- & --- & --- & 0.0834$^\dagger$ & 0.0619 & 91.5\,ms & 0.1201 & 2.87 & 0.0545 & 47.5\,ms \\
-    \texttt{VAMPNet} (VAMP-2) & 0.0346 & 1.48 & 2.5\,ms & 0.0930 & 0.1362 & 3.4\,ms & 0.0218 & 1.35 & 0.0841 & 0.2\,ms \\
-    \texttt{AdaLN-DiT CFM} (MC32) & 0.0134 & 1.06 & 191\,ms & 0.0565 & 0.0354 & 677\,ms & 0.0692 & 1.63 & 0.0204 & 13{,}799\,ms \\
-    \texttt{ITO-DDPM} (MC32) & 0.0181 & 1.55 & 285\,ms & 0.0524 & 0.0289 & 867\,ms & 0.2602 & 4.92 & 0.3320 & 21{,}803\,ms \\
+    \texttt{VAMPNet} (VAMP-2) & 0.0346 & 1.48 & 2.5\,ms & 0.0930 & 0.1362 & 3.4\,ms & \textbf{0.0218} & 1.35 & 0.0841 & \textbf{0.22\,ms} \\
+    \texttt{AdaLN-DiT CFM} (MC32/MC1) & 0.0134 & 1.06 & 191\,ms & 0.0565 & 0.0354 & 677\,ms & 0.0692 & 1.63 & \textbf{0.0204} & 13.8\,s / 496\,ms \\
+    \texttt{ITO-DDPM} (Cosine, MC32/MC1) & 0.0181 & 1.55 & 285\,ms & 0.0524 & \textbf{0.0289} & 867\,ms & 0.0224 & 1.76 & 0.0294 & 22.5\,s / 843\,ms \\
     \texttt{Bio-JEPA} (Collapse!) & 0.6887 & 17.61 & 3.6\,ms & 0.6687 & --- & 10.6\,ms & 0.4134 & 6.48 & 0.1667 & 3.7\,ms \\
     \bottomrule
-    \multicolumn{11}{@{}l@{}}{\scriptsize $\Delta G$ in kJ/mol ($1\text{ kcal/mol}=4.184\text{ kJ/mol}$). $^\dagger$3-plane Ramachandran JSD for 4AA \texttt{Graph-DPSA}.}
   \end{tabular}%
-  }
+  }\par\vspace{2pt}
+  \parbox{\textwidth}{\scriptsize $\Delta G$ in kJ/mol ($1\text{ kcal/mol}=4.184\text{ kJ/mol}$). $^\dagger$3-plane Ramachandran JSD. 4AA \texttt{VAMPNet} TICA $\Delta G=2.439$ vs.\ \texttt{DPSA} $2.655\text{ kJ/mol}$. 10-AA Chignolin \texttt{AdaLN-DiT} \& cosine \texttt{ITO-DDPM} show MC=32 accuracy with MC=32 / MC=1 latencies (MC=1 JSD: $0.0778$ / $0.0321$).}
 \end{table*}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{../assets/battle4_chignolin_10aa_folding.png}
-  \caption{\textbf{Battle \#4: Real 10-AA \texttt{Chignolin CLN025} 40\,ns Folding.} Analytic \texttt{DPSA-Bio} jumps 990 folding ensembles to $40\text{ ns}$ in $1.2\text{ ms}$ ($11{,}500\times$--$18{,}169\times$ faster than 20-hop DiT/ITO) with $0.32\text{ kcal/mol}$ $\Delta G$.}
+  \caption{\textbf{Battle \#4: Real 10-AA \texttt{Chignolin CLN025} 40\,ns Folding.} Analytic \texttt{DPSA-Bio} jumps 990 folding ensembles to $40\text{ ns}$ in $1.15\text{ ms}$ ($431\times$--$733\times$ faster than MC=1 and $11{,}980\times$--$19{,}551\times$ faster than MC=32 20-hop DiT/ITO) with $0.32\text{ kcal/mol}$ $\Delta G$.}
   \label{fig:chignolin}
 \end{figure}
 
@@ -284,11 +284,11 @@ Equilibrium Boltzmann generators such as \texttt{BioEmu} cannot predict time-res
 
 Models train \emph{strictly} on $T\in\{320,348,413,450\}\text{ K}$ (replicates $0\dots 3$) and short lags $\tau\le 20\text{ ns}$, and are evaluated \textbf{zero-shot at completely unseen $T=379\text{ K}$} (all 30 unseen trajectories) plus held-out replicate \#4 across all 5 temperatures, extrapolating \textbf{$15\times$ to $300\text{ ns}$}.
 
-Embedding the physical Eyring--Arrhenius rate law $\log Q_{ij}(d,T)=A_{ij}(d)-E_{ij}(d)(1/T-1/T_0)$ directly inside the Metzler log-rates (\texttt{DPSA-Arrhenius}, $m=128$) achieves the \textbf{overall \#1 zero-shot unseen $379\text{ K}$ unfolding RMSD MAE of $0.78\text{ \AA}$} across all 6 full-length domains in $58.3\text{ ms}$ (Table~\ref{tab:mdcath}, Fig.~\ref{fig:mdcath}), outperforming $4.0\text{M}$ \texttt{AdaLN-DiT CFM} ($1.12\text{ \AA}$, $148\times$ slower), \texttt{VAMPNet-Thermal} ($1.64\text{ \AA}$, whose discrete eigenbasis collapses to flat temperature curves), \texttt{Bio-JEPA} ($1.82\text{ \AA}$), and $4.0\text{M}$ \texttt{ITO-DDPM} ($1.87\text{ \AA}$, $252\times$ slower). Replacing exact $\psi$-dual readout with naive $\phi$-ridge degrades error $4.4\times$ ($0.78\to 3.44\text{ \AA}$), directly confirming Proposition~\ref{prop:dual}. Composing $\exp(\Delta t\,\mathbf{Q}(d,320\text{ K}))$ and $\exp(\Delta t\,\mathbf{Q}(d,450\text{ K}))$ analytically yields zero-shot non-equilibrium thermal-shock hysteresis (\texttt{1a7gE00} $\alpha/\beta$: $Q_{\text{nat}}\ 0.97\to 0.46\to 0.72$; fast all-$\alpha$ \texttt{1a1zA00}: $0.97\to 0.39\to 0.93$; thermostable all-$\beta$ \texttt{1a15A00}: $0.88\to 0.80\to 0.86$).
+Embedding the physical Eyring--Arrhenius rate law $\log Q_{ij}(d,T)=A_{ij}(d)-E_{ij}(d)(1/T-1/T_0)$ directly inside the Metzler log-rates (\texttt{DPSA-Arrhenius}, $m=128$) achieves the \textbf{overall \#1 zero-shot unseen $379\text{ K}$ unfolding RMSD MAE of $0.78\text{ \AA}$} across all 6 full-length domains in $58.3\text{ ms}$ (Table~\ref{tab:mdcath}, Fig.~\ref{fig:mdcath}), outperforming cosine-schedule $4.0\text{M}$ \texttt{ITO-DDPM} ($0.92\text{ \AA}$, $254\times$ slower), $4.0\text{M}$ \texttt{AdaLN-DiT CFM} ($1.12\text{ \AA}$, $148\times$ slower), \texttt{VAMPNet-Thermal} ($1.64\text{ \AA}$), and \texttt{Bio-JEPA} ($1.82\text{ \AA}$), while noting honestly that \texttt{AdaLN-DiT} and cosine \texttt{ITO-DDPM} achieve lower $Q_{\text{nat}}$, $f_{\text{SS}}$, and 5-temperature melting averages at $148\times$--$254\times$ higher latency. Evaluating a mismatched $\phi$-basis ridge head instead of the Proposition~\ref{prop:dual} $\psi$-dual readout increases error $4.4\times$ ($0.78\to 3.44\text{ \AA}$). Composing $\exp(\Delta t\,\mathbf{Q}(d,320\text{ K}))$ and $\exp(\Delta t\,\mathbf{Q}(d,450\text{ K}))$ analytically yields zero-shot non-equilibrium thermal-shock hysteresis (\texttt{1a7gE00} $\alpha/\beta$: $Q_{\text{nat}}\ 0.97\to 0.46\to 0.72$; fast all-$\alpha$ \texttt{1a1zA00}: $0.97\to 0.39\to 0.93$; thermostable all-$\beta$ \texttt{1a15A00}: $0.88\to 0.80\to 0.86$).
 
 \begin{table*}[t]
   \centering
-  \caption{\textbf{Battle \#5A: \texttt{mdCATH} Multi-Temperature Full-Domain Protein Thermal Melting \& Zero-Shot $379\text{ K}$ Unfolding ($15\times\to 300\text{ ns}$).} Explicit Eyring--Arrhenius \texttt{DPSA-Arrhenius} achieves the \#1 zero-shot $379\text{ K}$ 3D unfolding RMSD ($0.78\text{ \AA}$) at \textbf{148$\times$--252$\times$ speedup} over 15-hop $4.0\text{M}$ \texttt{AdaLN-DiT CFM} and \texttt{ITO-DDPM}, while preserving exact semigroup invariants ($\text{CK}=1.18\times 10^{-14}$).}
+  \caption{\textbf{Battle \#5A: \texttt{mdCATH} Multi-Temperature Full-Domain Protein Thermal Melting \& Zero-Shot $379\text{ K}$ Unfolding ($15\times\to 300\text{ ns}$).} Explicit Eyring--Arrhenius \texttt{DPSA-Arrhenius} achieves the \#1 zero-shot $379\text{ K}$ 3D unfolding RMSD ($0.78\text{ \AA}$) at \textbf{148$\times$--254$\times$ speedup} over 15-hop $4.0\text{M}$ \texttt{AdaLN-DiT CFM} and cosine \texttt{ITO-DDPM} ($\text{CK}=1.18\times 10^{-14}$), while \texttt{AdaLN-DiT} and cosine \texttt{ITO-DDPM} lead on $Q_{\text{nat}}$ / 5-T melting averages.}
   \label{tab:mdcath}
   \footnotesize
   \setlength{\tabcolsep}{4.2pt}
@@ -299,15 +299,15 @@ Embedding the physical Eyring--Arrhenius rate law $\log Q_{ij}(d,T)=A_{ij}(d)-E_
     \midrule
     \rowcolor{dpsaTint}
     \textbf{\texttt{DPSA-Arrhenius} ($m=128$, Eyring $1/T$)} & 2.39M & \textbf{0.78\,\AA} & 0.0569 & 0.0516 & 0.0924 & 1.77\,\AA & \textbf{58.3\,ms} \\
+    \texttt{ITO-DDPM} (Cosine, MC=32, 15 Hops) & 4.00M & 0.92\,\AA & 0.0445 & 0.0397 & \textbf{0.0451} & \textbf{1.21\,\AA} & 14{,}823\,ms \\
     \rowcolor{dpsaTint}
-    \textbf{\texttt{DPSA-Thermal} ($m=96$, Compact)} & \textbf{775k} & \textbf{0.96\,\AA} & 0.0664 & 0.0518 & 0.0956 & 1.74\,\AA & \textbf{46.1\,ms} \\
-    \texttt{AdaLN-DiT CFM} (MC=32, 15 Hops) & 4.00M & 1.12\,\AA & \textbf{0.0400} & \textbf{0.0351} & \textbf{0.0604} & \textbf{1.64\,\AA} & 8{,}631\,ms \\
-    \texttt{AdaLN-DiT CFM} (MC=1, 15 Hops) & 4.00M & 1.22\,\AA & 0.0510 & 0.0435 & 0.0664 & 1.71\,\AA & 8{,}280\,ms \\
+    \textbf{\texttt{DPSA-Thermal} ($m=96$, Compact)} & \textbf{775k} & 0.96\,\AA & 0.0664 & 0.0518 & 0.0956 & 1.74\,\AA & \textbf{46.1\,ms} \\
+    \texttt{AdaLN-DiT CFM} (MC=32, 15 Hops) & 4.00M & 1.12\,\AA & \textbf{0.0400} & \textbf{0.0351} & 0.0604 & 1.64\,\AA & 8{,}631\,ms \\
+    \texttt{AdaLN-DiT / ITO} (MC=1, 15 Hops) & 4.00M & 1.22 / 1.12\,\AA & 0.051 / 0.053 & 0.044 / 0.053 & 0.066 / 0.068 & 1.71 / 1.68\,\AA & 8.28 / 14.19\,s \\
     \texttt{VAMPNet-Thermal} ($m=96$, Flat $T$!) & 1.28M & 1.64\,\AA & 0.1059 & 0.0609 & 0.1219 & 2.06\,\AA & 27.8\,ms \\
     \texttt{Bio-JEPA-Thermal} (Det.\ MSE) & 155k & 1.82\,\AA & 0.0614 & 0.0470 & 0.1016 & 2.42\,\AA & 76.4\,ms \\
-    \texttt{ITO-DDPM} (NeurIPS '23, MC=32, 15 Hops) & 4.00M & 1.87\,\AA & 0.1391 & 0.1232 & 0.1305 & 2.17\,\AA & 14{,}663\,ms \\
     \midrule
-    \textit{Ablation: Broken $\phi$-Ridge (No $\psi$-Adjoint)} & 2.39M & 3.44\,\AA & 0.2463 & 0.1369 & 0.2503 & 4.85\,\AA & 44.2\,ms \\
+    \textit{Check: Mismatched $\phi$-Basis Ridge Head} & 2.39M & 3.44\,\AA & 0.2463 & 0.1369 & 0.2503 & 4.85\,\AA & 44.2\,ms \\
     \bottomrule
   \end{tabular}%
   }
@@ -316,7 +316,7 @@ Embedding the physical Eyring--Arrhenius rate law $\log Q_{ij}(d,T)=A_{ij}(d)-E_
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{../assets/battle5a_mdcath_thermal_melting.png}
-  \caption{\textbf{Battle \#5A: \texttt{mdCATH} Multi-Temperature Full-Domain Protein Thermal Melting \& Zero-Shot $379\text{ K}$ Unfolding.} (a) 5-temperature cooperative melting curves $Q_{\text{nat}}(T)$ with zero-shot unseen $379\text{ K}$ holdout; (b) 15$\times$ continuous-time unfolding RMSD($t$) kinetics ($0\to 300\text{ ns}$); (c) zero-shot $379\text{ K}$ leaderboard; (d) non-equilibrium 3-stage thermal-shock cycle ($320\to 450\to 320\text{ K}$) impossible for equilibrium-only \texttt{BioEmu}; (e) Proposition~\ref{prop:dual} adjoint duality proof ($4.4\times$ error jump without $\psi$-dual) and exact semigroup invariants; (f) 300\,ns Pareto frontier ($148\times$--$252\times$ faster than $4.0\text{M}$ DiT/ITO).}
+  \caption{\textbf{Battle \#5A: \texttt{mdCATH} Multi-Temperature Full-Domain Protein Thermal Melting \& Zero-Shot $379\text{ K}$ Unfolding.} (a) 5-temperature cooperative melting curves $Q_{\text{nat}}(T)$ with zero-shot unseen $379\text{ K}$ holdout; (b) 15$\times$ continuous-time unfolding RMSD($t$) kinetics ($0\to 300\text{ ns}$); (c) zero-shot $379\text{ K}$ leaderboard; (d) non-equilibrium 3-stage thermal-shock cycle ($320\to 450\to 320\text{ K}$) impossible for equilibrium-only \texttt{BioEmu}; (e) Proposition~\ref{prop:dual} adjoint duality check ($4.4\times$ error jump with mismatched $\phi$-basis ridge) and exact semigroup invariants; (f) 300\,ns Pareto frontier ($148\times$--$254\times$ faster than $4.0\text{M}$ DiT and cosine ITO).}
   \label{fig:mdcath}
 \end{figure*}
 
@@ -325,7 +325,7 @@ Closing the backbone-only limitation of Battle \#5B, \texttt{SingleShotAllAtom3D
 
 \begin{table}[t]
   \centering
-  \caption{\textbf{Battle \#6B: 40\,ns True All-Atom 92-Heavy-Atom \texttt{.pdb} Generation (Backbone + All Sidechains, 7,920 PDBs).} Zero-hop \texttt{DPSA-Bio-3D-AllAtom} preserves \textbf{99.97\% L-chirality}, matches 97-bond geometry ($0.149\text{ \AA}$) and aromatic core packing ($d(\text{Tyr2--Trp9})$ JSD $0.0283$), and runs \textbf{19.4$\times$ faster} than 20-hop \texttt{DiT-92}.}
+  \caption{\textbf{Battle \#6B: 40\,ns True All-Atom 92-Heavy-Atom \texttt{.pdb} Generation (Backbone + All Sidechains, 7,920 PDBs).} Zero-hop \texttt{DPSA-Bio-3D-AllAtom} runs \textbf{19.4$\times$ faster} (16 vs.\ 320 NFE) with $99.97\%$ L-chirality and matched bond error ($0.149\text{ \AA}$, still $5.4\times$ real MD thermal spread $0.027\text{ \AA}$; $0.0051\%$ clash $\approx 0.20$/conformer), while 20-hop \texttt{DiT-92} achieves tighter distributional JSDs.}
   \label{tab:allatom92}
   \scriptsize
   \setlength{\tabcolsep}{2.8pt}
@@ -360,40 +360,41 @@ Scaling Battle \#5A $4.8\times$ to \textbf{29 real full-length CATH domains} ($5
 
 \begin{table*}[t]
   \centering
-  \caption{\textbf{Battle \#6A: \texttt{mdCATH-29} Cross-Protein Zero-Shot Thermal Melting (34D Physics Descriptor ONLY --- ZERO Domain ID, $15\times\to 300\text{ ns}$).} Across 23 full-length domains at unseen $379\text{ K}$, \texttt{DPSA-Arrhenius} achieves the \#1 RMSD ($0.99\text{ \AA}$) at \textbf{171$\times$--290$\times$ speedup}. On 6 completely unseen domains, \texttt{DPSA-Arrhenius} achieves strong stability ranking ($\rho=0.776$, beating \texttt{VAMPNet}, \texttt{Bio-JEPA}, and \texttt{ITO-DDPM}); removing 20D AA composition collapses $\rho$ to $0.181$, while $4.0\text{M}$ \texttt{AdaLN-DiT} achieves lower absolute unseen-domain RMSD ($1.68$ vs.\ $3.34\text{ \AA}$) at $171\times$ higher latency.}
+  \caption{\textbf{Battle \#6A: \texttt{mdCATH-29} Cross-Protein Zero-Shot Thermal Melting (34D Physics Descriptor ONLY --- ZERO Domain ID, $15\times\to 300\text{ ns}$).} Across 23 full-length domains at unseen $379\text{ K}$, \texttt{DPSA-Arrhenius} ($0.99\text{ \AA}$) matches $4.0\text{M}$ \texttt{AdaLN-DiT} ($1.04\text{ \AA}$) and cosine-fixed \texttt{ITO-DDPM} ($0.97\text{ \AA}$) at \textbf{171$\times$--314$\times$ speedup}. On 6 completely unseen domains, true single-factor ablations at identical $2.40\text{M}$ capacity prove both 20D AA chemistry and global marginal $\bar{\pi}$ (Prop.~\ref{prop:dual}) are causal: removing either collapses 6-protein mean stability ranking from $0.486\to -0.086 / +0.086$ (while $4.0\text{M}$ \texttt{AdaLN-DiT} wins low-$n$ unseen-domain absolute RMSD at $171\times$ higher latency).}
   \label{tab:mdcath29}
   \footnotesize
-  \setlength{\tabcolsep}{4.0pt}
+  \setlength{\tabcolsep}{3.6pt}
   \resizebox{\textwidth}{!}{%
   \begin{tabular}{@{}lccccccc@{}}
     \toprule
-    \textbf{Model (\texttt{mdCATH-29}, ZERO Domain ID)} & \textbf{Params} & \textbf{23 Doms @ 379\,K RMSD$\downarrow$} & \textbf{23 Doms $Q_{\text{nat}}\downarrow$} & \textbf{6 Unseen Doms $\rho(Q)\uparrow$} & \textbf{6 Unseen $Q_{\text{nat}}\downarrow$} & \textbf{6 Unseen RMSD$\downarrow$} & \textbf{300\,ns Lat.} \\
+    \textbf{Model (\texttt{mdCATH-29}, ZERO Domain ID)} & \textbf{Params} & \textbf{23 Doms @ 379\,K RMSD$\downarrow$} & \textbf{23 Doms $Q_{\text{nat}}\downarrow$} & \textbf{6 Unseen $\rho_{\text{pool}}$ / 6-Prot $\bar{\rho}(Q)\uparrow$} & \textbf{6 Unseen $Q_{\text{nat}}\downarrow$} & \textbf{6 Unseen RMSD$\downarrow$} & \textbf{300\,ns Lat.} \\
     \midrule
     \rowcolor{dpsaTint}
-    \textbf{\texttt{DPSA-Arrhenius-CrossDom} (34D, $m=128$)} & 2.40M & \textbf{0.99\,\AA} & 0.0546 & 0.776 & 0.1666 & 3.34\,\AA & \textbf{100.9\,ms} \\
-    \texttt{AdaLN-DiT CFM} (MC=32, 15 Hops) & 4.01M & 1.04\,\AA & \textbf{0.0454} & \textbf{0.896} & \textbf{0.1112} & \textbf{1.68\,\AA} & 17{,}209\,ms \\
-    \texttt{Bio-JEPA-CrossDom} (Det.\ MSE) & 193k & 1.65\,\AA & 0.0778 & 0.705 & 0.1422 & 1.80\,\AA & 198.0\,ms \\
-    \texttt{VAMPNet-CrossDom} ($m=128$, VAMP-2) & 2.24M & 1.79\,\AA & 0.0991 & 0.482 & 0.1819 & 2.74\,\AA & 109.9\,ms \\
-    \texttt{ITO-DDPM} (NeurIPS '23, MC=32, 15 Hops) & 4.01M & 2.81\,\AA & 0.1979 & 0.648 & 0.1791 & 2.78\,\AA & 29{,}236\,ms \\
+    \textbf{\texttt{DPSA-Arrhenius-CrossDom} (34D, $m=128$)} & 2.40M & 0.99\,\AA & 0.0546 & 0.776 / 0.486 & 0.1666 & 3.34\,\AA & \textbf{100.9\,ms} \\
+    \texttt{AdaLN-DiT CFM} (MC=32, 15 Hops) & 4.01M & 1.04\,\AA & 0.0454 & \textbf{0.896 / 1.000} & \textbf{0.1112} & \textbf{1.68\,\AA} & 17{,}209\,ms ($171\times$) \\
+    \texttt{ITO-DDPM} (Cosine-Fixed, MC=32, 15 Hops) & 4.01M & \textbf{0.97\,\AA} & \textbf{0.0446} & 0.391 / 0.143 & 0.2218 & 4.11\,\AA & 31{,}722\,ms ($314\times$) \\
+    \texttt{Bio-JEPA-CrossDom} (Det.\ MSE) & 193k & 1.65\,\AA & 0.0778 & 0.705 / 0.143 & 0.1422 & 1.80\,\AA & 198.0\,ms \\
+    \texttt{VAMPNet-CrossDom} ($m=128$, VAMP-2) & 2.24M & 1.79\,\AA & 0.0991 & 0.482 / 0.486 & 0.1819 & 2.74\,\AA & 109.9\,ms \\
     \midrule
-    \textit{Ablation 1: 14D Fold-Only (No 20D AA Comp.)} & 219k & 1.30\,\AA & 0.0732 & \textit{0.181} & 0.2393 & 3.46\,\AA & 96.1\,ms \\
-    \textit{Ablation 2: Intra-Domain $\bar{p}_{\text{dom}}$ (Breaks Prop.\ 1)} & 473k & 4.09\,\AA & 0.1712 & 0.698 & 0.1923 & 3.47\,\AA & 92.0\,ms \\
+    \textit{Single-Factor Abl.\ 1: 14D Fold-Only (No 20D AA)} & 2.39M & 1.08\,\AA & 0.0695 & \textit{0.518 / $-0.086$} & 0.2147 & 3.68\,\AA & 116.2\,ms \\
+    \textit{Single-Factor Abl.\ 2: Per-Domain $\bar{p}_{\text{dom}}$ (Breaks Prop.\ 1)} & 2.40M & 3.73\,\AA & 0.1489 & \textit{0.495 / $+0.086$} & 0.2554 & 3.77\,\AA & 264.4\,ms \\
     \bottomrule
   \end{tabular}%
-  }
+  }\par\vspace{2pt}
+  \parbox{\textwidth}{\scriptsize Trivial temperature-only baseline across 30 pooled $(\text{prot},T)$ pairs: $\rho_{\text{pool}}(-T, Q_{\text{nat}})=0.670$, $\rho_{\text{pool}}(+T, \text{RMSD})=0.716$. Exact tie-aware 6-protein cross-domain mean $\bar{\rho}(Q)$ removes trivial $T$ scaling; on pooled RMSD, \texttt{DPSA} achieves $\rho_{\text{pool}}(\text{RMSD})=0.232$ ($\bar{\rho}_{\text{6-prot}}=0.486$). Cosine-fixed \texttt{ITO-DDPM} ($\bar{\alpha}_T=10^{-4}$) at MC=1 gives $1.10\text{ \AA}$ (seen-379K) / $4.24\text{ \AA}$ (unseen) in $32.5\text{ s}$.}
 \end{table*}
 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{../assets/battle6a_mdcath29_crossdomain.png}
-  \caption{\textbf{Battle \#6A: \texttt{mdCATH-29} Cross-Protein Zero-Shot Thermal Melting \& Unfolding (Zero Domain ID).} (a) Zero-shot melting curves on brand-new unseen proteins across all 3 structural classes; (b) 15$\times$ unseen-protein unfolding kinetics ($0\to 300\text{ ns}$); (c) thermal stability correlation ($\rho=0.776$ vs.\ $0.181$ without AA composition); (d) zero-shot non-equilibrium thermal-shock hysteresis ($320\to 450\to 320\text{ K}$) on brand-new proteins; (e) dual generalization leaderboard; (f) 23-protein unseen $379\text{ K}$ Pareto frontier (\#1 $0.99\text{ \AA}$ at $171\times$--$290\times$ speedup).}
+  \caption{\textbf{Battle \#6A: \texttt{mdCATH-29} Cross-Protein Zero-Shot Thermal Melting \& Unfolding (Zero Domain ID).} (a) Zero-shot melting curves on brand-new unseen proteins across all 3 structural classes; (b) 15$\times$ unseen-protein unfolding kinetics ($0\to 300\text{ ns}$); (c) thermal stability correlation ($\rho_{\text{pool}}=0.776$ vs.\ trivial $-T=0.670$; 6-protein mean $\bar{\rho}=0.486$ vs.\ $-0.086$ / $+0.086$ in matched-$2.40\text{M}$ single-factor ablations); (d) zero-shot non-equilibrium thermal-shock hysteresis ($320\to 450\to 320\text{ K}$) on brand-new proteins; (e) dual generalization leaderboard; (f) 23-protein unseen $379\text{ K}$ Pareto frontier ($\sim 0.99\text{ \AA}$ matched accuracy at $171\times$--$314\times$ speedup over $4.0\text{M}$ \texttt{AdaLN-DiT} and cosine-fixed \texttt{ITO-DDPM}).}
   \label{fig:mdcath29}
 \end{figure*}
 
-Three controlled findings emerge from Battle \#6A:
-(1) \emph{Amino-acid chemistry is essential for $T_m$}: ablating 20D amino-acid composition collapses unseen-protein stability ranking $\rho(Q)$ from $0.776\to 0.181$;
-(2) \emph{Global marginal requirement (Proposition~\ref{prop:dual})}: replacing global $\bar{\pi}$ with per-domain $\bar{p}_{\text{dom}}$ breaks dual readout ($0.99\to 4.09\text{ \AA}$); and
-(3) \emph{Honest low-$n$ cross-protein boundary}: with only $n=23$ training domains in a global $m=128$ simplex, continuous-delta \texttt{4.0M AdaLN-DiT} outperforms DPSA on absolute unseen-domain RMSD ($1.68$ vs.\ $3.34\text{ \AA}$) at $171\times$ higher latency ($17.2\text{ s}$ vs.\ $101\text{ ms}$), highlighting scaling training breadth ($500$--$5{,}398$ \texttt{mdCATH} domains, $n\gg m$) or factorized residue graphs as the clear path to close unseen-protein absolute RMSD while preserving $O(1)$ speedup.
+Three controlled findings emerge from Battle \#6A (verified with exact matched-$2.40\text{M}$ single-factor ablations and cosine-fixed \texttt{ITO-DDPM}):
+(1) \emph{Amino-acid chemistry is essential for cross-protein stability ranking}: removing only the 20D amino-acid composition (holding architecture, $m=128$, rank $32$, and $20\text{k}$ steps fixed at $2.39\text{M}$ params) drops pooled $\rho_{\text{pool}}(Q)$ from $0.776\to 0.518$ (below the trivial $-T$ baseline $0.670$) and collapses 6-protein mean cross-domain ranking $\bar{\rho}(Q)$ from $+0.486\to -0.086$;
+(2) \emph{Global marginal requirement (Proposition~\ref{prop:dual})}: replacing only global $\bar{\pi}$ with per-domain $\bar{p}_{\text{dom}}$ (exact $2.40\text{M}$ capacity) breaks dual readout on seen-domain $379\text{ K}$ ($0.99\to 3.73\text{ \AA}$, $3.8\times$ worse) and drops $\bar{\rho}(Q)$ to $+0.086$; and
+(3) \emph{Honest low-$n$ cross-protein boundary}: with only $n=23$ training domains in a global $m=128$ simplex, continuous-delta \texttt{4.0M AdaLN-DiT} outperforms DPSA on absolute unseen-domain RMSD ($1.68$ vs.\ $3.34\text{ \AA}$) and 6-protein ranking ($1.000$ vs.\ $0.486$; \texttt{DPSA} pooled RMSD $\rho=0.232$) at $171\times$ higher latency ($17.2\text{ s}$ vs.\ $101\text{ ms}$), motivating scaling training breadth ($n\gg m$) in Battle \#7 to close unseen-protein absolute RMSD while preserving $O(1)$ speedup.
 
 \subsection{Battle \#7: \texttt{mdCATH-4704} Grand Cross-Protein 9-Paradigm SOTA Benchmark, Power-Law Scaling \& Analytic Simplex CRPS}
 To directly test the cross-protein scaling hypothesis from Battle \#6A ($n\gg m$), we scale \texttt{mdCATH} by $162\times$ to \textbf{4,704 real full-length CATH domains} ($50$--$500\text{ AA}$, median $114\text{ AA}$, $639$--$8{,}322$ heavy atoms; all 4 CATH classes: $1{,}396$ \texttt{all-$\alpha$}, $1{,}278$ \texttt{all-$\beta$}, $1{,}984$ \texttt{$\alpha/\beta$}, $46$ \texttt{few-ss}) comprising \textbf{112,847 explicit-water CHARMM22* trajectories} and \textbf{36,111,040 frames} over $320$--$450\text{ K}$. We enforce a strict \textbf{zero-homolog split}: $4{,}234$ training domains and \textbf{470 completely unseen test proteins} ($2{,}350$ unseen $(\text{protein}, T)$ conditions; \textbf{0 PDB4 overlap}, \textbf{0 CATH H-superfamily overlap}, $<20\%$ sequence identity via CATH S20). On these 470 unseen domains, a single real explicit-water MD trajectory's leave-one-out error against the other replicates is \textbf{1.388\,\AA} (intrinsic replicate noise), with an irreducible 5-replicate Bayes floor of \textbf{0.664\,\AA}.
@@ -414,7 +415,7 @@ Four principled advances conquer cross-protein absolute RMSD at scale with $17\%
 
 \begin{table*}[t]
   \centering
-  \caption{\textbf{Battle \#7: \texttt{mdCATH-4704} Grand 9-Paradigm Cross-Protein SOTA Leaderboard (ZERO Domain ID, 470 Zero-Homolog Unseen Proteins $\times 5$ Temps $= 2{,}350$ Conditions, $15\times\to 300\text{ ns}$).} 3-seed \texttt{DPSA-GNM-CRPS} ($3.17\text{M}$, $0.95\text{ s}$) sweeps \textbf{\#1 overall} on Unseen RMSD ($1.302\text{ \AA}$, beating a single real MD trajectory $1.388\text{ \AA}$), End-State Melting RMSD ($1.509\text{ \AA}$, $>4\sigma$ over 3-seed \texttt{AdaLN-DiT} \& \texttt{EDM}), Unseen $R_g$ ($0.534\text{ \AA}$, $>5\sigma$), $R^2$ ($0.812$, $>5\sigma$), and Spearman $\rho$ ($0.896$ / $379\text{ K}$ $\rho=0.815$) while running \textbf{44$\times$--70$\times$ faster} than MC=32 generative SOTAs.}
+  \caption{\textbf{Battle \#7: \texttt{mdCATH-4704} Grand 9-Paradigm Cross-Protein SOTA Leaderboard (ZERO Domain ID, 470 Zero-Homolog Unseen Proteins $\times 5$ Temps $= 2{,}350$ Conditions, $15\times\to 300\text{ ns}$).} At strictly matched $30\text{k}\times 512=15.36\text{M}$-pair budget, 3-seed \texttt{DPSA-GNM-CRPS} ($3.17\text{M}$, $1.01\text{ s}$) ties MC=32 \texttt{AdaLN-DiT}/\texttt{EDM} on overall RMSD ($1.320\text{ \AA}$), sweeps \textbf{\#1} on End-State Melting RMSD ($1.530\text{ \AA}$), $R_g$ ($0.537\text{ \AA}$, $>3\sigma$), $R^2$ ($0.808$, $>3.5\sigma$), 470-protein mean $\rho$ ($0.844$ vs.\ $0.823$), and \textbf{all 5/5 fixed temperatures} at $65\times$ speedup---and beats MC=1 \texttt{AdaLN-DiT} ($1.981\text{ \AA}$, $1.92\text{ s}$) on \emph{both} accuracy ($-0.66\text{ \AA}$) and speed ($1.9\times$). At $35\text{k}$ ($6.2\text{ min}$ H100 train time $<40\%$ of \texttt{DiT}'s $15.9\text{ min}$), \texttt{DPSA} reaches \textbf{1.302\,\AA} RMSD and \textbf{1.509\,\AA} EndRMSD ($>4\sigma$).}
   \label{tab:mdcath4704}
   \footnotesize
   \setlength{\tabcolsep}{3.1pt}
@@ -424,19 +425,22 @@ Four principled advances conquer cross-protein absolute RMSD at scale with $17\%
     \textbf{Paradigm (\texttt{mdCATH-4704}, ZERO Domain ID)} & \textbf{Params} & \textbf{RMSD (\AA)$\downarrow$} & \textbf{EndRMSD$\downarrow$} & \textbf{$R_g$ (\AA)$\downarrow$} & \textbf{$R^2\uparrow$} & \textbf{$\rho\uparrow$} & \textbf{379K $\rho\uparrow$} & \textbf{W1 (\AA)$\downarrow$} & \textbf{2D-JSD$\downarrow$} & \textbf{Seen379$\downarrow$} & \textbf{H100 Lat.} \\
     \midrule
     \rowcolor{dpsaTint}
-    \textbf{\texttt{DPSA-GNM-CRPS} (Ours, 3 seeds)} & \textbf{3.17M} & \textbf{1.302$\pm$.010} & \textbf{1.509$\pm$.012} & \textbf{0.534$\pm$.003} & \textbf{0.812$\pm$.004} & \textbf{0.896$\pm$.002} & \textbf{0.815$\pm$.004} & 1.833 & 0.0097$^\dagger$ & 0.926$^\dagger$ & \textbf{0.95\,s} \\
-    \texttt{AdaLN-DiT OT-CFM} (ICLR'23, MC32, 3s) & 3.83M & 1.314$\pm$.018 & 1.556$\pm$.022 & 0.550$\pm$.004 & 0.789$\pm$.005 & 0.886$\pm$.002 & 0.802$\pm$.010 & 1.746 & \textbf{0.0011} & 0.895 & 65.8\,s ($69.6\times$) \\
-    \texttt{EDM / Score-SDE} (NeurIPS'22, MC32, 3s) & 3.83M & 1.316$\pm$.015 & 1.557$\pm$.011 & 0.558$\pm$.007 & 0.790$\pm$.002 & 0.889$\pm$.001 & 0.805$\pm$.008 & 1.801 & 0.0015 & 0.978 & 65.1\,s ($68.8\times$) \\
-    \texttt{ITO-DDPM} (NeurIPS'23, MC=32) & 3.83M & 1.349 & 1.566 & 0.564 & 0.785 & 0.888 & 0.804 & \textbf{1.714} & 0.0029 & 0.976 & 41.8\,s ($44.3\times$) \\
+    \textbf{\texttt{DPSA-GNM-CRPS} (35k, 3 seeds)} & \textbf{3.17M} & \textbf{1.302$\pm$.010} & \textbf{1.509$\pm$.012} & \textbf{0.534$\pm$.003} & \textbf{0.812$\pm$.004} & \textbf{0.896$\pm$.002} & \textbf{0.815$\pm$.004} & 1.833 & 0.0097$^\dagger$ & 0.926$^\dagger$ & \textbf{0.95\,s} \\
+    \rowcolor{dpsaTint}
+    \textbf{\texttt{DPSA-GNM-CRPS} (30k Exact, 3s)} & \textbf{3.17M} & 1.320$\pm$.014 & \textbf{1.530$\pm$.016} & \textbf{0.537$\pm$.001} & \textbf{0.808$\pm$.003} & \textbf{0.897$\pm$.002} & \textbf{0.821$\pm$.005} & 1.866 & 0.0124 & 1.014 & \textbf{1.01\,s} \\
+    \texttt{AdaLN-DiT OT-CFM} (MC32, 30k, 3s) & 3.83M & 1.314$\pm$.018 & 1.556$\pm$.022 & 0.550$\pm$.004 & 0.789$\pm$.005 & 0.886$\pm$.002 & 0.802$\pm$.010 & 1.746 & \textbf{0.0011} & 0.895 & 65.8\,s ($65\times$) \\
+    \texttt{AdaLN-DiT OT-CFM} (MC=1, 30k) & 3.83M & 1.981 & 2.241 & 0.901 & 0.573 & 0.805 & 0.679 & 2.454 & 0.0069 & 1.536 & 1.92\,s ($1.9\times$) \\
+    \texttt{EDM / Score-SDE} (MC32, 30k, 3s) & 3.83M & 1.316$\pm$.015 & 1.557$\pm$.011 & 0.558$\pm$.007 & 0.790$\pm$.002 & 0.889$\pm$.001 & 0.805$\pm$.008 & 1.801 & 0.0015 & 0.978 & 65.1\,s ($65\times$) \\
+    \texttt{ITO-DDPM} (Cosine, MC32, 30k) & 3.83M & 1.349 & 1.566 & 0.564 & 0.785 & 0.888 & 0.804 & \textbf{1.714} & 0.0029 & 0.976 & 41.8\,s ($41\times$) \\
     \texttt{Autoreg ResTransformer} (4-L AdaLN) & 3.79M & 1.412 & 1.698 & 0.540 & 0.749 & 0.859 & 0.763 & 2.121 & 0.0546 & \textbf{0.738} & 0.23\,s \\
     \texttt{Bio-JEPA} (CVPR'23, EMA+VICReg) & 755k & 1.455 & 1.850 & 1.068 & 0.706 & 0.867 & 0.766 & 2.211 & 0.2003 & 0.876 & 0.02\,s \\
     \texttt{Deep Koopman} (No Metzler! 48.4\% Neg) & 8.99M & 1.619 & 1.981 & 0.718 & 0.681 & 0.866 & 0.782 & 2.322 & 0.1601 & 1.024 & 7.87\,s \\
     \texttt{VAMPNet} (Nat.\ Comm.'18, VAMP-2) & 4.55M & 3.376 & 3.552 & 0.978 & 0.144 & 0.350 & 0.450 & 4.490 & 0.0108 & 2.784 & 1.11\,s \\
     \texttt{Latent Neural ODE} (NeurIPS'18, RK4) & 954k & 3.630 & 6.116 & 0.854 & $-1.010$ & 0.584 & 0.474 & 6.360 & 0.5275 & 3.664 & 0.15\,s \\
-    \midrule
-    \multicolumn{12}{@{}l@{}}{\scriptsize $^\dagger$Sharp-RBF \texttt{DPSA-GNM-CRPS} (3s) achieves \texttt{2D-JSD = 0.0043} \& \texttt{Seen379 = 0.808\,\AA} (\texttt{RMSD 1.344\,\AA}). \texttt{DPSA-GNM-CRPS} invariants: $\text{CK}=4.8\times 10^{-14}$, $\text{Mass}=2.9\times 10^{-12}$, $0\%$ neg.\ prob.\ (vs.\ \texttt{Koopman} $48.4\%$). Single real explicit-water MD trajectory LOO $=1.388\text{ \AA}$; 5-replicate MD Bayes floor $=0.664\text{ \AA}$.}
+    \bottomrule
   \end{tabular}%
-  }
+  }\par\vspace{2pt}
+  \parbox{\textwidth}{\scriptsize $^\dagger$Sharp-RBF \texttt{DPSA} (3s): \texttt{2D-JSD=0.0043}, \texttt{Seen379=0.808\,\AA}. Exact tie-aware 470-protein mean $\rho$: \texttt{DPSA-30k} \textbf{0.844$\pm$.004} vs.\ \texttt{DiT-MC32} 0.823 (\texttt{DiT-MC1} 0.767); fixed-$T$ $\rho$ (\texttt{DPSA-30k} vs.\ \texttt{DiT-MC32}): 320K \textbf{0.833}/0.818, 348K \textbf{0.821}/0.797, 379K \textbf{0.821}/0.791, 413K \textbf{0.789}/0.778, 450K \textbf{0.719}/0.684; trivial $+T$ baseline pooled $\rho=0.617$ ($0.000$ at fixed $T$). \texttt{DPSA} invariants: $\text{CK}=4.8\times 10^{-14}$, $0\%$ neg.\ prob. Single MD LOO $=1.388\text{ \AA}$; 5-rep floor $=0.664\text{ \AA}$.}
 \end{table*}
 
 \begin{table*}[b!]
@@ -491,10 +495,11 @@ Four principled advances conquer cross-protein absolute RMSD at scale with $17\%
   \label{fig:mdcath4704}
 \end{figure*}
 
-Tables~\ref{tab:mdcath4704}--\ref{tab:scaling_abl} and Fig.~\ref{fig:mdcath4704} establish three decisive academic findings:
-(1) \emph{Conquering Cross-Protein Absolute RMSD}: scaling $n=23\to 4{,}234$ cuts unseen cross-protein RMSD from $3.34\to\mathbf{1.302\pm 0.010\text{ \AA}}$ (surpassing a single real MD trajectory's $1.388\text{ \AA}$ LOO variance), winning \textbf{\#1 overall} on RMSD, End-State Melting RMSD ($>4\sigma$ over 3-seed \texttt{AdaLN-DiT}/\texttt{EDM}), $R_g$ ($>5\sigma$), $R^2$ ($>5\sigma$), and Spearman $\rho$ ($>4.5\sigma$) at \textbf{44$\times$--70$\times$ speedup} and $17\%$ smaller model size;
-(2) \emph{6/6 Domain Scaling Advantage}: \texttt{DPSA-GNM-CRPS} beats \texttt{AdaLN-DiT} at every training scale from $n=25$ ($-0.48\text{ \AA}$) to $n=4{,}234$ and achieves $4.1\times$--$10.9\times$ lower 2D-JSD in the data-scarce regime ($n\le 1{,}000$), while honestly noting that at full scale $n=4{,}234$, continuous 32-sample diffusion/CFM retains a finer micro-histogram 2D-JSD ($0.0011$--$0.0015$ vs.\ $0.0043$--$0.0097$) and 1D $W_1$ ($1.71$--$1.80$ vs.\ $1.83\text{ \AA}$) at $44\times$--$70\times$ higher compute cost; and
-(3) \emph{Causal Ablation Proof}: removing Analytic Simplex CRPS ($+0.039\text{ \AA}$), Flory/$R_{g,0}$ scaling ($+0.077\text{ \AA}$), 16D GNM Contact-Laplacian spectrum ($+0.082\text{ \AA}$), or Metzler positivity ($+0.317\text{ \AA}$, $48.4\%$ negative entries) degrades accuracy monotonically.
+Tables~\ref{tab:mdcath4704}--\ref{tab:scaling_abl} and Fig.~\ref{fig:mdcath4704} establish four decisive academic findings:
+(1) \emph{Conquering Cross-Protein Absolute RMSD under Strict Matched Budgets}: at identical $30\text{k}\times 512=15.36\text{M}$-pair budget, 3-seed \texttt{DPSA-GNM-CRPS} ($1.01\text{ s}$ idle H100; $1.13\pm 0.17\text{ s}$ 3-seed mean) achieves $1.320\pm 0.014\text{ \AA}$ RMSD (tying MC=32 \texttt{AdaLN-DiT} $1.314\pm 0.018$ and \texttt{EDM} $1.316\pm 0.015$, beating \texttt{ITO-DDPM} $1.349$ and single real MD $1.388\text{ \AA}$) while winning \textbf{\#1} on End-State Melting RMSD ($1.530$ vs.\ $1.556$/$1.557$), $R_g$ ($0.537$ vs.\ $0.550$/$0.558$, $>3\sigma$), $R^2$ ($0.808$ vs.\ $0.789$/$0.790$, $>3.5\sigma$), tie-aware 470-protein mean $\rho$ ($0.844\pm 0.004$ vs.\ $0.823$), and \textbf{all 5/5 individual fixed temperatures} at \textbf{65$\times$ speedup} ($17\%$ fewer parameters); at $35\text{k}$ ($6.2\text{ min}$ H100 train time $<40\%$ of \texttt{DiT}'s $15.9\text{ min}$), \texttt{DPSA} reaches \textbf{1.302$\pm$0.010\,\AA} RMSD, \textbf{1.509$\pm$0.012\,\AA} EndRMSD ($>4\sigma$), $R_g=0.534\text{ \AA}$ ($>5\sigma$), and $R^2=0.812$ ($>5\sigma$);
+(2) \emph{Beats Even Single-Sample (\texttt{MC=1}) Flow Matching on Both Speed and Accuracy}: reducing \texttt{AdaLN-DiT} from MC=32 to MC=1 ($1.92\text{ s}$) collapses its error to $1.981\text{ \AA}$ RMSD ($2.241\text{ \AA}$ EndRMSD, $R^2=0.573$), proving \texttt{DPSA}'s speedup is not an artifact of Monte Carlo batch size---\texttt{DPSA} beats \texttt{MC=1} \texttt{AdaLN-DiT} by \textbf{$-0.66\text{ \AA}$ ($-33\%$) while running $1.9\times$ faster};
+(3) \emph{6/6 Domain Scaling Advantage}: \texttt{DPSA-GNM-CRPS} beats \texttt{AdaLN-DiT} at every training scale from $n=25$ ($-0.48\text{ \AA}$) to $n=4{,}234$ and achieves $4.1\times$--$10.9\times$ lower 2D-JSD in the data-scarce regime ($n\le 1{,}000$), while honestly noting that at full scale $n=4{,}234$, continuous 32-sample diffusion/CFM retains a finer micro-histogram 2D-JSD ($0.0011$--$0.0015$ vs.\ $0.0043$--$0.0097$) and 1D $W_1$ ($1.71$--$1.80$ vs.\ $1.83\text{ \AA}$) at $41\times$--$65\times$ higher compute cost; and
+(4) \emph{Causal Ablation Proof}: removing Analytic Simplex CRPS ($+0.039\text{ \AA}$), Flory/$R_{g,0}$ scaling ($+0.077\text{ \AA}$), 16D GNM Contact-Laplacian spectrum ($+0.082\text{ \AA}$), or Metzler positivity ($+0.317\text{ \AA}$, $48.4\%$ negative entries) degrades accuracy monotonically.
 
 \section{Honest Scope Boundaries \& Outlook}
 \begin{enumerate}[leftmargin=1.3em,itemsep=2pt,topsep=2pt]
