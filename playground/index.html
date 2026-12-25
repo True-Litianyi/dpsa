@@ -425,7 +425,7 @@
 <main id="top">
   <!-- ==================== HERO & 30-SECOND INTUITION (SECTION 00) ==================== -->
   <section class="first-sec" id="sec-intuition">
-    <div class="kicker">INTERACTIVE RESEARCH ESSAY &middot; CONTROLLED MARKOV SEMIGROUPS &middot; v0.4.0</div>
+    <div class="kicker">INTERACTIVE RESEARCH ESSAY &middot; CONTROLLED MARKOV SEMIGROUPS &middot; v0.6.0</div>
     <h1>
       <span class="zh">受控对偶传播子半群：面向随机物理的无坍塌概率算子底座</span>
       <span class="en">Dual-Propagator Semigroup Architecture: A Collapse-Free Probabilistic Operator for Stochastic Physics</span>
@@ -1051,13 +1051,40 @@
   <!-- ==================== SECTION 03: WEBGL2 3D POLYMER MD ==================== -->
 
 
-  <!-- ==================== SECTION 04: v0.4.0 CROSS-DOMAIN AI4BIO, MAINSTREAM SOTA & CLOSED-LOOP INVERSE DESIGN ==================== -->
+  <!-- ==================== SECTION 04: v0.6.0 CROSS-DOMAIN AI4BIO, 3D PDB, MDCATH THERMAL MELTING & CLOSED-LOOP INVERSE DESIGN ==================== -->
   <section id="sec-v040">
-    <h2><span class="sec-num">04</span><span class="zh">v0.5.0 跨领域实证：10 残基 Chignolin 折叠（快 11,500×）、2AA/4AA 主流 SOTA 与多目标高分子协同设计</span><span class="en">v0.5.0 Cross-Domain Validation: 10-AA Chignolin Folding (11,500× Faster), 2AA/4AA SOTA &amp; Multi-Objective Polymer Co-Design</span></h2>
+    <h2><span class="sec-num">04</span><span class="zh">v0.6.0 全景实证：mdCATH 全长蛋白热熔解（0.78 &Aring;）、DPSA-Bio-3D 单次 PDB 生成、Chignolin（快 11,500&times;）与多目标高分子协同设计</span><span class="en">v0.6.0 Cross-Domain Validation: mdCATH Thermal Melting (0.78 &Aring;), DPSA-Bio-3D PDB Generation, Chignolin (11,500&times;) &amp; Polymer Co-Design</span></h2>
     <p class="prose">
-      <span class="zh">同一套连续时间 Metzler 概率半群方程，在不改核心算子结构的前提下，同时打穿<strong>介观高分子 3D 自组装（PYGAMD，98,304 珠子）</strong>与<strong>全原子蛋白质构象动力学（Microsoft Research <code>Timewarp 2AA &amp; 4AA</code>，OpenMM AMBER14 力场）</strong>。完整数学推导（Graph-RPA 定理、Dmitriev–Dynkin 谱锥与诚实局限性）见 <a href="https://github.com/True-Litianyi/dpsa/blob/main/REPORT.md" target="_blank" style="color:#0f766e;font-weight:700;">v0.4.0 硬核技术报告 (REPORT.md)</a>。</span>
-      <span class="en">Without changing the underlying continuous-time Metzler semigroup primitive, DPSA generalizes across both <strong>mesoscale 3D polymer self-assembly (PYGAMD, up to 98,304 beads)</strong> and <strong>all-atom protein conformational dynamics (Microsoft Research <code>Timewarp 2AA &amp; 4AA</code>, OpenMM AMBER14)</strong>. See the full <a href="https://github.com/True-Litianyi/dpsa/blob/main/REPORT.md" target="_blank" style="color:#0f766e;font-weight:700;">v0.4.0 Technical Report (REPORT.md)</a> for proofs, ablations, and scope boundaries.</span>
+      <span class="zh">同一套连续时间 Metzler 概率半群方程，在不改核心算子结构的前提下，已贯通<strong>介观高分子 3D 自组装与零 GPU CPU SDK（<code>dpsa-engine</code>，98,304 珠子）</strong>与<strong>全原子蛋白质动力学完整阶梯（2AA &rarr; 4AA &rarr; 10-AA Chignolin + 单次 3D <code>.pdb</code> &rarr; 6 个全长 <code>mdCATH</code> 多温度蛋白域 53&ndash;87 AA）</strong>。下载完整学术排版 <a href="https://github.com/True-Litianyi/dpsa/blob/main/paper/DPSA_Technical_Report_v0.6.0.pdf" target="_blank" style="color:#0369a1;font-weight:700;">v0.6.0 LaTeX 技术白皮书 (PDF)</a> 或阅读 <a href="https://github.com/True-Litianyi/dpsa/blob/main/REPORT.md" target="_blank" style="color:#0f766e;font-weight:700;">完整技术报告 (REPORT.md)</a>。</span>
+      <span class="en">Without changing the underlying continuous-time Metzler semigroup primitive, DPSA spans both <strong>mesoscale 3D polymer self-assembly &amp; installable CPU SDK (<code>dpsa-engine</code>, up to 98,304 beads)</strong> and the full <strong>all-atom protein ladder (2AA &rarr; 4AA &rarr; 10-AA Chignolin + single-shot 3D <code>.pdb</code> &rarr; 6 full-length <code>mdCATH</code> domains across 320&ndash;450 K)</strong>. Download the camera-ready <a href="https://github.com/True-Litianyi/dpsa/blob/main/paper/DPSA_Technical_Report_v0.6.0.pdf" target="_blank" style="color:#0369a1;font-weight:700;">v0.6.0 Technical Whitepaper (PDF)</a> or read <a href="https://github.com/True-Litianyi/dpsa/blob/main/REPORT.md" target="_blank" style="color:#0f766e;font-weight:700;">REPORT.md</a>.</span>
     </p>
+
+    <h3 style="margin-top:26px;font-size:1.12rem;color:#0f172a;">
+      <span class="zh">4.0 Battle #5A &amp; #5B（v0.6.0 新突破）：mdCATH 全长蛋白零样本 379 K 热熔解（0.78 &Aring;）+ DPSA-Bio-3D 单次 3D 骨架 .pdb 生成（快 18.2&times;）</span>
+      <span class="en">4.0 Battles #5A &amp; #5B (New in v0.6.0): mdCATH Full-Domain Zero-Shot 379 K Melting (0.78 &Aring;) &amp; DPSA-Bio-3D Single-Shot 3D .pdb Generation (18.2&times; Faster)</span>
+    </h3>
+    <p class="prose">
+      <span class="zh"><strong>Battle #5A（直击纯平衡 BioEmu 盲区）</strong>：在 6 个真实全长 <code>mdCATH</code> 蛋白域（<code>53&ndash;87 AA</code>，<code>916&ndash;1,357</code> 原子，<code>all-&alpha; / all-&beta; / &alpha;/&beta;</code>）&times; 5 温度（<code>320&ndash;450 K</code>）上仅用 <code>{320,348,413,450} K</code> 与短滞后 <code>&tau; &le; 20 ns</code> 训练并 15&times; 外推至 <code>300 ns</code>，显式 Eyring&ndash;Arrhenius <strong><code>DPSA-Arrhenius (m=128)</code></strong> 以 <strong>58.3 ms</strong> 拿下<strong>零样本未见 379 K 解折叠 RMSD 全场第一（0.78 &Aring;）</strong>（<code>CK = 1.18e-14</code>），击败 <code>4.0M AdaLN-DiT CFM (MC=32, 1.12 &Aring;, 8.63 s — 慢 148&times;)</code>、塌成水平线的 <code>VAMPNet-Thermal (1.64 &Aring;)</code> 与 <code>4.0M ITO-DDPM (1.87 &Aring;, 14.66 s — 慢 252&times;)</code>，并解析推演非平衡 3 阶段热冲击循环（<code>320 &rarr; 450 &rarr; 320 K</code>）。<br/>
+      <strong>Battle #5B（补齐 3D 全原子 <code>.pdb</code> 坐标）</strong>：<code>DPSA-Bio-3D</code> 接单次 16 步 3D OT-Flow 解码器，零自回归跳步直出 <code>40 ns</code> 可在 PyMOL/ChimeraX 打开的 40 重原子骨架 <code>.pdb</code> 系综（最接近天然发夹 <strong>0.32 &Aring;</strong>，3D&rarr;TICA <strong>0.61 kcal/mol</strong>，非键碰撞 <strong>0.0008%</strong>，平均 RMSD 漂移比 20 步 <code>DiT-3D</code> 小 <strong>4.2&times;</strong>），生成 7,920 个 3D PDB 仅 <strong>424.2 ms vs 7,735.3 ms（快 18.2&times;）</strong>。</span>
+      <span class="en"><strong>Battle #5A (Where Equilibrium-Only BioEmu Cannot Operate)</strong>: Across 6 real full-length <code>mdCATH</code> domains (<code>53&ndash;87 AA</code>, <code>916&ndash;1,357</code> atoms) &times; 5 temperatures (<code>320&ndash;450 K</code>), trained strictly on <code>{320,348,413,450} K</code> &amp; <code>&tau; &le; 20 ns</code> and extrapolated 15&times; to <code>300 ns</code>, explicit Eyring&ndash;Arrhenius <strong><code>DPSA-Arrhenius (m=128)</code></strong> achieves the <strong>#1 zero-shot unseen 379 K unfolding RMSD MAE = 0.78 &Aring;</strong> in <strong>58.3 ms</strong> (<code>CK = 1.18e-14</code>)—beating <code>4.0M AdaLN-DiT CFM (1.12 &Aring;, 148&times; slower)</code>, flat-<em>T</em> <code>VAMPNet-Thermal (1.64 &Aring;)</code>, and <code>4.0M ITO-DDPM (1.87 &Aring;, 252&times; slower)</code>—while analytically simulating non-equilibrium thermal-shock cycles (<code>320 &rarr; 450 &rarr; 320 K</code>).<br/>
+      <strong>Battle #5B (Closing the 3D <code>.pdb</code> Coordinate Gap)</strong>: Single-shot 16-step <strong><code>DPSA-Bio-3D</code></strong> generates 7,920 PyMOL-ready 40-heavy-atom <code>.pdb</code> conformers at <code>40 ns</code> with zero autoregressive hops (min folded RMSD <strong>0.32 &Aring;</strong>, 3D&rarr;TICA <strong>0.61 kcal/mol</strong>, <strong>0.0008%</strong> steric clash, <strong>4.2&times;</strong> smaller mean RMSD drift) in <strong>424.2 ms vs. 7,735.3 ms (18.2&times; faster)</strong>.</span>
+    </p>
+    <div style="display:grid;grid-template-columns:1fr;gap:16px;margin:18px 0;">
+      <figure style="margin:0;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+        <img src="../assets/battle5a_mdcath_thermal_melting.png" alt="Battle 5A mdCATH Multi-Temperature Full-Domain Thermal Melting and Zero-Shot 379 K Unfolding" style="width:100%;border-radius:6px;display:block;" />
+        <figcaption style="font-size:0.84rem;color:#475569;margin-top:8px;">
+          <span class="zh"><strong>图 4-0A（Battle #5A）：</strong>6 个完整全长 <code>mdCATH</code> 蛋白域（53&ndash;87 AA）5 温度熔解曲线、零样本盲测 <code>379 K</code> 解折叠 RMSD 动力学（0.78 &Aring; 全场第一，快 148&ndash;252&times;）、非平衡 <code>320&rarr;450&rarr;320 K</code> 热冲击滞后循环与 Proposition 1 对偶读出实证。</span>
+          <span class="en"><strong>Fig 4-0A (Battle #5A):</strong> Full-domain <code>mdCATH</code> 5-temperature melting curves, zero-shot unseen <code>379 K</code> unfolding RMSD kinetics (0.78 &Aring; #1 overall, 148&ndash;252&times; faster), non-equilibrium <code>320&rarr;450&rarr;320 K</code> thermal shock, and Proposition 1 adjoint duality proof.</span>
+        </figcaption>
+      </figure>
+      <figure style="margin:0;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+        <img src="../assets/battle5b_chignolin_3d_pdb.png" alt="Battle 5B DPSA-Bio-3D Single-Shot 3D All-Atom Backbone PDB Generation at 40 ns" style="width:100%;border-radius:6px;display:block;" />
+        <figcaption style="font-size:0.84rem;color:#475569;margin-top:8px;">
+          <span class="zh"><strong>图 4-0B（Battle #5B）：</strong><code>DPSA-Bio-3D</code> 单次 16 步 40 原子 3D 骨架 <code>.pdb</code> 生成（零跳步直达 40 ns）：亚埃级折叠 &beta;-发夹 3D 叠合（min 0.32 &Aring;）、展开构象多样性、消除 20 步 DiT 过折叠漂移、0.0008% 碰撞审计与 <em>O(1)</em> vs <em>O(&tau;)</em> 3D 生成加速曲线（40 ns 快 18.2&times;）。</span>
+          <span class="en"><strong>Fig 4-0B (Battle #5B):</strong> Single-shot 16-step <code>DPSA-Bio-3D</code> 40-atom <code>.pdb</code> generation at 40 ns: sub-&Aring; folded &beta;-hairpin superposition (min 0.32 &Aring;), unfolded diversity, 4.2&times; lower RMSD drift, 0.0008% steric clash, and <em>O(1)</em> vs. <em>O(&tau;)</em> scaling (18.2&times; faster at 40 ns).</span>
+        </figcaption>
+      </figure>
+    </div>
 
     <h3 style="margin-top:26px;font-size:1.12rem;color:#0f172a;">
       <span class="zh">4.1 全原子蛋白质 MD（40 条零样本未见 2AA 多肽，3 随机种子 Mean &plusmn; Std 主流 SOTA 对决）</span>

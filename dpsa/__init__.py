@@ -1,33 +1,45 @@
-from .core import DPSA
-from .coupled import CoupledSimplex1D, CoupledSimplex3D
-from .polymer_v1 import DPSAPolymerV1, PolymerGraphEncoder
-from .polymer_v2 import DPSAPolymerV2, RousePolymerGNN, compute_rouse_laplacian_features
-from .polymer_v3 import (
-    DPSAPolymerV3,
-    RPAPolymerGNN,
-    SingleShot3DFlowDecoder,
-    compute_rpa_laplacian_features,
-    pack_global_chem_v31,
-)
-from .bio import DPSABio, CoupledResidueGraphDPSA, ExponentialResidueGraphDPSA, SingleShotBioFlowDecoder
+from .sdk import PolymerTopology, PolymerWorldModel, analyze_graph_rpa
 
 __all__ = [
-    "DPSA",
-    "CoupledSimplex1D",
-    "CoupledSimplex3D",
-    "DPSAPolymerV1",
-    "PolymerGraphEncoder",
-    "DPSAPolymerV2",
-    "RousePolymerGNN",
-    "compute_rouse_laplacian_features",
-    "DPSAPolymerV3",
-    "RPAPolymerGNN",
-    "SingleShot3DFlowDecoder",
-    "compute_rpa_laplacian_features",
-    "pack_global_chem_v31",
-    "DPSABio",
-    "CoupledResidueGraphDPSA",
-    "ExponentialResidueGraphDPSA",
-    "SingleShotBioFlowDecoder",
+    "PolymerTopology",
+    "PolymerWorldModel",
+    "analyze_graph_rpa",
 ]
-__version__ = "0.5.0"
+
+try:
+    from .core import DPSA
+    from .coupled import CoupledSimplex1D, CoupledSimplex3D
+    from .polymer_v1 import DPSAPolymerV1, PolymerGraphEncoder
+    from .polymer_v2 import DPSAPolymerV2, RousePolymerGNN, compute_rouse_laplacian_features
+    from .polymer_v3 import (
+        DPSAPolymerV3,
+        RPAPolymerGNN,
+        SingleShot3DFlowDecoder,
+        compute_rpa_laplacian_features,
+        pack_global_chem_v31,
+    )
+    from .bio import DPSABio, CoupledResidueGraphDPSA, ExponentialResidueGraphDPSA, SingleShotBioFlowDecoder
+
+    __all__ += [
+        "DPSA",
+        "CoupledSimplex1D",
+        "CoupledSimplex3D",
+        "DPSAPolymerV1",
+        "PolymerGraphEncoder",
+        "DPSAPolymerV2",
+        "RousePolymerGNN",
+        "compute_rouse_laplacian_features",
+        "DPSAPolymerV3",
+        "RPAPolymerGNN",
+        "SingleShot3DFlowDecoder",
+        "compute_rpa_laplacian_features",
+        "pack_global_chem_v31",
+        "DPSABio",
+        "CoupledResidueGraphDPSA",
+        "ExponentialResidueGraphDPSA",
+        "SingleShotBioFlowDecoder",
+    ]
+except ImportError:
+    pass
+
+__version__ = "0.6.0"

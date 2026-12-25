@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 title: "DPSA: Dual-Propagator Semigroup Architecture for Stochastic Molecular Dynamics"
-message: "If you use DPSA, Colored-Laplacian Graph-RPA, DPSA-Hybrid, DPSA-Bio, or CoupledResidueGraphDPSA in your research, please cite this repository."
+message: "If you use DPSA, Colored-Laplacian Graph-RPA, DPSA-Hybrid, DPSA-Bio, DPSA-Bio-3D, DPSA-Thermal, or Graph-DPSA in your research, please cite this repository."
 type: software
 authors:
   - family-names: Li
@@ -8,7 +8,7 @@ authors:
 repository-code: "https://github.com/True-Litianyi/dpsa"
 url: "https://true-litianyi.github.io/dpsa/playground/"
 license: MIT
-version: "0.5.0"
+version: "0.6.0"
 date-released: "2026-12-25"
 keywords:
   - markov-semigroup

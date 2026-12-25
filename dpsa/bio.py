@@ -239,3 +239,116 @@ class SingleShotBioFlowDecoder(nn.Module):
             s = torch.full((p_simplex.shape[0], 1), (step + 0.5) * ds, device=p_simplex.device)
             x = x + ds * self.net(torch.cat([x, se, ue, self._temb(s)], dim=-1))
         return x
+
+
+class SingleShot3DBackboneFlowDecoder(nn.Module):
+    """
+    DPSA-Bio-3D: Single-Shot 16-Step 3D All-Atom Backbone OT-Flow Decoder (N, CA, C, O -> real .pdb!).
+    Decodes Kabsch-aligned 3D Cartesian heavy-atom coordinates directly from any DPSA semigroup
+    microstate k ~ p(tau) = phi(x_0) exp(tau Q) in O(1) horizon time with ZERO autoregressive hops.
+    """
+
+    def __init__(self, n_atoms=40, m_states=64, dim=256, depth=4, n_heads=4):
+        super().__init__()
+        self.n_atoms = n_atoms
+        self.atom_in = nn.Linear(3, dim)
+        self.atom_pos = nn.Parameter(torch.randn(1, n_atoms, dim) * 0.02)
+        self.state_emb = nn.Embedding(m_states, dim)
+        self.time_mlp = nn.Sequential(nn.Linear(1, dim), nn.SiLU(), nn.Linear(dim, dim))
+        self.blocks = nn.ModuleList([
+            nn.TransformerEncoderLayer(
+                d_model=dim, nhead=n_heads, dim_feedforward=dim * 2,
+                dropout=0.0, activation="gelu", batch_first=True, norm_first=True,
+            )
+            for _ in range(depth)
+        ])
+        self.cond_proj = nn.Linear(dim, dim)
+        self.head = nn.Linear(dim, 3)
+
+    def forward(self, x_noisy, state_idx, s_time):
+        c = self.cond_proj(self.state_emb(state_idx) + self.time_mlp(s_time.float().unsqueeze(-1)))
+        h = self.atom_in(x_noisy) + self.atom_pos + c.unsqueeze(1)
+        for blk in self.blocks:
+            h = blk(h)
+        return self.head(h)
+
+    @torch.no_grad()
+    def sample_pdb_coords(self, p_simplex, n_steps=16, coord_scale=1.0):
+        B = p_simplex.shape[0]
+        k = torch.multinomial(p_simplex.clamp(min=1e-9), num_samples=1).squeeze(-1)
+        x = torch.randn(B, self.n_atoms, 3, device=p_simplex.device)
+        ds = 1.0 / float(n_steps)
+        for step in range(n_steps):
+            s = torch.full((B,), (step + 0.5) * ds, device=p_simplex.device)
+            x = x + ds * self.forward(x, k, s)
+        return x * float(coord_scale)
+
+
+class DPSAThermal(nn.Module):
+    """
+    Arrhenius Temperature- & Domain-Conditioned Continuous-Time Metzler Semigroup (`DPSA-Thermal`):
+    Strict Zero-Leakage Separation: state encoders phi(x), psi(y) depend ONLY on SE(3)-invariant
+    full-domain geometry; temperature (T, 1/k_B T) and protein domain identity enter strictly into Q(u_d, T).
+    Enables zero-shot temperature interpolation (melting curves T_m) and non-equilibrium thermal-shock
+    protocols prod_k exp(dt_k Q(u_d, T_k)) that equilibrium-only Boltzmann samplers cannot compute.
+    """
+
+    def __init__(self, state_dim=40, cond_dim=14, m=96, hidden=192):
+        super().__init__()
+        self.m = m
+        self.rank = min(24, m // 2)
+        self.phi_net = nn.Sequential(
+            nn.Linear(state_dim, hidden), nn.LayerNorm(hidden), nn.SiLU(),
+            nn.Linear(hidden, hidden), nn.LayerNorm(hidden), nn.SiLU(),
+            nn.Linear(hidden, m),
+        )
+        self.psi_net = nn.Sequential(
+            nn.Linear(state_dim, hidden), nn.LayerNorm(hidden), nn.SiLU(),
+            nn.Linear(hidden, hidden), nn.LayerNorm(hidden), nn.SiLU(),
+            nn.Linear(hidden, m),
+        )
+        self.cond_enc = nn.Sequential(
+            nn.Linear(cond_dim, 128), nn.LayerNorm(128), nn.SiLU(),
+            nn.Linear(128, 128), nn.LayerNorm(128), nn.SiLU(),
+        )
+        self.q_u = nn.Linear(128, m * self.rank)
+        self.q_v = nn.Linear(128, m * self.rank)
+        self.q_exit = nn.Linear(128, m)
+        self.q_dest = nn.Linear(128, m)
+        self.q_bias = nn.Parameter(torch.full((m, m), -3.0))
+        for lin in (self.q_u, self.q_v, self.q_exit, self.q_dest):
+            nn.init.normal_(lin.weight, std=0.02)
+            nn.init.zeros_(lin.bias)
+        self.register_buffer("off_mask", 1.0 - torch.eye(m))
+
+    def encode_phi(self, x):
+        return F.softmax(self.phi_net(x).float(), dim=-1)
+
+    def encode_psi(self, y):
+        return F.softmax(self.psi_net(y).float(), dim=-1)
+
+    def get_Q(self, cond_vec, double_prec=False):
+        B = cond_vec.shape[0]
+        u = self.cond_enc(cond_vec.float())
+        U = self.q_u(u).view(B, self.m, self.rank).float()
+        V = self.q_v(u).view(B, self.m, self.rank).float()
+        ex = torch.exp(2.2 * torch.tanh(self.q_exit(u).float() / 2.2))
+        ds = torch.exp(2.2 * torch.tanh(self.q_dest(u).float() / 2.2))
+        lam = torch.exp(2.8 * torch.tanh(U / 2.8) - 1.2) / float(self.rank)
+        W = F.softmax(V, dim=-2)
+        B_off = (F.softplus(self.q_bias.float()) / float(self.m)) * self.off_mask
+        Q_off = ex.unsqueeze(-1) * B_off.unsqueeze(0) * ds.unsqueeze(1) + torch.einsum("bir,bjr->bij", lam, W) * self.off_mask.unsqueeze(0)
+        if double_prec:
+            Q_off = Q_off.double()
+        return Q_off - torch.diag_embed(Q_off.sum(dim=-1))
+
+    def evolve_protocol(self, p0, stage_conds, stage_taus, double_prec=True):
+        """Evolve simplex state p0 through an arbitrary multi-stage non-equilibrium temperature schedule."""
+        p = p0.double() if double_prec else p0.float()
+        for cond_k, tau_k in zip(stage_conds, stage_taus):
+            Q = self.get_Q(cond_k, double_prec=double_prec)
+            t_v = tau_k.double() if double_prec else tau_k.float()
+            P = torch.linalg.matrix_exp(Q * t_v.view(-1, 1, 1))
+            p = torch.bmm(p.unsqueeze(1), P).squeeze(1).clamp(min=1e-12)
+            p = p / p.sum(dim=-1, keepdim=True)
+        return p

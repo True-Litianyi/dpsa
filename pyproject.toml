@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=65.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dpsa-engine"
+version = "0.6.0"
+description = "Dual-Propagator Semigroup Architecture (DPSA): Controlled Continuous-Time Markov Semigroups for 3D Polymer Self-Assembly, Inverse Formulation Design & All-Atom Protein Kinetics"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [
+    {name = "Tianyi Li"},
+]
+requires-python = ">=3.9"
+dependencies = [
+    "numpy>=1.24",
+]
+
+[project.optional-dependencies]
+torch = ["torch>=2.0", "scipy>=1.10"]
+viz = ["matplotlib>=3.7", "pillow>=10.0"]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+dpsa-sim = "dpsa.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/True-Litianyi/dpsa"
+Playground = "https://true-litianyi.github.io/dpsa/playground/"
+
+[tool.setuptools.packages.find]
+include = ["dpsa*"]
+
+[tool.setuptools.package-data]
+dpsa = ["weights/*.json"]

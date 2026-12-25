@@ -1,30 +1,35 @@
 # DPSA：面向随机分子动力学的受控对偶传播子半群架构
 
-**一个基于算子代数的无坍塌概率动力学基座引擎——已贯通 3D 介观高分子自组装与多目标逆向协同设计（`PYGAMD`，高达 98,304 珠子）及全原子蛋白质折叠阶梯（`Microsoft Timewarp 2AA & 4AA` + 真实 10 残基显式水快折叠蛋白 `Chignolin CLN025`, 19.85 µs CHARMM22* MD）。**
+**一个基于算子代数的无坍塌概率动力学基座引擎——已贯通 3D 介观高分子自组装与多目标逆向协同设计（`PYGAMD` 高达 98,304 珠子 + 零 GPU CPU Python SDK `dpsa-engine`）及全原子蛋白质动力学阶梯（`Timewarp 2AA/4AA`、10 残基 `Chignolin` 折叠与单次 3D `.pdb` 生成、6 个完整全长 `mdCATH` 多温度蛋白域 `53–87 AA` 零样本热熔解与热冲击动力学）。**
 
-> *面对 50/50 对称破缺分叉（高分子微相取向，或蛋白质 $\beta$-发夹折叠 $\leftrightarrow$ 解折叠），**JEPA** 塌缩进禁阻位垒，**Diffusion / Flow Matching** 在长程外推时承受 $O(\tau)$ 自回归漂移与高达 `10,000×+` 的耗时暴涨，**无约束 Koopman** 违反非负性；而 **DPSA** 在毫秒内解析演化整张连续时间概率半群 $p(0)e^{\tau Q(u)}$，需要 3D 微结构或全原子构象时再接单次流解码器（`DPSA-Hybrid`）一键生成。*
+> *面对 50/50 对称破缺分叉，**JEPA** 塌缩进禁阻位垒，**Diffusion / Flow Matching** 承受 $O(\tau)$ 自回归漂移与高达 `10,000×+` 的耗时暴涨，**纯平衡玻尔兹曼采样器（`BioEmu`）**缺乏物理时间轴 $\tau$、折叠动力学速率与非平衡变温协议控制；而 **DPSA** 在毫秒内解析演化整张连续时间概率半群 $p(0)e^{\tau Q(u)}$，需要 3D 微结构或全原子 `.pdb` 坐标时再接单次流解码器（`DPSA-Hybrid` / `DPSA-Bio-3D`）一键生成。*
 
-[English README](README.md) · **[完整硬核技术报告 (REPORT.md)](REPORT.md)** · **[在线打开实时 `DPSA-v3.1` 3D 虚拟实验室 + 浏览器 3 阶段逆向设计器](https://true-litianyi.github.io/dpsa/playground/)** *(单文件离线运行真实 H100 `DPSA-v3.1` 权重——闭环 `MAE=0.0101` / `20.4 ms`，`<1 s` 纯前端求解 3 阶段退火配方！)*
+[English README](README.md) · **[学术级 LaTeX 技术白皮书 PDF (v0.6.0)](paper/DPSA_Technical_Report_v0.6.0.pdf)** · **[Markdown 技术报告 (REPORT.md)](REPORT.md)** · **[在线打开 `DPSA-v3.1` 3D 虚拟实验室 + 浏览器逆向设计器](https://true-litianyi.github.io/dpsa/playground/)**
 
 ---
 
-## `v0.5.0` 核心突破一览
+## `v0.6.0` 核心突破一览
 
-1. **🔥 Battle #4 — 真实 10 残基快折叠蛋白 `Chignolin CLN025`（`19.85 µs` 显式水 CHARMM22* MD，20× 外推至 `40 ns`）**：
-   - 在 **99 条完全未见 50 ns 显式水测试轨迹**（333 次真实折叠 + 316 次解折叠事件，训练仅看 $\tau \le 2.0\text{ ns}$）上，**`DPSA-Bio`（`m=64`, `210k` 参数）** 以 **`1.2 ms`** 一次性直跳全部 990 条测试折叠系综至 `40 ns`：**`40 ns` 2D 折叠 TICA JSD = `0.0266`**、**全场最佳 $\Delta G = 1.32\text{ kJ/mol}$（`0.32 kcal/mol`）**、双向折叠/解折叠动力学误差 **`0.0382`**（比 `VAMPNet` `0.0841` 优 **2.20×**）、零训练天然发夹氢键距误差 **`0.07 Å`**、回转半径 $R_g$ 误差 **`0.02 Å`**、**`CK = 0.00e+00`**、解析最慢折叠时间尺度 $t_2 = 199.6\text{ ns}$！
-   - 对比 20 步自回归的主流生成 SOTA：参数大 **18 倍** 的 **`3.79M AdaLN-DiT CFM (MC=32)`** 耗时 **`13.80 秒`（慢 `11,500×`！）** 且 40 ns TICA JSD 劣 `2.60×`（`0.0692`）；**`3.79M ITO-DDPM (MC=32)`** 耗时 **`21.80 秒`（慢 `18,169×`！）** 且严重漂移（`0.2602`）；**`Bio-JEPA`** 坍缩（`0.4134`，发夹距误差 `3.31 Å`）。
-   - 线性 $O(L)$ 扩展 **`Graph-DPSA-v2`（`ExponentialResidueGraphDPSA`，$L=8$ 残基 × $m_{\text{loc}}=16 \Rightarrow 4.29 \times 10^9$ 四十二亿有效联合态，`195k` 参数）** 以 **`0.0545`** 折叠动力学误差超越 `VAMPNet` **1.54×**，且 $R_g$ 误差 **`0.00 Å`**！
-2. **Battle #3 — `Microsoft Timewarp 4AA-large` 四肽折叠（16 条官方未见 `100 ns` 四肽，20× 外推至 `20 ns`）**：
-   - **`DPSA-Bio 4AA`（`939k`, `12.4 ms`）** 拿下 **全场最佳官方 2D TICA JSD（`0.0451`）** 与零训练折叠 $R_g$（`0.20 Å`），加速比由 `2AA` 的 `25×–37×` 扩大至 **`54.6×`（vs `3.16M AdaLN-DiT` `676.5 ms`）– `70.0×`（vs `3.16M ITO-DDPM` `867.0 ms`）**，领先 `VAMPNet` **2.1×–2.6×**（`Bio-JEPA` 塌缩至 `19.19 kJ/mol`）。
-3. **第一落点 3-Seed 严谨对比（`DPSA-v3.1` vs `VAMPNet-3D`）+ 10 拓扑多目标逆向协同设计（真实 3D `PYGAMD` MD 闭环实测）**：
-   - **3-Seed `DPSA-v3.1 Dual-Scale`** 取得 **`11-OOD Seg = 0.0470 ± 0.0021` / `Bond = 0.0259 ± 0.0003`**（零样本闭环 `0.0187 ± 0.0070`，最优 `0.0089`），比同 29D 编码器 **3-Seed `VAMPNet-3D`（`0.1289 ± 0.0029`）** 优 **`2.74×`（>38σ）**，比同参数量 `Controlled Koopman`（`0.1120`）优 **`2.38×`**！
-   - **`22.1 秒`** 完成 10 种候选拓扑 × 可微 3 阶段退火多目标协同筛选，并在真实 12,288 珠子 3D `PYGAMD v1.5.1` MD 中闭环验证前 5 个帕累托代表配方（`Triblock MAE=0.0103`、`Linear MAE=0.0107`、零样本 `Star4` 证实最低支化内应力 `0.9054` / `FullStressMAE=0.0080`、零样本 `Star5 Seg20k=0.252 ± 0.004` vs 预测 `0.249`）。
-4. **网页虚拟实验室全面升级（`playground/index.html`）**：
-   - 浏览器本地权重升级至真实 H100 `DPSA-v3.1 Dual-Scale`（实测零样本闭环 `Ring A6B6` `Seg MAE = 0.0101`、`20.4 ms`、实时展示 `Graph-RPA N_eff = 6.16`），并内置 **浏览器实时 3 阶段逆向退火设计器**（`< 1 s` 自动反演 `α* = [56, 39, 48]`）。
+1. **🔥 Battle #5A — `mdCATH` 完整全长蛋白域多温度热熔解与零样本 `379 K` 解折叠动力学（*直击纯平衡 `BioEmu` 无法完成的领地！*）**：
+   - 在 **6 个真实完整全长 CATH 蛋白域（`53–87 AA`、`916–1,357` 原子，覆盖 `all-α` / `all-β` / `α/β` 折叠类）× 5 温度（`320, 348, 379, 413, 450 K`）**上严格仅用 `{320, 348, 413, 450} K` 与短滞后 $\tau \le 20\text{ ns}$ 训练并 **15× 外推至 `300 ns`**：显式 Eyring–Arrhenius **`DPSA-Arrhenius (m=128)`** 以 **`58.3 ms`** 夺得 **零样本盲测 `379 K` 解折叠 RMSD 全场第一（`0.78 Å`）**（`Q_nat = 0.0569`，`CK = 1.18e-14`），击败 `4.0M AdaLN-DiT CFM (MC=32)`（`1.12 Å`，慢 **`148×`**）、`VAMPNet-Thermal`（`1.64 Å`，温度曲线完全塌扁！）、`Bio-JEPA`（`1.82 Å`）及 `4.0M ITO-DDPM`（`1.87 Å`，慢 **`252×`**）！
+   - 解析复合 **零样本非平衡 3 阶段热冲击协议（`320 K → 450 K → 320 K`，`400 ns`）**，准确刻画不同折叠拓扑的热解折叠与降温复性滞后效应（`α/β` 滞后复性 vs `all-α` 快速复性 vs `all-β` 耐热稳定）。
+2. **🔥 Battle #5B — `DPSA-Bio-3D`：10-AA `Chignolin` 单次 16 步 3D 全原子骨架 `.pdb` 生成器（零自回归跳步！）**：
+   - 直出 `40 ns` 可在 PyMOL/ChimeraX 打开的 40 重原子 `.pdb` 构象系综（[examples/chignolin_3d_pdb/](examples/chignolin_3d_pdb/)）：**3D $\beta$-发夹叠合最接近 `0.32 Å`**、3D$\to$TICA 自由能 **`0.61 kcal/mol`**、非键碰撞仅 **`0.0008%`（比 20 步 `DiT-3D` 干净 `2×`）**、平均 Cα-RMSD 漂移比 20 步 `DiT-3D` 小 **`4.2×`（`+0.13 Å` vs `-0.54 Å`）**，生成 `7,920` 个 3D PDB 仅 **`424.2 ms` vs `7,735.3 ms`（实测快 `18.2×`，`400 ns` 处快 `~182×`）**！
+3. **📦 第一落点工业化封装 — 零 GPU CPU Python SDK（`dpsa-engine`）、`dpsa-sim` CLI、REST API 与 LaTeX 学术白皮书 PDF**：
+   - `pip install -e .` 纯 NumPy 本地加载真实 H100 `int8 DPSA-v3.1` 权重，笔记本 CPU **`257 ms`** 完成未见闭环 3 阶段退火配方反演（`5/5` 单元测试全绿），附完整排版白皮书 **[paper/DPSA_Technical_Report_v0.6.0.pdf](paper/DPSA_Technical_Report_v0.6.0.pdf)**。
+4. **完整前序实证（`v0.5.0`）**：10-AA `Chignolin` 解析折叠（`1.2 ms`，比 20 步 DiT/ITO 快 **`11,500×–18,169×`**）、`4AA-large`（快 `55×–70×`）、`2AA` 3-Seed SOTA、高分子 3-Seed `DPSA-v3.1`（领先 `VAMPNet-3D` `2.74×`）及真实 3D `PYGAMD` MD 10 拓扑多目标协同设计闭环验证。
 
 ---
 
 ## 核心实验图谱总览
+
+<p align="center">
+  <img src="assets/battle5a_mdcath_thermal_melting.png" width="96%" alt="Battle #5A：mdCATH 完整全长蛋白域多温度热熔解、零样本 379 K 解折叠与非平衡热冲击循环" />
+</p>
+
+<p align="center">
+  <img src="assets/battle5b_chignolin_3d_pdb.png" width="96%" alt="Battle #5B：DPSA-Bio-3D 真实 10-AA Chignolin 40 ns 单次 3D 全原子骨架 PDB 生成" />
+</p>
 
 <p align="center">
   <img src="assets/battle4_chignolin_10aa_folding.png" width="96%" alt="Battle #4：真实 10 残基快折叠蛋白 Chignolin CLN025 40 ns 折叠自由能面、双向动力学与帕累托前沿" />
