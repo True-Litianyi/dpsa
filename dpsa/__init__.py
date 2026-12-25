@@ -26,7 +26,11 @@ try:
         ExponentialResidueGraphDPSA,
         SingleShotBioFlowDecoder,
         SingleShot3DBackboneFlowDecoder,
+        SingleShotAllAtom3DFlowDecoder,
         DPSAThermal,
+        DPSAArrheniusCrossDomain,
+        DPSAGNMCRPSModel,
+        analytic_simplex_crps,
     )
 
     __all__ += [
@@ -48,9 +52,13 @@ try:
         "ExponentialResidueGraphDPSA",
         "SingleShotBioFlowDecoder",
         "SingleShot3DBackboneFlowDecoder",
+        "SingleShotAllAtom3DFlowDecoder",
         "DPSAThermal",
+        "DPSAArrheniusCrossDomain",
+        "DPSAGNMCRPSModel",
+        "analytic_simplex_crps",
     ]
 except ImportError:
     pass
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"

@@ -1,4 +1,4 @@
-"""Unit & integration test suite for the DPSA v0.7.0 CPU SDK, Batch CSV Screener, Spec Report & Workbench Server."""
+"""Unit & integration test suite for the DPSA v0.8.0 CPU SDK, Batch CSV Screener, Spec Report & Workbench Server."""
 
 import json
 import threading
@@ -105,7 +105,7 @@ def test_rest_api_and_workbench_roundtrip():
 
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/health") as r:
             h = json.loads(r.read().decode("utf-8"))
-        assert h["status"] == "ok" and h["m"] == 64 and h["sdk_version"] == "0.7.0"
+        assert h["status"] == "ok" and h["m"] == 64 and h["sdk_version"] == "0.8.0"
 
         req = urllib.request.Request(
             f"http://127.0.0.1:{port}/v1/batch",

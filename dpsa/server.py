@@ -66,7 +66,7 @@ def create_server(host: str = "127.0.0.1", port: int = 8080, weights_path: Optio
                 else:
                     self._send_json(404, {"error": "workbench.html not found"})
             elif self.path == "/health":
-                self._send_json(200, {"status": "ok", "model": model.version, "sdk_version": "0.7.0", "m": model.m, "rank": model.rank})
+                self._send_json(200, {"status": "ok", "model": model.version, "sdk_version": "0.8.0", "m": model.m, "rank": model.rank})
             else:
                 self._send_json(404, {"error": f"Unknown GET route: {self.path}"})
 

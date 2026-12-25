@@ -8,7 +8,7 @@ authors:
 repository-code: "https://github.com/True-Litianyi/dpsa"
 url: "https://true-litianyi.github.io/dpsa/playground/"
 license: MIT
-version: "0.7.0"
+version: "0.8.0"
 date-released: "2026-12-25"
 keywords:
   - markov-semigroup

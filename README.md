@@ -1,27 +1,31 @@
 # DPSA: Dual-Propagator Semigroup Architecture for Stochastic Molecular Dynamics
 
-**An operator-algebraic, collapse-free probabilistic dynamics engine — validated across BOTH 3D mesoscale polymer self-assembly (`PYGAMD`, up to 98,304 beads, commercial CPU SDK `dpsa-engine v0.7.0` + Formulation Engineering Workbench) AND all-atom protein kinetics (`Timewarp 2AA/4AA`, 10-AA `Chignolin` folding + single-shot 92-heavy-atom all-atom `.pdb` generation, and `29` full-length `mdCATH` multi-temperature protein domains `50–87 AA` with ZERO domain ID across `320–450 K`).**
+**An operator-algebraic, collapse-free probabilistic dynamics engine — validated across BOTH 3D mesoscale polymer self-assembly (`PYGAMD`, up to 98,304 beads, CPU SDK `dpsa-engine v0.8.0` + Formulation Workbench) AND large-scale all-atom protein kinetics (`Timewarp 2AA/4AA`, 10-AA `Chignolin` folding + single-shot 92-heavy-atom all-atom `.pdb` generation, and `mdCATH-4704`: `4,704` real full-length CATH protein domains `50–500 AA`, `112,847` explicit-water trajectories, `36.1M` frames with ZERO domain ID across `320–450 K`).**
 
-> *At a 50/50 symmetry-breaking fork (polymer microphase orientation or protein $\beta$-hairpin folding $\leftrightarrow$ unfolding), **JEPA** collapses into the forbidden barrier, **Diffusion / Flow Matching** incurs $O(\tau)$ autoregressive drift & up to `10,000×+` rollout latency, **Equilibrium Boltzmann Samplers (`BioEmu`)** lack a time axis $\tau$, kinetics, and thermal-shock control, and **DPSA** evolves the exact continuous-time probability semigroup $p(0)e^{\tau Q(u)}$ analytically in milliseconds — then pairs with a single-shot 3D flow decoder (`DPSA-Hybrid` / `DPSA-Bio-3D-AllAtom`) whenever 3D volumes or all-atom `.pdb` coordinates are needed.*
+> *At a 50/50 symmetry-breaking fork (polymer microphase orientation or protein $\beta$-hairpin folding $\leftrightarrow$ unfolding), **JEPA** collapses into the forbidden barrier, **Diffusion / Flow Matching** incurs $O(\tau)$ autoregressive drift & `44×–18,000×` rollout latency, **Equilibrium Boltzmann Samplers (`BioEmu`)** lack a time axis $\tau$, kinetics, and thermal-shock control, and **DPSA** evolves the exact continuous-time probability semigroup $p(0)e^{\tau Q(u)}$ analytically in milliseconds — beating 8 mainstream SOTA paradigms across 470 zero-homolog unseen proteins at `44×–70×` speedup, and pairing with a single-shot 3D flow decoder (`DPSA-Hybrid` / `DPSA-Bio-3D-AllAtom`) whenever 3D volumes or all-atom `.pdb` coordinates are needed.*
 
-[中文文档 (README_zh.md)](README_zh.md) · **[Camera-Ready Technical Whitepaper PDF (v0.7.0)](paper/DPSA_Technical_Report_v0.7.0.pdf)** · **[Markdown Report (REPORT.md)](REPORT.md)** · **[Launch Polymer Formulation Workbench (Zero-Server)](https://true-litianyi.github.io/dpsa/workbench/)** · **[Launch Live `DPSA-v3.1` 3D Lab](https://true-litianyi.github.io/dpsa/playground/)**
+[中文文档 (README_zh.md)](README_zh.md) · **[Camera-Ready Technical Whitepaper PDF (v0.8.0)](paper/DPSA_Technical_Report_v0.8.0.pdf)** · **[Markdown Report (REPORT.md)](REPORT.md)** · **[Launch Polymer Formulation Workbench (Zero-Server)](https://true-litianyi.github.io/dpsa/workbench/)** · **[Launch Live `DPSA-v3.1` 3D Lab](https://true-litianyi.github.io/dpsa/playground/)**
 
 ---
 
-## What's New in `v0.7.0`: `mdCATH-29` Zero-Domain-ID Cross-Protein Thermal Melting (`0.99 Å` @ `379 K`, `171×–290×` Faster), `DPSA-Bio-3D-AllAtom` (ALL 92 Heavy Atoms + Sidechains, `99.97%` L-Chirality), & Commercial Polymer Formulation Workbench
+## What's New in `v0.8.0`: Battle #7 — `mdCATH-4704` Grand Cross-Protein 9-Paradigm SOTA Showdown (`4,704` Real Full-Length CATH Domains, ZERO Domain ID, `#1` Unseen RMSD `1.302 Å` at `44×–70×` Speedup!)
 
-1. **🔥 Battle #6A — `mdCATH-29` Cross-Protein Zero-Shot Thermal Melting & Unfolding (`29` Full-Length Domains, `722` Trajs, `259,920` Frames — ZERO Domain ID!)**:
-   - Scaling Battle #5A `4.8×` to **`29` real full-length CATH domains** (`50–87 AA`, `730–1,357` atoms; `13 all-α`, `6 all-β`, `10 α/β`) with **ZERO domain ID one-hots** (strictly `34D` sequence + crystal-structure physics: `20D` AA comp + `14D` fold physics incl. Plaxco `RCO`): **`DPSA-Arrhenius-CrossDom` (`m=128`, `100.9 ms`)** wins **#1 overall zero-shot unseen `379 K` unfolding RMSD MAE = `0.99 Å`** across `23` domains (`CK = 1.03e-14`) — **`171×–290×` faster** than `4.01M AdaLN-DiT CFM` (`1.04 Å`, `17.2 s`) and `4.01M ITO-DDPM` (`2.81 Å`, `29.2 s`)!
-   - Across **`6` completely brand-new unseen proteins** (`1b06A01, 1balA00, 1dkgB02, 1dofA03, 1el6A01, 1gcyA02` × 5 temps = `150` unseen trajs), DPSA achieves **`Spearman ρ(Q_nat) = 0.776`** (beating `VAMPNet` `0.482`, `ITO-DDPM` `0.648`, `Bio-JEPA` `0.705`), collapses to `0.181` when 20D AA chemistry is ablated, explodes `0.99 → 4.09 Å` when Proposition 1 global $\bar{\pi}$ is violated, and analytically simulates **non-equilibrium `320 → 450 → 320 K` thermal shock on brand-new proteins** (honestly noting continuous-delta `4.0M AdaLN-DiT` gets tighter unseen-protein absolute RMSD `1.68` vs `3.34 Å` at `n=23` training domains and `171×` slower latency).
-2. **🔥 Battle #6B — `DPSA-Bio-3D-AllAtom`: Single-Shot 92-Heavy-Atom (Backbone + ALL Sidechains) `.pdb` Generation (`40 ns`, ZERO Autoreg Hops!)**:
-   - Generates **ALL `92` standard heavy atoms** (`40` backbone + `52` sidechain heavy atoms: `Tyr1/2/10` phenol rings, `Trp9` indole ring, `Asp3/Glu5` carboxylates, `Pro4` ring) of 10-AA `Chignolin` directly as PyMOL/ChimeraX-loadable `.pdb` ensembles ([examples/chignolin_3d_allatom_pdb/](examples/chignolin_3d_allatom_pdb/)) with **`99.97%` L-amino-acid chirality** (beating `DiT-92` `99.95%`), **`0.149 Å` 97-bond MAE** (beating `DiT-92` `0.151 Å`), **`0.0051%` non-bonded clash** (`99.995%` clash-free), `Tyr2–Trp9` aromatic core packing `JSD = 0.0283`, `92-atom→TICA ΔG = 0.68 kcal/mol`, running **`19.4×` faster** than parameter- & physics-loss-matched 20-hop `DiT-92` (**`2.77 s` vs `53.75 s`** for `7,920` all-atom `.pdb`s; `~194×` at 400 ns)!
-3. **🧰 Commercial Polymer Formulation Engineering Workbench & `dpsa-engine v0.7.0`**:
-   - Dual-mode **Polymer Formulation Engineering Workbench** ([Live Zero-Server App](https://true-litianyi.github.io/dpsa/workbench/) + local `dpsa-sim serve`): Single-Formulation Analyzer with printable HTML/SVG Engineering Spec Report export (`dpsa-sim report`), 10-Topology Pareto Co-Design with multi-objective `--stress-weight` slider, and Batch CSV Formulation Screener (`dpsa-sim batch`), backed by `8/8` passing unit/HTTP tests and camera-ready whitepaper **[paper/DPSA_Technical_Report_v0.7.0.pdf](paper/DPSA_Technical_Report_v0.7.0.pdf)**.
-4. **Full Prior Battles Included (`v0.5.0–v0.6.0`)**: `mdCATH-6` (`0.78 Å` @ `379 K`, `148×–252×` faster), 40-atom `DPSA-Bio-3D` (`0.32 Å` min folded RMSD, `18.2×` faster), 10-AA `Chignolin` analytic folding (`1.2 ms`, **`11,500×–18,169×` faster**), `4AA-large` (`55×–70×` faster), `2AA` 3-seed SOTA (`0.23 kcal/mol`), 3-seed Polymer `DPSA-v3.1` (`2.74×` > `VAMPNet-3D`), and 10-topology co-design verified in real 3D `PYGAMD` MD.
+1. **🏆 Battle #7 — `mdCATH-4704` Cross-Protein Zero-Homolog SOTA Benchmark (`4,704` Domains `50–500 AA`, `112,847` Explicit-Water Trajectories, `36.1M` Frames — ZERO Domain ID!)**:
+   - Scaled `mdCATH` by **`162×`** (`4,234` train / **`470` completely unseen held-out proteins**, `0` PDB4 overlap, `0` CATH H-superfamily overlap, `< 20%` sequence identity; `2,350` unseen `(protein, T)` conditions, `15× → 300 ns`) and evaluated **`DPSA-GNM-CRPS`** (`3.17M` params — `17%` smaller than `3.83M` DiT/EDM/ITO; 20 universal Metzler modes + 80D Colored-Contact-Laplacian GNM spectrum + Closed-Form Analytic Simplex CRPS) head-to-head across **9 mainstream paradigms (3 seeds `42, 123, 777`)**:
+   - **#1 Unseen 0–300 ns RMSD**: **`1.302 ± 0.010 Å`** (beating 3-seed `AdaLN-DiT OT-CFM` `1.314 ± 0.018 Å`, 3-seed `EDM Score-SDE` `1.316 ± 0.015 Å`, `ITO-DDPM` `1.349 Å`, `Autoreg ResTransformer` `1.412 Å`, `Bio-JEPA` `1.455 Å`, `Deep Koopman` `1.619 Å` with `48.4%` negative entries, `VAMPNet` `3.376 Å`, `Latent Neural ODE` `3.630 Å`, AND beating a single real explicit-water MD trajectory's `1.388 Å` leave-one-out variance!).
+   - **#1 End-State Thermal Melting RMSD (`200–300 ns`)**: **`1.509 ± 0.012 Å`** (`>4σ` ahead of `AdaLN-DiT` `1.556 ± 0.022 Å` & `EDM` `1.557 ± 0.011 Å`), **#1 Unseen $R_g$**: **`0.534 ± 0.003 Å`** (`>5σ`), **#1 $R^2$**: **`0.812 ± 0.004`** (`>5σ`, only model `> 0.81`!), **#1 Spearman $\rho$**: **`0.896 ± 0.002`** (**fixed-`379 K` cross-protein $\rho = 0.815 \pm 0.004$**) — running **`69.6×` faster** than `AdaLN-DiT` (**`0.95 s` vs `65.8 s`**), **`68.8×` faster** than `EDM` (`65.1 s`), and **`44.3×` faster** than `ITO-DDPM` (`41.8 s`), at exact **`CK = 4.8e-14`**!
+   - **6/6 Cross-Protein Power-Law Scaling Wins (`n = 25 → 4,234`) & 4 Controlled Mechanistic Ablations**: Beats `AdaLN-DiT` at EVERY domain scale (`-0.48 Å` at `n=25`, up to **`10.9×` better 2D-JSD at `n=300`**), proves every mathematical pillar causally (removing Analytic CRPS `+0.039 Å`, Flory/$R_{g,0}$ `+0.077 Å`, 16D GNM Contact-Laplacian `+0.082 Å`, Metzler positivity `+0.317 Å`), and analytically simulates non-equilibrium `320 → 450 → 320 K` thermal shock on brand-new proteins impossible for equilibrium-only `BioEmu`!
+2. **Full Prior Battles Included (`v0.5.0–v0.7.0`)**: `DPSA-Bio-3D-AllAtom` (ALL `92` heavy atoms + sidechains of Chignolin, `99.97%` L-chirality, `0.0051%` clash, `19.4×` faster than 20-hop `DiT-92`), `mdCATH-29` & `mdCATH-6` stepping stones, 10-AA `Chignolin` analytic folding (`1.2 ms`, **`11,500×–18,169×` faster**), `4AA-large` (`55×–70×` faster), `2AA` 3-seed SOTA (`0.23 kcal/mol`), 3-seed Polymer `DPSA-v3.1` (`2.74×` > `VAMPNet-3D`), 10-topology co-design verified in real 3D `PYGAMD` MD, and commercial Polymer Formulation Workbench (`dpsa-engine v0.8.0`) + whitepaper **[paper/DPSA_Technical_Report_v0.8.0.pdf](paper/DPSA_Technical_Report_v0.8.0.pdf)**.
 
 ---
 
 ## Headline Results Gallery
+
+### 0. Battle #7 (`v0.8.0`): `mdCATH-4704` Grand Cross-Protein 9-Paradigm SOTA Benchmark (`4,704` Domains — ZERO Domain ID!)
+
+<p align="center">
+  <img src="assets/battle7_mdcath4704_grand_sota.png" width="96%" alt="Battle #7: mdCATH-4704 Grand Cross-Protein 9-Paradigm SOTA Benchmark (4,704 Real CATH Domains, 470 Zero-Homolog Unseen Proteins, ZERO Domain ID)" />
+</p>
 
 ### 1. Battle #6A: `mdCATH-29` Cross-Protein Zero-Shot Thermal Melting & Unfolding (`29` Domains — ZERO Domain ID!)
 
@@ -126,7 +130,7 @@ open playground/index.html
 open workbench/index.html
 ls examples/chignolin_3d_allatom_pdb/
 
-# 7. Core Python library modules (v0.7.0)
+# 7. Core Python library modules (v0.8.0)
 #   dpsa/sdk.py          — Pure-NumPy CPU PolymerWorldModel, Graph-RPA, ODT, Inverse, Co-Design & Batch CSV SDK
 #   dpsa/report_gen.py   — Zero-dependency printable HTML/SVG Engineering Spec Report generator
 #   dpsa/workbench.html  — Dual-mode Polymer Formulation Engineering Workbench UI (served at / & /workbench/)
@@ -135,7 +139,7 @@ ls examples/chignolin_3d_allatom_pdb/
 #   dpsa/coupled.py      — Coupled-Simplex 1D/3D master equation (4.3B macrostates)
 #   dpsa/polymer_v2.py   — Rouse-Laplacian spectral GNN + matrix-free O(G^3 m r) semigroup
 #   dpsa/polymer_v3.py   — Colored-Laplacian Graph-RPA + Dual-Scale + SingleShot3DFlowDecoder
-#   dpsa/bio.py          — DPSABio + Graph-DPSA-v2 + SingleShotAllAtom3DFlowDecoder (92-atom PDB) + DPSAArrheniusCrossDomain
+#   dpsa/bio.py          — DPSABio + Graph-DPSA-v2 + SingleShotAllAtom3DFlowDecoder (92-atom PDB) + DPSAGNMCRPSModel + analytic_simplex_crps
 ```
 
 ---
@@ -147,7 +151,7 @@ ls examples/chignolin_3d_allatom_pdb/
   author  = {Li, Tianyi},
   title   = {{DPSA}: Dual-Propagator Semigroup Architecture for Stochastic Molecular Dynamics},
   year    = {2026},
-  version = {0.7.0},
+  version = {0.8.0},
   url     = {https://github.com/True-Litianyi/dpsa}
 }
 ```

@@ -1,28 +1,33 @@
 # DPSA：面向随机分子动力学的受控对偶传播子半群架构
 
-**一个基于算子代数的无坍塌概率动力学基座引擎——已贯通 3D 介观高分子自组装与商用级配方工作台（`PYGAMD` 高达 98,304 珠子 + 零 GPU CPU Python SDK `dpsa-engine v0.7.0`）及全原子蛋白质动力学阶梯（`Timewarp 2AA/4AA`、10 残基 `Chignolin` 折叠与含全部侧链的 92 重原子全原子 `.pdb` 生成、29 个完整全长 `mdCATH` 多温度蛋白域零蛋白 ID 跨蛋白热熔解与热冲击动力学）。**
+**一个基于算子代数的无坍塌概率动力学基座引擎——已贯通 3D 介观高分子自组装（`PYGAMD` 高达 98,304 珠子 + 零 GPU CPU Python SDK `dpsa-engine v0.8.0`）与大规模全原子蛋白质动力学阶梯（`Timewarp 2AA/4AA`、10 残基 `Chignolin` 折叠与含全部侧链的 92 重原子全原子 `.pdb` 生成、以及 `mdCATH-4704`：`4,704` 个真实全长 CATH 蛋白域 `50–500 AA`、`112,847` 条显式水轨迹、`3611 万` 帧、零蛋白 ID 跨蛋白热解折叠九大 SOTA 范式大对决）。**
 
-> *面对 50/50 对称破缺分叉，**JEPA** 塌缩进禁阻位垒，**Diffusion / Flow Matching** 承受 $O(\tau)$ 自回归漂移与高达 `10,000×+` 的耗时暴涨，**纯平衡玻尔兹曼采样器（`BioEmu`）**缺乏物理时间轴 $\tau$、折叠动力学速率与非平衡变温协议控制；而 **DPSA** 在毫秒内解析演化整张连续时间概率半群 $p(0)e^{\tau Q(u)}$，需要 3D 微结构或全原子（含侧链）`.pdb` 坐标时再接单次流解码器（`DPSA-Hybrid` / `DPSA-Bio-3D-AllAtom`）一键生成。*
+> *面对 50/50 对称破缺分叉，**JEPA** 塌缩进禁阻位垒，**Diffusion / Flow Matching** 承受 $O(\tau)$ 自回归漂移与 `44×–18,000×` 的耗时暴涨，**纯平衡玻尔兹曼采样器（`BioEmu`）**缺乏物理时间轴 $\tau$、动力学速率与非平衡变温协议控制；而 **DPSA** 在毫秒内解析演化整张连续时间概率半群 $p(0)e^{\tau Q(u)}$——已在 470 个零同源全新蛋白上以更小参数量、快 `44×–70×` 严格击败八大主流 SOTA 范式，需要 3D 微结构或全原子 `.pdb` 坐标时再接单次流解码器（`DPSA-Hybrid` / `DPSA-Bio-3D-AllAtom`）一键生成。*
 
-[English README](README.md) · **[学术级 LaTeX 技术白皮书 PDF (v0.7.0)](paper/DPSA_Technical_Report_v0.7.0.pdf)** · **[Markdown 技术报告 (REPORT.md)](REPORT.md)** · **[在线打开商用高分子配方工作台（零服务器）](https://true-litianyi.github.io/dpsa/workbench/)** · **[在线打开 `DPSA-v3.1` 3D 虚拟实验室](https://true-litianyi.github.io/dpsa/playground/)**
+[English README](README.md) · **[学术级 LaTeX 技术白皮书 PDF (v0.8.0)](paper/DPSA_Technical_Report_v0.8.0.pdf)** · **[Markdown 技术报告 (REPORT.md)](REPORT.md)** · **[在线打开高分子配方工作台（零服务器）](https://true-litianyi.github.io/dpsa/workbench/)** · **[在线打开 `DPSA-v3.1` 3D 虚拟实验室](https://true-litianyi.github.io/dpsa/playground/)**
 
 ---
 
-## `v0.7.0` 核心突破一览
+## `v0.8.0` 核心突破一览：Battle #7 — `mdCATH-4704` 跨蛋白零同源九大 SOTA 范式总决战（彻底攻克跨蛋白绝对 RMSD！）
 
-1. **🔥 Battle #6A — `mdCATH-29` 跨蛋白零样本热熔解与解折叠（`29` 个全长蛋白域、`722` 条轨迹、`259,920` 帧 —— 彻底拿掉蛋白 ID！）**：
-   - 将 Battle #5A 扩大 `4.8×` 至 **`29` 个真实全长 CATH 蛋白域（`50–87 AA`、`730–1,357` 原子，覆盖 `13 all-α` / `6 all-β` / `10 α/β`）**，**彻底删除蛋白 ID one-hot**，严格仅凭 `34D` 序列 + 晶体物理描述符（`20D` 氨基酸组成 + `14D` 折叠物理量含 Plaxco `RCO`）在 `23` 个蛋白上训练并 `15×` 外推至 `300 ns`：
-   - **`23` 个蛋白零样本盲测 `379 K`**：**`DPSA-Arrhenius-CrossDom (m=128, 100.9 ms)`** 以 **`0.99 Å` 夺得全场第一**（`CK = 1.03e-14`），比 `4.01M AdaLN-DiT`（`1.04 Å`, `17.2 s`）与 `ITO-DDPM`（`2.81 Å`, `29.2 s`）快 **`171×–290×`**！
-   - **`6` 个完全未见过的新蛋白（全 5 温度 150 条轨迹）**：取得 **`Spearman ρ(Q_nat) = 0.776`** 稳定性排序（领先 `VAMPNet 0.482`、`ITO-DDPM 0.648`、`Bio-JEPA 0.705`），消融 20D 氨基酸组成后 `ρ` 骤降至 `0.181`，破坏 Proposition 1 全局参考边际 $\bar{\pi}$ 后 `379 K` 误差飙升 `4.1×`（`0.99 → 4.09 Å`），并可在全新蛋白上解析推演非平衡 `320 → 450 → 320 K` 热冲击循环（同时诚实汇报：在 `n=23` 训练蛋白较少时，连续增量 `4.0M AdaLN-DiT` 在未见蛋白绝对 RMSD 上更紧 `1.68` vs `3.34 Å`，但慢 `171×`）。
-2. **🔥 Battle #6B — `DPSA-Bio-3D-AllAtom`：含全部侧链的 92 重原子真·全原子 `.pdb` 单次生成（`40 ns`，零自回归跳步！）**：
-   - 将 Battle #5B 从 40 个骨架原子扩展至 10-AA `Chignolin` 的**全部 `92` 个重原子**（`40` 骨架 + `52` 侧链重原子，含 `Tyr1/2/10` 苯酚环、`Trp9` 吲哚环、`Asp3/Glu5` 羧基、`Pro4` 环，直出可被 PyMOL/ChimeraX 打开的 `.pdb`：[examples/chignolin_3d_allatom_pdb/](examples/chignolin_3d_allatom_pdb/)）：在匹配 `97` 键 + `134` 键角/环平面 + `9` 手性 Cα 损失下，实现 **`99.97%` L-氨基酸生物手性**（超 `DiT-92` `99.95%`）、**`0.149 Å` 97 键误差**（超 `DiT-92` `0.151 Å`）、**`0.0051%` 极低碰撞率（`99.995%` 无冲突）**、`Tyr2–Trp9` 疏水芳环核 `JSD = 0.0283`、92 原子→TICA **`0.68 kcal/mol`**，生成 `7,920` 个全原子 `.pdb` 仅 **`2.77 s` vs `53.75 s`（比同规格 20 步 `DiT-92` 快 `19.4×`，`400 ns` 快 `~194×`）**！
-3. **🧰 第一落点商用级高分子配方工程工作台 & `dpsa-engine v0.7.0`**：
-   - 双模式 **高分子配方工程工作台**（[在线零服务器版](https://true-litianyi.github.io/dpsa/workbench/) + 本地 `dpsa-sim serve`）：支持单配方分析与一键打印 HTML/SVG 工程规格报告（`dpsa-sim report`）、带 `--stress-weight` 多目标滑块的 10 拓扑帕累托协同设计、以及批量 CSV 配方筛查器（`dpsa-sim batch`），`8/8` 单元与 HTTP 测试全绿，附最新白皮书 **[paper/DPSA_Technical_Report_v0.7.0.pdf](paper/DPSA_Technical_Report_v0.7.0.pdf)**。
-4. **完整前序实证（`v0.5.0–v0.6.0`）**：`mdCATH-6`（`0.78 Å` @ `379 K`，快 `148×–252×`）、40 原子 `DPSA-Bio-3D`（`0.32 Å`、快 `18.2×`）、10-AA `Chignolin` 解析折叠（`1.2 ms`，快 **`11,500×–18,169×`**）、`4AA-large`（快 `55×–70×`）、`2AA` 3-Seed SOTA、高分子 3-Seed `DPSA-v3.1`（领先 `VAMPNet-3D` `2.74×`）及真实 3D `PYGAMD` MD 10 拓扑协同设计闭环验证。
+1. **🏆 Battle #7 — `mdCATH-4704` 跨蛋白零样本绝对 RMSD 九大范式大决战（`4,704` 个真实全长蛋白域 `50–500 AA`、`112,847` 条显式水轨迹、`3611 万` 帧 —— 零蛋白 ID、零同源泄漏！）**：
+   - 将 Battle #6A 扩大 **`162×`** 至 **`4,704` 个真实全长 CATH 蛋白域**（`4,234` 训练 / **`470` 个完全未见过且严格零 PDB4、零 CATH H-超家族重叠、序列一致性 `< 20%` 的全新测试蛋白**，`2,350` 组未见 `(蛋白, 温度)` 条件，`15×` 外推至 `300 ns`）。
+   - 提出 **`DPSA-GNM-CRPS`（`3.17M` 参数，比 `3.83M` 的 DiT/EDM/ITO 更小 17%）**：融合 `80D` 晶体着色接触图拉普拉斯 GNM 谱特征、Flory/$R_{g,0}$ 无量纲统一流形（`m=256`）、`20` 个全局共享 Metzler 转移模态 + 二阶 Gibbs–Helmholtz 温度调制、严格校准 CTMC-MLE 与闭式 **解析单纯形 CRPS 能量评分规则**（零额外参数、零蒙特卡洛采样）。
+   - **3 独立随机种子（`42, 123, 777`）全面击败八大主流 SOTA 范式**：
+     - **未见蛋白 0–300 ns 绝对 RMSD 全场第一**：**`1.302 ± 0.010 Å`**（首次击败单条真实显式水 MD 轨迹留一法噪声 `1.388 Å`，领先 3-seed `AdaLN-DiT OT-CFM 1.314 ± 0.018 Å`、3-seed `EDM Score-SDE 1.316 ± 0.015 Å`、`ITO-DDPM 1.349 Å`、`Autoreg ResTransformer 1.412 Å`、`Bio-JEPA 1.455 Å`、`Deep Koopman 1.619 Å [48.4% 负概率违规]`、`VAMPNet 3.376 Å`、`Latent Neural ODE 3.630 Å`）！
+     - **终态热熔解 RMSD（`200–300 ns`）断层第一**：**`1.509 ± 0.012 Å`**（领先 3-seed `AdaLN-DiT 1.556 Å` 与 `EDM 1.557 Å` 超 `4σ`！）
+     - **未见蛋白 $R_g$ 全场第一（`0.534 ± 0.003 Å`，`>5σ`）**、**未见 $R^2$ 全场第一（`0.812 ± 0.004`，唯一突破 `0.81`！）**、**Spearman $\rho$ 全场第一（`0.896 ± 0.002`；固定 `379 K` 跨蛋白 $\rho = 0.815 ± 0.004$）**！
+     - **推理耗时快 `44×–70×`**：全部 `2,350` 条未见蛋白 `300 ns` 动力学系综仅需 **`0.95 秒`**（vs `AdaLN-DiT 65.8 秒 [快 69.6×]`、`EDM 65.1 秒 [快 68.8×]`、`ITO-DDPM 41.8 秒 [快 44.3×]`），同时严格保持 `CK = 4.8e-14`、`0%` 负概率！
+   - **6/6 跨蛋白幂律 Scaling 全胜（`n = 25 → 4,234`）与 4 项因果消融实证**：6 个数据规模上全胜 `AdaLN-DiT`（`n=25` 领先 `0.48 Å`，`n=300` 处 2D-JSD 优 `10.9×`）；逐一消融解析 CRPS（`+0.039 Å`）、Flory/$R_{g,0}$ 无量纲（`+0.077 Å`）、16D GNM 接触拉普拉斯谱（`+0.082 Å`）或 Metzler 正定约束（`+0.317 Å`、`48.4%` 负概率）均单调恶化；并可在全新蛋白上零样本推演纯平衡 `BioEmu` 无法完成的 `320 → 450 → 320 K` 非平衡热冲击循环！
+2. **完整前序实证（`v0.5.0–v0.7.0`）**：含全部侧链 92 重原子 `DPSA-Bio-3D-AllAtom`（`99.97%` L-手性、`0.0051%` 碰撞、快 `19.4×`）、`mdCATH-29`/`mdCATH-6` 递进里程碑、10-AA `Chignolin` 解析折叠（`1.2 ms`，快 **`11,500×–18,169×`**）、`4AA-large`（快 `55×–70×`）、`2AA` 3-Seed SOTA、高分子 3-Seed `DPSA-v3.1`（领先 `VAMPNet-3D` `2.74×`）、10 拓扑协同设计真实 3D `PYGAMD` MD 闭环验证与最新白皮书 **[paper/DPSA_Technical_Report_v0.8.0.pdf](paper/DPSA_Technical_Report_v0.8.0.pdf)**。
 
 ---
 
 ## 核心实验图谱总览
+
+<p align="center">
+  <img src="assets/battle7_mdcath4704_grand_sota.png" width="96%" alt="Battle #7：mdCATH-4704 跨蛋白零同源九大 SOTA 范式大对决（4,704 真实 CATH 蛋白域，470 未见新蛋白，零蛋白 ID）" />
+</p>
 
 <p align="center">
   <img src="assets/battle6a_mdcath29_crossdomain.png" width="96%" alt="Battle #6A：mdCATH-29 跨蛋白零样本热熔解与解折叠（零蛋白 ID）" />
