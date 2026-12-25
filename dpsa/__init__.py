@@ -1,9 +1,11 @@
+from .report_gen import generate_formulation_report
 from .sdk import PolymerTopology, PolymerWorldModel, analyze_graph_rpa
 
 __all__ = [
     "PolymerTopology",
     "PolymerWorldModel",
     "analyze_graph_rpa",
+    "generate_formulation_report",
 ]
 
 try:
@@ -18,7 +20,14 @@ try:
         compute_rpa_laplacian_features,
         pack_global_chem_v31,
     )
-    from .bio import DPSABio, CoupledResidueGraphDPSA, ExponentialResidueGraphDPSA, SingleShotBioFlowDecoder
+    from .bio import (
+        DPSABio,
+        CoupledResidueGraphDPSA,
+        ExponentialResidueGraphDPSA,
+        SingleShotBioFlowDecoder,
+        SingleShot3DBackboneFlowDecoder,
+        DPSAThermal,
+    )
 
     __all__ += [
         "DPSA",
@@ -38,8 +47,10 @@ try:
         "CoupledResidueGraphDPSA",
         "ExponentialResidueGraphDPSA",
         "SingleShotBioFlowDecoder",
+        "SingleShot3DBackboneFlowDecoder",
+        "DPSAThermal",
     ]
 except ImportError:
     pass
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"

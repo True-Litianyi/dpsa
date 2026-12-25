@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>DPSA Formulation Workbench — Polymer Inverse Design & Process Spec Suite (v0.7.0)</title>
+<style>
+  :root {
+    --bg: #f8fafc; --surface: #ffffff; --ink: #0f172a; --ink2: #334155; --muted: #64748b;
+    --line: #e2e8f0; --brand: #0369a1; --brand-lt: #e0f2fe; --teal: #0d9488; --rose: #e11d48; --amber: #d97706;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+  header { background: var(--surface); border-bottom: 1px solid var(--line); padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 30; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand h1 { margin: 0; font-size: 1.08rem; font-weight: 750; letter-spacing: -0.01em; }
+  .pill { font-size: 0.74rem; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--brand-lt); color: var(--brand); font-family: "SF Mono", Menlo, monospace; }
+  .pill.ok { background: #dcfce7; color: #15803d; }
+  .nav-right { display: flex; align-items: center; gap: 14px; font-size: 0.84rem; }
+  .nav-right a { color: var(--ink2); text-decoration: none; font-weight: 600; }
+  .nav-right a:hover { color: var(--brand); }
+  main { max-width: 1220px; margin: 0 auto; padding: 24px 24px 64px; }
+  .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--line); margin-bottom: 22px; }
+  .tab { background: none; border: none; padding: 10px 16px; font-size: 0.9rem; font-weight: 650; color: var(--muted); cursor: pointer; border-bottom: 2.5px solid transparent; margin-bottom: -1px; }
+  .tab.active { color: var(--brand); border-bottom-color: var(--brand); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .grid-2 { display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  .card h2 { margin: 0 0 12px; font-size: 0.98rem; color: var(--ink); font-weight: 700; }
+  label.fld { display: block; font-size: 0.78rem; font-weight: 650; color: var(--ink2); margin: 11px 0 4px; }
+  select, input[type=number], input[type=text], textarea { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 0.86rem; font-family: inherit; background: #fff; color: var(--ink); }
+  textarea { font-family: "SF Mono", Menlo, monospace; font-size: 0.78rem; }
+  .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 14px; border-radius: 7px; border: 1px solid transparent; font-size: 0.85rem; font-weight: 650; cursor: pointer; }
+  .btn-primary { background: var(--brand); color: #fff; }
+  .btn-primary:hover { background: #075985; }
+  .btn-ghost { background: #fff; color: var(--ink); border-color: #cbd5e1; }
+  .btn-ghost:hover { border-color: var(--brand); color: var(--brand); }
+  .btn-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+  .kpi { background: #f8fafc; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .kpi .k { font-size: 0.7rem; text-transform: uppercase; color: var(--muted); font-weight: 650; letter-spacing: 0.04em; }
+  .kpi .v { font-size: 1.18rem; font-weight: 750; font-family: "SF Mono", Menlo, monospace; margin-top: 2px; color: var(--ink); }
+  .charts-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; margin-top: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 12px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; font-family: "SF Mono", Menlo, monospace; }
+  th { background: #f8fafc; font-family: inherit; font-weight: 700; color: var(--ink2); font-size: 0.78rem; }
+  tr.hl { background: #f0f9ff; }
+  .muted { font-size: 0.8rem; color: var(--muted); }
+  @media (max-width: 920px) { .grid-2, .charts-2 { grid-template-columns: 1fr; } .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>DPSA Polymer Formulation Workbench</h1>
+    <span class="pill">v0.7.0 · DPSA-v3.1 Dual-Scale</span>
+    <span class="pill ok" id="runtimeBadge">Initializing…</span>
+  </div>
+  <div class="nav-right">
+    <a href="../playground/" target="_blank">3D Virtual Lab</a>
+    <a href="https://github.com/True-Litianyi/dpsa/blob/main/paper/DPSA_Technical_Report_v0.7.0.pdf" target="_blank">Whitepaper PDF</a>
+    <a href="https://github.com/True-Litianyi/dpsa" target="_blank">GitHub</a>
+  </div>
+</header>
+
+<main>
+  <div class="tabs">
+    <button class="tab active" data-tab="single" onclick="switchTab('single')">1. Single Formulation &amp; Spec Export</button>
+    <button class="tab" data-tab="codesign" onclick="switchTab('codesign')">2. 10-Topology Pareto Co-Design</button>
+    <button class="tab" data-tab="batch" onclick="switchTab('batch')">3. Batch CSV Formulation Screener</button>
+  </div>
+
+  <!-- TAB 1: SINGLE FORMULATION & SPEC REPORT -->
+  <section id="tab-single" class="panel active">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Formulation &amp; Process Target</h2>
+        <label class="fld">Polymer Architecture</label>
+        <select id="selTopo" onchange="runSingle()">
+          <option value="ring" selected>Cyclic Ring (A_n-B_m, Zero-Shot OOD)</option>
+          <option value="linear">Linear Diblock (A_n-B_m)</option>
+          <option value="triblock_aba">Triblock Bridge (A-B-A)</option>
+          <option value="triblock_abc">3-Species Triblock (A-B-C)</option>
+          <option value="pentablock">Alternating 5-Block (A-B-A-B-A)</option>
+          <option value="star3">3-Arm Star Copolymer</option>
+          <option value="star4">4-Arm Star Copolymer (Low Stress)</option>
+          <option value="star5">5-Arm Star Copolymer</option>
+          <option value="comb">Comb / Graft Polymer</option>
+          <option value="dendrimer">Gen-2 Branched Dendrimer</option>
+          <option value="blend">AB Diblock + Homopolymer Blend</option>
+        </select>
+
+        <div class="row-2">
+          <div><label class="fld">Block A / Arm A</label><input id="inpNa" type="number" min="2" max="12" value="6" onchange="runSingle()"/></div>
+          <div><label class="fld">Block B / Arm B</label><input id="inpNb" type="number" min="2" max="16" value="6" onchange="runSingle()"/></div>
+        </div>
+
+        <label class="fld">3-Stage Target Segregation [S1*(7k), S2*(12k), S3*(20k)]</label>
+        <div class="row-3">
+          <input id="inpS1" type="number" step="0.01" min="0.02" max="0.45" value="0.22"/>
+          <input id="inpS2" type="number" step="0.01" min="0.02" max="0.45" value="0.08"/>
+          <input id="inpS3" type="number" step="0.01" min="0.02" max="0.45" value="0.18"/>
+        </div>
+
+        <label class="fld">Stress Penalty Weight (0 = Pure Seg., 0.5 = Low-Stress Tradeoff)</label>
+        <input id="inpSW" type="number" step="0.05" min="0" max="5" value="0.0"/>
+
+        <div class="btn-bar">
+          <button class="btn btn-primary" onclick="runSingle()">Solve 3-Stage Recipe</button>
+          <button class="btn btn-ghost" onclick="exportHtmlReport()">Export Spec Report (.html)</button>
+          <button class="btn btn-ghost" onclick="exportSingleJson()">Download JSON</button>
+        </div>
+        <p class="muted" style="margin-top:12px;">
+          Solves optimal 3-stage Flory–Huggins annealing schedule <code>α* = [α1, α2, α3]</code> using H100-trained <code>DPSA-v3.1</code> weights (~200 ms CPU / browser JS) with zero-training internal chain-stretch stress &lt;r²&gt; and ODT margin.
+        </p>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h2 style="margin:0;" id="singleTitle">Ring_A6B6 — Solved 3-Stage Process Recipe</h2>
+          <span class="muted" id="singleTiming">—</span>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi"><div class="k">Graph-RPA N<sub>eff</sub></div><div class="v" id="kNrpa">—</div></div>
+          <div class="kpi"><div class="k">Rouse Ratio g</div><div class="v" id="kG">—</div></div>
+          <div class="kpi"><div class="k">ODT Critical α<sub>c</sub></div><div class="v" id="kOdt">—</div></div>
+          <div class="kpi"><div class="k">Target MAE</div><div class="v" id="kMae">—</div></div>
+          <div class="kpi"><div class="k">Optimal α* [S1,S2,S3]</div><div class="v" id="kAlphas" style="font-size:0.98rem;">—</div></div>
+          <div class="kpi"><div class="k">Chain Stress &lt;r²&gt;</div><div class="v" id="kStress">—</div></div>
+          <div class="kpi"><div class="k">Domain Pitch L<sub>0</sub></div><div class="v" id="kL0">—</div></div>
+          <div class="kpi"><div class="k">Solve Time</div><div class="v" id="kMs">—</div></div>
+        </div>
+
+        <div class="charts-2">
+          <div>
+            <div class="muted" style="font-weight:650;margin-bottom:4px;">3-Stage Microphase Kinetics &amp; Internal Stress</div>
+            <div id="svgKinBox"></div>
+          </div>
+          <div>
+            <div class="muted" style="font-weight:650;margin-bottom:4px;">Order–Disorder Transition (ODT) Phase Curve</div>
+            <div id="svgOdtBox"></div>
+          </div>
+        </div>
+
+        <table>
+          <thead><tr><th>Stage</th><th>DPD Window</th><th>Optimal α<sub>AB</sub>*</th><th>Target S*</th><th>Predicted Hit</th><th>Abs. Error</th></tr></thead>
+          <tbody id="stageTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: 10-TOPOLOGY PARETO CO-DESIGN -->
+  <section id="tab-codesign" class="panel">
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px;">
+        <div>
+          <h2 style="margin-bottom:4px;">10-Architecture Multi-Objective Pareto Co-Design Screener</h2>
+          <div class="muted">Optimizes 3-stage thermal annealing protocols across 10 candidate polymer topologies simultaneously and ranks feasible formulations (MAE &lt; 0.03) by lowest internal chain-stretch stress &lt;r²&gt;.</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input id="coS1" type="number" step="0.01" value="0.26" style="width:76px;"/>
+          <input id="coS2" type="number" step="0.01" value="0.09" style="width:76px;"/>
+          <input id="coS3" type="number" step="0.01" value="0.26" style="width:76px;"/>
+          <button class="btn btn-primary" onclick="runCodesign()">Run 10-Topology Screen</button>
+          <button class="btn btn-ghost" onclick="exportCodesignCsv()">Export CSV</button>
+        </div>
+      </div>
+      <div id="codesignSvg" style="margin-top:16px;"></div>
+      <table>
+        <thead><tr><th>Rank</th><th>Architecture</th><th>N</th><th>Graph-RPA N<sub>eff</sub></th><th>Rouse g</th><th>Optimal α* [S1, S2, S3]</th><th>Target MAE</th><th>Stress &lt;r²&gt;</th><th>Est. L<sub>0</sub></th></tr></thead>
+        <tbody id="codesignBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 3: BATCH CSV SCREENER -->
+  <section id="tab-batch" class="panel">
+    <div class="card">
+      <h2>Batch CSV Formulation Screener</h2>
+      <p class="muted">Paste any formulation CSV (supports inverse design via <code>target_s1,target_s2,target_s3</code> or forward rollout via <code>alpha1,alpha2,alpha3</code>) and score all candidates in milliseconds:</p>
+      <textarea id="batchCsvIn" rows="7">name,topology,n_a,n_b,target_s1,target_s2,target_s3
+Pilot_Ring_A6B6,ring,6,6,0.22,0.08,0.18
+Pilot_Ring_A8B8,ring,8,8,0.26,0.09,0.26
+Pilot_Linear_A6B6,linear,6,6,0.26,0.09,0.26
+Pilot_Triblock_ABA,triblock_aba,3,6,0.26,0.09,0.26
+Pilot_Star4_LowStress,star4,4,4,0.26,0.09,0.26
+Pilot_Star5,star5,3,3,0.26,0.09,0.26</textarea>
+      <div class="btn-bar">
+        <button class="btn btn-primary" onclick="runBatchCsv()">Screen Batch Formulations</button>
+        <button class="btn btn-ghost" onclick="downloadBatchCsv()">Download Scored CSV</button>
+      </div>
+      <table>
+        <thead><tr><th>#</th><th>Name</th><th>Architecture</th><th>Mode</th><th>N<sub>RPA</sub></th><th>ODT α<sub>c</sub></th><th>α* [S1,S2,S3]</th><th>MAE</th><th>Stress &lt;r²&gt;</th><th>L<sub>0</sub></th><th>ms</th></tr></thead>
+        <tbody id="batchBody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+// =========================================================================
+// Dual-Mode Runtime: Python REST API (`dpsa-sim serve`) OR Pure-JS Static!
+// =========================================================================
+let MODE = "init";
+let JS_MODEL = null;
+let LAST_SINGLE = null;
+let LAST_CODESIGN = null;
+let LAST_BATCH = null;
+
+function switchTab(name) {
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + name));
+  if (name === "codesign" && !LAST_CODESIGN) runCodesign();
+  if (name === "batch" && !LAST_BATCH) runBatchCsv();
+}
+
+// --- Pure-JS DPSA-v3.1 Engine (exact port of dpsa/sdk.py for static GitHub Pages!) ---
+function b64ToInt8(b64) {
+  const bin = atob(b64), n = bin.length, arr = new Int8Array(n);
+  for (let i = 0; i < n; i++) arr[i] = bin.charCodeAt(i);
+  return arr;
+}
+function decodeQMat(obj) {
+  const [R, C] = obj.shape, q = b64ToInt8(obj.q), W = new Float32Array(R * C);
+  for (let r = 0; r < R; r++) {
+    const sc = obj.s[r] / 127.0, off = r * C;
+    for (let c = 0; c < C; c++) W[off + c] = q[off + c] * sc;
+  }
+  return { R, C, W, b: obj.b ? Float32Array.from(obj.b) : null };
+}
+function silu(x) { const c = Math.max(-20, Math.min(20, x)); return c / (1 + Math.exp(-c)); }
+function matvec(m, x, out) {
+  const { R, C, W, b } = m;
+  for (let r = 0; r < R; r++) {
+    let s = b ? b[r] : 0.0, off = r * C;
+    for (let c = 0; c < C; c++) s += W[off + c] * x[c];
+    out[r] = s;
+  }
+  return out;
+}
+function jacobiSym(A, n) {
+  const V = new Float64Array(n * n), D = Float64Array.from(A);
+  for (let i = 0; i < n; i++) V[i * n + i] = 1.0;
+  for (let sw = 0; sw < 45; sw++) {
+    let mx = 0;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) {
+      const apq = D[p * n + q];
+      if (Math.abs(apq) > mx) mx = Math.abs(apq);
+      if (Math.abs(apq) < 1e-11) continue;
+      const app = D[p * n + p], aqq = D[q * n + q];
+      const tau = (aqq - app) / (2 * apq);
+      const t = tau >= 0 ? 1 / (tau + Math.sqrt(1 + tau * tau)) : -1 / (-tau + Math.sqrt(1 + tau * tau));
+      const c = 1 / Math.sqrt(1 + t * t), s = t * c;
+      D[p * n + p] = app - t * apq; D[q * n + q] = aqq + t * apq; D[p * n + q] = D[q * n + p] = 0;
+      for (let k = 0; k < n; k++) {
+        if (k !== p && k !== q) {
+          const dkp = D[k * n + p], dkq = D[k * n + q];
+          D[k * n + p] = D[p * n + k] = c * dkp - s * dkq;
+          D[k * n + q] = D[q * n + k] = s * dkp + c * dkq;
+        }
+        const vkp = V[k * n + p], vkq = V[k * n + q];
+        V[k * n + p] = c * vkp - s * vkq; V[k * n + q] = s * vkp + c * vkq;
+      }
+    }
+    if (mx < 1e-10) break;
+  }
+  const vals = new Float64Array(n);
+  for (let i = 0; i < n; i++) vals[i] = D[i * n + i];
+  return { vals, V };
+}
+function makePresetTopo(kind, na = 6, nb = 6) {
+  let pt = [], pe = [], mf = 1.0, at = -1, al = 1, name = kind;
+  if (kind === "linear") {
+    for (let i = 0; i < na; i++) pt.push(0); for (let i = 0; i < nb; i++) pt.push(1);
+    for (let i = 0; i < pt.length - 1; i++) pe.push([i, i + 1]);
+    name = `Linear_A${na}B${nb}`;
+  } else if (kind === "ring") {
+    for (let i = 0; i < na; i++) pt.push(0); for (let i = 0; i < nb; i++) pt.push(1);
+    for (let i = 0; i < pt.length; i++) pe.push([i, (i + 1) % pt.length]);
+    name = `Ring_A${na}B${nb}`;
+  } else if (kind === "triblock_aba") {
+    const a1 = Math.max(2, Math.round(na / 2));
+    for (let i = 0; i < a1; i++) pt.push(0); for (let i = 0; i < nb; i++) pt.push(1); for (let i = 0; i < a1; i++) pt.push(0);
+    for (let i = 0; i < pt.length - 1; i++) pe.push([i, i + 1]);
+    name = `Triblock_A${a1}B${nb}A${a1}`;
+  } else if (kind === "triblock_abc") {
+    const a = Math.max(2, Math.min(6, na)), b = Math.max(2, Math.min(6, nb));
+    for (let i = 0; i < a; i++) pt.push(0); for (let i = 0; i < b; i++) pt.push(1); for (let i = 0; i < a; i++) pt.push(2);
+    for (let i = 0; i < pt.length - 1; i++) pe.push([i, i + 1]);
+    name = `Triblock_A${a}B${b}C${a}`;
+  } else if (kind === "pentablock") {
+    const a = Math.max(2, Math.min(4, Math.round(na / 2))), b = Math.max(2, Math.min(4, Math.round(nb / 2)));
+    for (let k = 0; k < 2; k++) { for (let i = 0; i < a; i++) pt.push(0); for (let i = 0; i < b; i++) pt.push(1); }
+    for (let i = 0; i < a; i++) pt.push(0);
+    for (let i = 0; i < pt.length - 1; i++) pe.push([i, i + 1]);
+    name = `Pentablock_A${a}B${b}x2A${a}`;
+  } else if (kind.startsWith("star")) {
+    const nArms = parseInt(kind.slice(4), 10) || 4;
+    const armA = Math.max(2, Math.min(5, na > 5 ? 3 : na)), armB = Math.max(2, Math.min(5, nb > 5 ? 3 : nb));
+    const nAArms = nArms >= 5 ? 2 : 1;
+    pt.push(0); let idx = 1;
+    for (let a = 0; a < nArms; a++) {
+      const sp = a < nAArms ? 0 : 1, len = sp === 0 ? armA : armB; let prev = 0;
+      for (let j = 0; j < len; j++) { pt.push(sp); pe.push([prev, idx]); prev = idx++; }
+    }
+    name = `Star${nArms}_A${pt.filter(x => x === 0).length}B${pt.filter(x => x === 1).length}`;
+  } else if (kind === "comb") {
+    const bb = Math.max(4, Math.min(10, na + 2));
+    for (let i = 0; i < bb; i++) pt.push(0); for (let i = 0; i < bb - 1; i++) pe.push([i, i + 1]);
+    let idx = bb;
+    for (let g = 0; g < 4; g++) {
+      let prev = Math.min(bb - 1, Math.round((g + 0.5) * bb / 4));
+      for (let j = 0; j < 2; j++) { pt.push(1); pe.push([prev, idx]); prev = idx++; }
+    }
+    name = `Comb_A${bb}_4xB2`;
+  } else if (kind === "dendrimer") {
+    pt = [0, 0, 0, 0]; pe = [[0, 1], [1, 2], [2, 3]]; let idx = 4;
+    for (const anc of [0, 3]) for (let b = 0; b < 2; b++) {
+      const mid = idx++; pt.push(1); pe.push([anc, mid]);
+      for (let l = 0; l < 2; l++) { pt.push(1); pe.push([mid, idx++]); }
+    }
+    name = "Dendrimer_A4B12";
+  } else {
+    const a = Math.min(6, na), b = Math.min(6, nb);
+    for (let i = 0; i < a; i++) pt.push(0); for (let i = 0; i < b; i++) pt.push(1);
+    for (let i = 0; i < pt.length - 1; i++) pe.push([i, i + 1]);
+    mf = 0.70; at = 1; al = 5; name = `Blend_A${a}B${b}_70pct`;
+  }
+  return { name, poly_types: pt, poly_edges: pe, mol_frac: mf, add_type: at, add_len: al };
+}
+function analyzeGraphJS(topo) {
+  const pt = topo.poly_types, v = pt.length, A = new Float64Array(v * v), deg = new Float64Array(v);
+  for (const [u, w] of topo.poly_edges) { A[u * v + w] = A[w * v + u] = 1; }
+  for (let i = 0; i < v; i++) { let s = 0; for (let j = 0; j < v; j++) s += A[i * v + j]; deg[i] = s; }
+  const L = new Float64Array(v * v);
+  for (let i = 0; i < v; i++) for (let j = 0; j < v; j++) L[i * v + j] = (i === j ? deg[i] : 0) - A[i * v + j];
+  const { vals, V } = jacobiSym(L, v);
+  const inv = new Float64Array(v); let rg2 = 0, lam2 = 1e9;
+  for (let k = 0; k < v; k++) if (vals[k] > 1e-8) { inv[k] = 1 / vals[k]; rg2 += inv[k]; if (vals[k] < lam2) lam2 = vals[k]; }
+  rg2 /= v; if (lam2 > 1e8) lam2 = 0.1;
+  const g_topo = Math.max(0.15, Math.min(1.25, rg2 / Math.max(1e-6, (v * v - 1) / (6 * v))));
+  const lam2_lin = Math.max(1e-6, 2 * (1 - Math.cos(Math.PI / Math.max(2, v))));
+  const fiedler_ratio = Math.max(-2, Math.min(3, Math.log(Math.max(1e-4, lam2 / lam2_lin))));
+  const Lpinv = new Float64Array(v * v);
+  for (let i = 0; i < v; i++) for (let j = 0; j < v; j++) {
+    let s = 0; for (let k = 0; k < v; k++) s += V[i * v + k] * inv[k] * V[j * v + k];
+    Lpinv[i * v + j] = s;
+  }
+  const f = [0, 0, 0]; for (let i = 0; i < v; i++) f[pt[i]]++; for (let s = 0; s < 3; s++) f[s] /= v;
+  const LpD = Array.from({ length: 3 }, () => new Float64Array(v));
+  const Mrpa = [new Float64Array(3), new Float64Array(3), new Float64Array(3)];
+  for (let s = 0; s < 3; s++) for (let i = 0; i < v; i++) {
+    let acc = 0; for (let j = 0; j < v; j++) acc += Lpinv[i * v + j] * ((pt[j] === s ? 1 : 0) - f[s]);
+    LpD[s][i] = acc;
+  }
+  for (let s = 0; s < 3; s++) for (let t = 0; t < 3; t++) {
+    let acc = 0; for (let i = 0; i < v; i++) acc += ((pt[i] === s ? 1 : 0) - f[s]) * LpD[t][i];
+    Mrpa[s][t] = acc / v;
+  }
+  const nr = (s, t) => (f[s] < 1e-4 || f[t] < 1e-4) ? 0 : Math.sqrt(12 * Math.max(0, -Mrpa[s][t]) / (f[s] * f[t]));
+  const n_rpa = [nr(0, 1), nr(1, 2), nr(0, 2)];
+  const ne = Math.max(1, topo.poly_edges.length);
+  let jab = 0, jbc = 0, jac = 0;
+  for (const [u, w] of topo.poly_edges) {
+    const a = pt[u], b = pt[w];
+    if ((a === 0 && b === 1) || (a === 1 && b === 0)) jab++;
+    if ((a === 1 && b === 2) || (a === 2 && b === 1)) jbc++;
+    if ((a === 0 && b === 2) || (a === 2 && b === 0)) jac++;
+  }
+  let mres = 0, mdeg = 0, ef = 0;
+  for (let i = 0; i < v; i++) { mres += Lpinv[i * v + i]; mdeg += deg[i]; if (deg[i] === 1) ef++; }
+  mres = Math.max(1e-6, mres / v); mdeg /= v; ef /= v;
+  const nf = new Float32Array(v * 11), adj = new Float32Array(v * v), dinv = new Float32Array(v);
+  for (let i = 0; i < v; i++) dinv[i] = 1 / Math.sqrt(deg[i] + 1);
+  for (let i = 0; i < v; i++) for (let j = 0; j < v; j++) adj[i * v + j] = dinv[i] * ((i === j ? 1 : 0) + A[i * v + j]) * dinv[j];
+  for (let i = 0; i < v; i++) {
+    const sp = pt[i], o = i * 11; nf[o + sp] = 1; nf[o + 3] = deg[i] / 4; nf[o + 4] = deg[i] === 1 ? 1 : 0;
+    nf[o + 5] = Math.max(0, deg[i] - 2) / 3; nf[o + 6] = Math.max(0, Math.min(3, Lpinv[i * v + i] / mres)) / 2;
+    nf[o + 7] = g_topo; nf[o + 8] = 1 / v; nf[o + 9] = Math.max(-2, Math.min(4, LpD[sp][i] / Math.max(1, v * 0.25))) / 2;
+    let diff = 0, cnt = 0; for (let j = 0; j < v; j++) if (A[i * v + j] > 0.5) { cnt++; if (pt[j] !== sp) diff++; }
+    nf[o + 10] = cnt ? diff / cnt : 0;
+  }
+  const fsp = [0, 1, 2].map(k => topo.mol_frac * f[k] + (topo.add_type === k ? (1 - topo.mol_frac) : 0));
+  const rpa_global = Float32Array.from([
+    g_topo, fiedler_ratio, mdeg / 2, ef, Math.log(v) / 3, n_rpa[0] / 16, n_rpa[1] / 16, n_rpa[2] / 16,
+    (jab / ne) * 4, (jbc / ne) * 4, (jac / ne) * 4, Math.max(0, Math.min(2, (Mrpa[0][0] + Mrpa[1][1] + Mrpa[2][2]) / v))
+  ]);
+  return { name: topo.name, N: v, g_topo, fiedler_lambda2: lam2, N_RPA_AB: n_rpa[0], species_fractions: fsp, nf, adj, rpa_global, n_rpa };
+}
+function loadJsModel(b) {
+  const m = b.m, rank = b.rank;
+  const gnn = {}; for (const k of Object.keys(b.gnn)) gnn[k] = decodeQMat(b.gnn[k]);
+  const B_off = decodeQMat(b.B_off), b_exit = new Float32Array(m);
+  for (let i = 0; i < m; i++) { let s = 0; for (let j = 0; j < m; j++) s += B_off.W[i * m + j]; b_exit[i] = s; }
+  return {
+    m, rank, p0: Float32Array.from(b.p0_melt), w_var: Float32Array.from(b.w_var), w_grad: Float32Array.from(b.w_grad), w_bs: Float32Array.from(b.w_bs),
+    gnn, q_l0: decodeQMat(b.q_trunk.l0), q_ln0w: Float32Array.from(b.q_trunk.ln0.w), q_ln0b: Float32Array.from(b.q_trunk.ln0.b),
+    q_l3: decodeQMat(b.q_trunk.l3), q_ln3w: Float32Array.from(b.q_trunk.ln3.w), q_ln3b: Float32Array.from(b.q_trunk.ln3.b),
+    q_u: decodeQMat(b.q_u), q_v: decodeQMat(b.q_v), q_gate: decodeQMat(b.q_gate), B_off, b_exit
+  };
+}
+function lnSilu(x, w, b) {
+  let mu = 0; for (let i = 0; i < x.length; i++) mu += x[i]; mu /= x.length;
+  let vr = 0; for (let i = 0; i < x.length; i++) vr += (x[i] - mu) ** 2;
+  const inv = 1 / Math.sqrt(vr / x.length + 1e-5);
+  for (let i = 0; i < x.length; i++) x[i] = silu((x[i] - mu) * inv * w[i] + b[i]);
+  return x;
+}
+function encodeChemJS(M, topo, an, aab, abc = 25, aac = 25) {
+  const fsp = an.species_fractions, nr = an.n_rpa, nR = an.N * an.g_topo * topo.mol_frac;
+  const cr = [aab, abc, aac].map((a, i) => 0.306 * (a - 25) * nr[i]);
+  const cR = [aab, abc, aac].map(a => 0.306 * (a - 25) * nR);
+  const gchem = Float32Array.from([
+    fsp[0], fsp[1], fsp[2], (aab - 50) / 20, (abc - 50) / 20, (aac - 50) / 20,
+    (cr[0] - 60) / 60, (cr[1] - 60) / 60, (cr[2] - 60) / 60, topo.mol_frac,
+    topo.add_type === 0 ? 1 : 0, topo.add_type === 1 ? 1 : 0, topo.add_type === 2 ? 1 : 0,
+    topo.add_type >= 0 ? 1 / Math.max(1, topo.add_len) : 0, ...an.rpa_global,
+    (cR[0] - 60) / 60, (cR[1] - 60) / 60, (cR[2] - 60) / 60
+  ]);
+  const V = an.N, D = M.gnn.node_in.R;
+  let H = new Float32Array(V * D), tmp = new Float32Array(D);
+  for (let i = 0; i < V; i++) {
+    matvec(M.gnn.node_in, an.nf.subarray(i * 11, (i + 1) * 11), tmp);
+    for (let d = 0; d < D; d++) H[i * D + d] = silu(tmp[d]);
+  }
+  const cat = new Float32Array(2 * D);
+  for (const mk of ["mp1", "mp2", "mp3"]) {
+    const Hn = new Float32Array(V * D);
+    for (let i = 0; i < V; i++) {
+      for (let d = 0; d < D; d++) {
+        cat[d] = H[i * D + d]; let a = 0;
+        for (let j = 0; j < V; j++) a += an.adj[i * V + j] * H[j * D + d];
+        cat[D + d] = a;
+      }
+      matvec(M.gnn[mk], cat, tmp);
+      for (let d = 0; d < D; d++) Hn[i * D + d] = H[i * D + d] + silu(tmp[d]);
+    }
+    H = Hn;
+  }
+  const pool = new Float32Array(2 * D + gchem.length);
+  for (let d = 0; d < D; d++) {
+    let mn = 0, mx = -1e9;
+    for (let i = 0; i < V; i++) { const val = H[i * D + d]; mn += val; if (val > mx) mx = val; }
+    pool[d] = mn / V; pool[D + d] = mx;
+  }
+  pool.set(gchem, 2 * D);
+  const h0 = matvec(M.gnn.out0, pool, new Float32Array(M.gnn.out0.R)).map(silu);
+  return matvec(M.gnn.out2, h0, new Float32Array(M.gnn.out2.R)).map(silu);
+}
+function substepJS(M, p, u, dt) {
+  const m = M.m, rk = M.rank, inp = new Float32Array(48 + 5 * m);
+  inp.set(u, 0); inp.set(p, 48); inp.set(p, 48 + m); inp.set(p, 48 + 4 * m);
+  const h1 = lnSilu(matvec(M.q_l0, inp, new Float32Array(M.q_l0.R)), M.q_ln0w, M.q_ln0b);
+  const h2 = lnSilu(matvec(M.q_l3, h1, new Float32Array(M.q_l3.R)), M.q_ln3w, M.q_ln3b);
+  const U = matvec(M.q_u, h2, new Float32Array(m * rk)), V = matvec(M.q_v, h2, new Float32Array(m * rk));
+  const gt = matvec(M.q_gate, h2, new Float32Array(m));
+  for (let i = 0; i < m; i++) gt[i] = 0.05 + 0.95 / (1 + Math.exp(-Math.max(-20, Math.min(20, gt[i]))));
+  const W = new Float32Array(m * rk);
+  for (let r = 0; r < rk; r++) {
+    let mx = -1e9; for (let i = 0; i < m; i++) if (V[i * rk + r] > mx) mx = V[i * rk + r];
+    let sm = 0; for (let i = 0; i < m; i++) { const e = Math.exp(V[i * rk + r] - mx); W[i * rk + r] = e; sm += e; }
+    for (let i = 0; i < m; i++) W[i * rk + r] /= sm;
+  }
+  const lam = new Float32Array(m * rk), dlw = new Float32Array(m), ex = new Float32Array(m), pe = new Float32Array(m);
+  for (let i = 0; i < m; i++) {
+    let ls = 0, dl = 0;
+    for (let r = 0; r < rk; r++) {
+      const lv = Math.exp(3.5 * Math.tanh(U[i * rk + r] / 3.5) - 1.0) / rk;
+      lam[i * rk + r] = lv; ls += lv; dl += lv * W[i * rk + r];
+    }
+    dlw[i] = dl; ex[i] = Math.max(0, gt[i] * M.b_exit[i] + ls - dl);
+    const dte = dt * ex[i]; pe[i] = p[i] * dt * ((0.95 * Math.tanh(dte / 0.95)) / (dte + 1e-8));
+  }
+  const cflux = new Float32Array(rk);
+  for (let r = 0; r < rk; r++) { let s = 0; for (let i = 0; i < m; i++) s += pe[i] * lam[i * rk + r]; cflux[r] = s; }
+  const pn = new Float32Array(m);
+  for (let j = 0; j < m; j++) {
+    let ib = 0, ilr = 0;
+    for (let i = 0; i < m; i++) ib += pe[i] * gt[i] * M.B_off.W[i * m + j];
+    for (let r = 0; r < rk; r++) ilr += W[j * rk + r] * cflux[r];
+    pn[j] = Math.max(1e-9, p[j] + ib + ilr - pe[j] * dlw[j] - pe[j] * ex[j]);
+  }
+  return pn;
+}
+function dot(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
+function sim3StageJS(topo, alphas) {
+  const t0 = performance.now(), an = analyzeGraphJS(topo), fsp = an.species_fractions;
+  const denom = Math.max(1e-4, 1 - (fsp[0] ** 2 + fsp[1] ** 2 + fsp[2] ** 2)), hasC = fsp[2] > 0.01;
+  let p = Float32Array.from(JS_MODEL.p0);
+  const seg = [dot(p, JS_MODEL.w_var) / denom], bs = [dot(p, JS_MODEL.w_bs)], gr = [dot(p, JS_MODEL.w_grad)];
+  const stages = [14, 10, 16];
+  for (let s = 0; s < 3; s++) {
+    const a = alphas[s], u = encodeChemJS(JS_MODEL, topo, an, a, hasC ? a : 25, hasC ? Math.min(82, a + 8) : 25);
+    for (let k = 0; k < stages[s]; k++) { p = substepJS(JS_MODEL, p, u, 0.1); seg.push(dot(p, JS_MODEL.w_var) / denom); bs.push(dot(p, JS_MODEL.w_bs)); gr.push(dot(p, JS_MODEL.w_grad)); }
+  }
+  const ratio = gr[gr.length - 1] / Math.max(0.008, seg[seg.length - 1] * denom);
+  return { topology: topo.name, N: an.N, g_topo: +an.g_topo.toFixed(4), N_RPA_AB: +an.N_RPA_AB.toFixed(3), fiedler_lambda2: +an.fiedler_lambda2.toFixed(3),
+    alphas_ab: alphas, segregation: seg, bond_stretch: bs, final_seg: +seg[seg.length - 1].toFixed(4), final_bond_stretch: +bs[bs.length - 1].toFixed(4),
+    domain_spacing_L0: +Math.max(3.5, Math.min(14, 4 / Math.sqrt(Math.max(0.08, ratio)))).toFixed(2), latency_ms: +(performance.now() - t0).toFixed(2) };
+}
+function scanOdtJS(topo, nPts = 21) {
+  const an = analyzeGraphJS(topo), fsp = an.species_fractions, denom = Math.max(1e-4, 1 - (fsp[0] ** 2 + fsp[1] ** 2 + fsp[2] ** 2)), hasC = fsp[2] > 0.01;
+  const alphas = [], segs = [];
+  for (let i = 0; i < nPts; i++) {
+    const a = 26 + (50 * i) / (nPts - 1); alphas.push(+a.toFixed(2));
+    let p = Float32Array.from(JS_MODEL.p0), u = encodeChemJS(JS_MODEL, topo, an, a, hasC ? a : 25, hasC ? Math.min(82, a + 6) : 25);
+    for (let k = 0; k < 20; k++) p = substepJS(JS_MODEL, p, u, 0.15);
+    segs.push(+(dot(p, JS_MODEL.w_var) / denom).toFixed(5));
+  }
+  let bi = 0, bd = -1; for (let i = 0; i < segs.length - 1; i++) if (segs[i + 1] - segs[i] > bd) { bd = segs[i + 1] - segs[i]; bi = i; }
+  return { alphas, segregation: segs, alpha_odt_est: +(0.5 * (alphas[bi] + alphas[bi + 1])).toFixed(2) };
+}
+function inverseJS(topo, tgt, sw = 0) {
+  const t0 = performance.now();
+  const ev = av => {
+    const s = sim3StageJS(topo, av), h = [s.segregation[14], s.segregation[24], s.segregation[40]];
+    let l = (h[0] - tgt[0]) ** 2 + (h[1] - tgt[1]) ** 2 + (h[2] - tgt[2]) ** 2;
+    if (sw > 0) l += sw * Math.max(0, s.final_bond_stretch - 0.85) ** 2;
+    return { l, h, s };
+  };
+  let a = [55, 34, 52], best = ev(a);
+  for (const st of [14, 7, 3, 1, 0.5]) for (let r = 0; r < 2; r++) for (let i = 0; i < 3; i++) for (const d of [-1, 1]) {
+    const c = [...a]; c[i] = Math.max(25, Math.min(82, c[i] + d * st));
+    const res = ev(c); if (res.l < best.l) { best = res; a = c; }
+  }
+  const mae = (Math.abs(best.h[0] - tgt[0]) + Math.abs(best.h[1] - tgt[1]) + Math.abs(best.h[2] - tgt[2])) / 3;
+  return { topology: topo.name, N: best.s.N, N_RPA_AB: best.s.N_RPA_AB, g_topo: best.s.g_topo, target_seg: tgt, stress_weight: sw,
+    discovered_alphas: a.map(x => +x.toFixed(2)), predicted_hits: best.h.map(x => +x.toFixed(4)), target_mae: +mae.toFixed(5),
+    final_bond_stretch: best.s.final_bond_stretch, domain_spacing_L0: best.s.domain_spacing_L0,
+    segregation_curve: best.s.segregation, bond_stretch_curve: best.s.bond_stretch, solve_ms: +(performance.now() - t0).toFixed(1) };
+}
+
+// --- Vector SVG Plotters ---
+function polyPts(xs, ys, x0, x1, y0, y1, w, h, pl, pr, pt, pb) {
+  const pw = w - pl - pr, ph = h - pt - pb;
+  return xs.map((x, i) => `${(pl + (x - x0) / Math.max(1e-9, x1 - x0) * pw).toFixed(1)},${(pt + (1 - (ys[i] - y0) / Math.max(1e-9, y1 - y0)) * ph).toFixed(1)}`).join(" ");
+}
+function renderKinSvg(seg, bs, tgt) {
+  const w = 480, h = 215, pl = 44, pr = 42, pt = 18, pb = 30, pw = w - pl - pr, ph = h - pt - pb;
+  const ts = seg.map((_, i) => i * 0.5), ym = Math.max(0.35, Math.max(...seg) * 1.15, Math.max(...tgt) * 1.15);
+  const b0 = Math.min(...bs) - 0.02, b1 = Math.max(...bs) + 0.02;
+  const x1 = pl + 7 / 20 * pw, x2 = pl + 12 / 20 * pw;
+  const mk = [[7, tgt[0], "S1*"], [12, tgt[1], "S2*"], [20, tgt[2], "S3*"]].map(([t, v, l]) => {
+    const cx = pl + t / 20 * pw, cy = pt + (1 - v / ym) * ph;
+    return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5" fill="#e11d48" stroke="#fff" stroke-width="1.4"/><text x="${(cx - 4).toFixed(1)}" y="${(cy - 8).toFixed(1)}" font-size="9.5" font-weight="700" fill="#be123c" text-anchor="end">${l}=${v.toFixed(2)}</text>`;
+  }).join("");
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;">
+    <rect x="${pl}" y="${pt}" width="${(x1 - pl).toFixed(1)}" height="${ph}" fill="#eff6ff" opacity="0.6"/>
+    <rect x="${x1.toFixed(1)}" y="${pt}" width="${(x2 - x1).toFixed(1)}" height="${ph}" fill="#fef2f2" opacity="0.6"/>
+    <rect x="${x2.toFixed(1)}" y="${pt}" width="${(pl + pw - x2).toFixed(1)}" height="${ph}" fill="#f0fdf4" opacity="0.6"/>
+    <line x1="${pl}" y1="${pt + ph}" x2="${pl + pw}" y2="${pt + ph}" stroke="#334155"/><line x1="${pl}" y1="${pt}" x2="${pl}" y2="${pt + ph}" stroke="#334155"/>
+    <polyline fill="none" stroke="#0284c7" stroke-width="2.5" points="${polyPts(ts, seg, 0, 20, 0, ym, w, h, pl, pr, pt, pb)}"/>
+    <polyline fill="none" stroke="#0d9488" stroke-width="1.8" stroke-dasharray="5,3" points="${polyPts(ts, bs, 0, 20, b0, b1, w, h, pl, pr, pt, pb)}"/>
+    ${mk}
+    <text x="${pl + pw / 2}" y="${h - 7}" font-size="9.5" fill="#475569" text-anchor="middle">DPD Steps (×1k) · Blue: Segregation | Dashed Teal: Stress &lt;r²&gt;</text>
+  </svg>`;
+}
+function renderOdtSvg(alphas, segs, aOdt) {
+  const w = 360, h = 215, pl = 42, pr = 16, pt = 18, pb = 30, pw = w - pl - pr, ph = h - pt - pb;
+  const a0 = alphas[0], a1 = alphas[alphas.length - 1], ym = Math.max(0.35, Math.max(...segs) * 1.15);
+  const xo = pl + (aOdt - a0) / Math.max(1e-9, a1 - a0) * pw;
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;">
+    <line x1="${xo.toFixed(1)}" y1="${pt}" x2="${xo.toFixed(1)}" y2="${pt + ph}" stroke="#d97706" stroke-width="1.6" stroke-dasharray="4,3"/>
+    <text x="${Math.min(w - 58, xo + 5).toFixed(1)}" y="${pt + 14}" font-size="9.5" font-weight="700" fill="#b45309">ODT αc≈${aOdt.toFixed(1)}</text>
+    <line x1="${pl}" y1="${pt + ph}" x2="${pl + pw}" y2="${pt + ph}" stroke="#334155"/><line x1="${pl}" y1="${pt}" x2="${pl}" y2="${pt + ph}" stroke="#334155"/>
+    <polyline fill="none" stroke="#0369a1" stroke-width="2.5" points="${polyPts(alphas, segs, a0, a1, 0, ym, w, h, pl, pr, pt, pb)}"/>
+    <text x="${pl + pw / 2}" y="${h - 7}" font-size="9.5" fill="#475569" text-anchor="middle">Flory–Huggins Repulsion α_AB</text>
+  </svg>`;
+}
+function renderParetoSvg(rows) {
+  const w = 860, h = 250, pl = 56, pr = 36, pt = 24, pb = 34, pw = w - pl - pr, ph = h - pt - pb;
+  const xs = rows.map(r => r.target_mae), ys = rows.map(r => r.final_bond_stretch);
+  const x1 = Math.max(0.035, Math.max(...xs) * 1.18), y0 = Math.min(...ys) - 0.012, y1 = Math.max(...ys) + 0.012;
+  const pts = rows.map(r => ({
+    r, feas: r.target_mae < 0.03,
+    cx: pl + (r.target_mae / x1) * pw,
+    cy: pt + (1 - (r.final_bond_stretch - y0) / Math.max(1e-6, y1 - y0)) * ph,
+  })).sort((a, b) => a.cy - b.cy);
+  // De-overlap nearby labels cleanly!
+  const placed = [];
+  const dots = pts.map(p => {
+    let ly = p.cy + 3;
+    for (const prev of placed) {
+      if (Math.abs(p.cx - prev.x) < 130 && Math.abs(ly - prev.y) < 12) ly = prev.y + 12.5;
+    }
+    placed.push({ x: p.cx, y: ly });
+    const anc = p.cx > w - 165 ? "end" : "start", lx = p.cx > w - 165 ? p.cx - 9 : p.cx + 9;
+    return `<circle cx="${p.cx.toFixed(1)}" cy="${p.cy.toFixed(1)}" r="${p.feas ? 5.8 : 4.2}" fill="${p.feas ? '#0284c7' : '#94a3b8'}" stroke="#fff" stroke-width="1.4"/><text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="9.2" font-weight="${p.feas ? '700' : '400'}" fill="${p.feas ? '#0f172a' : '#64748b'}" text-anchor="${anc}">${p.r.topology}</text>`;
+  }).join("");
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;">
+    <line x1="${pl}" y1="${pt + ph}" x2="${pl + pw}" y2="${pt + ph}" stroke="#334155"/><line x1="${pl}" y1="${pt}" x2="${pl}" y2="${pt + ph}" stroke="#334155"/>
+    ${dots}
+    <text x="${pl + pw / 2}" y="${h - 7}" font-size="10" fill="#334155" text-anchor="middle">3-Stage Target Segregation MAE (Lower = Better)</text>
+    <text x="16" y="${pt + ph / 2}" font-size="10" fill="#334155" text-anchor="middle" transform="rotate(-90 16 ${pt + ph / 2})">Chain Stress &lt;r²&gt; (Lower = Better)</text>
+  </svg>`;
+}
+
+// --- UI Actions ---
+async function runSingle() {
+  const topoKey = document.getElementById("selTopo").value;
+  const na = parseInt(document.getElementById("inpNa").value, 10) || 6;
+  const nb = parseInt(document.getElementById("inpNb").value, 10) || 6;
+  const tgt = [parseFloat(document.getElementById("inpS1").value), parseFloat(document.getElementById("inpS2").value), parseFloat(document.getElementById("inpS3").value)];
+  const sw = parseFloat(document.getElementById("inpSW").value) || 0;
+
+  let inv, odt;
+  if (MODE === "server") {
+    const body = JSON.stringify({ topology: topoKey, params: { n_a: na, n_b: nb, arm_a: Math.min(5, na), arm_b: Math.min(5, nb) }, target_seg: tgt, stress_weight: sw });
+    [inv, odt] = await Promise.all([
+      fetch("/v1/inverse", { method: "POST", headers: { "Content-Type": "application/json" }, body }).then(r => r.json()),
+      fetch("/v1/odt", { method: "POST", headers: { "Content-Type": "application/json" }, body }).then(r => r.json()),
+    ]);
+  } else {
+    const topo = makePresetTopo(topoKey, na, nb);
+    inv = inverseJS(topo, tgt, sw);
+    odt = scanOdtJS(topo, 21);
+  }
+  LAST_SINGLE = { inv, odt, topoKey, na, nb, tgt, sw };
+  document.getElementById("singleTitle").textContent = `${inv.topology} — Solved 3-Stage Process Recipe`;
+  document.getElementById("singleTiming").textContent = `${MODE === "server" ? "Python CPU SDK" : "Browser int8 JS"} · ${inv.solve_ms} ms`;
+  document.getElementById("kNrpa").textContent = Number(inv.N_RPA_AB).toFixed(2);
+  document.getElementById("kG").textContent = Number(inv.g_topo).toFixed(3);
+  document.getElementById("kOdt").textContent = Number(odt.alpha_odt_est).toFixed(1);
+  document.getElementById("kMae").textContent = Number(inv.target_mae).toFixed(4);
+  document.getElementById("kAlphas").textContent = `[${inv.discovered_alphas.map(x => Number(x).toFixed(1)).join(", ")}]`;
+  document.getElementById("kStress").textContent = Number(inv.final_bond_stretch).toFixed(4);
+  document.getElementById("kL0").textContent = Number(inv.domain_spacing_L0).toFixed(2);
+  document.getElementById("kMs").textContent = `${inv.solve_ms} ms`;
+  document.getElementById("svgKinBox").innerHTML = renderKinSvg(inv.segregation_curve, inv.bond_stretch_curve, tgt);
+  document.getElementById("svgOdtBox").innerHTML = renderOdtSvg(odt.alphas, odt.segregation, odt.alpha_odt_est);
+  const stNames = [["Stage 1 · Quench", "0 → 7k"], ["Stage 2 · Reheat", "7k → 12k"], ["Stage 3 · Lock", "12k → 20k"]];
+  document.getElementById("stageTableBody").innerHTML = stNames.map((s, i) => `<tr><td>${s[0]}</td><td>${s[1]}</td><td><strong>${inv.discovered_alphas[i].toFixed(2)}</strong></td><td>${tgt[i].toFixed(4)}</td><td>${inv.predicted_hits[i].toFixed(4)}</td><td>${Math.abs(inv.predicted_hits[i] - tgt[i]).toFixed(4)}</td></tr>`).join("");
+}
+
+async function exportHtmlReport() {
+  if (!LAST_SINGLE) await runSingle();
+  const { inv, odt, topoKey, na, nb, tgt, sw } = LAST_SINGLE;
+  let html;
+  if (MODE === "server") {
+    const body = JSON.stringify({ topology: topoKey, params: { n_a: na, n_b: nb }, target_seg: tgt, stress_weight: sw });
+    html = await fetch("/v1/report", { method: "POST", headers: { "Content-Type": "application/json" }, body }).then(r => r.text());
+  } else {
+    html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>DPSA Spec Report - ${inv.topology}</title><style>body{font-family:-apple-system,sans-serif;max-width:920px;margin:28px auto;padding:0 20px;color:#0f172a;}table{width:100%;border-collapse:collapse;margin-top:12px;}th,td{border-bottom:1px solid #e2e8f0;padding:8px;text-align:left;font-family:monospace;}</style></head><body><h1>Polymer Formulation Spec Report: ${inv.topology}</h1><p>Engine: DPSA-v3.1 Dual-Scale · N_RPA=${inv.N_RPA_AB} · Rouse g=${inv.g_topo} · ODT αc=${odt.alpha_odt_est} · Stress &lt;r²&gt;=${inv.final_bond_stretch} · Target MAE=${inv.target_mae}</p><div style="display:grid;grid-template-columns:1.25fr 1fr;gap:14px;">${renderKinSvg(inv.segregation_curve, inv.bond_stretch_curve, tgt)}${renderOdtSvg(odt.alphas, odt.segregation, odt.alpha_odt_est)}</div><table><tr><th>Stage</th><th>α*</th><th>Target</th><th>Predicted</th></tr><tr><td>Stage 1 (0-7k)</td><td>${inv.discovered_alphas[0]}</td><td>${tgt[0]}</td><td>${inv.predicted_hits[0]}</td></tr><tr><td>Stage 2 (7-12k)</td><td>${inv.discovered_alphas[1]}</td><td>${tgt[1]}</td><td>${inv.predicted_hits[1]}</td></tr><tr><td>Stage 3 (12-20k)</td><td>${inv.discovered_alphas[2]}</td><td>${tgt[2]}</td><td>${inv.predicted_hits[2]}</td></tr></table></body></html>`;
+  }
+  const blob = new Blob([html], { type: "text/html" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `DPSA_Spec_${inv.topology}.html`; a.click();
+}
+function exportSingleJson() {
+  if (!LAST_SINGLE) return;
+  const blob = new Blob([JSON.stringify(LAST_SINGLE, null, 2)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `DPSA_Recipe_${LAST_SINGLE.inv.topology}.json`; a.click();
+}
+
+async function runCodesign() {
+  const tgt = [parseFloat(document.getElementById("coS1").value), parseFloat(document.getElementById("coS2").value), parseFloat(document.getElementById("coS3").value)];
+  let data;
+  if (MODE === "server") {
+    data = await fetch("/v1/codesign", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target_seg: tgt }) }).then(r => r.json());
+  } else {
+    const lib = [makePresetTopo("linear", 6, 6), makePresetTopo("linear", 8, 8), makePresetTopo("ring", 6, 6), makePresetTopo("ring", 8, 8),
+      makePresetTopo("triblock_aba", 6, 6), makePresetTopo("pentablock", 6, 6), makePresetTopo("star3", 4, 4), makePresetTopo("star4", 4, 4), makePresetTopo("star5", 3, 3), makePresetTopo("comb", 6, 6)];
+    const all = lib.map(t => inverseJS(t, tgt, 0));
+    const pareto = all.filter(r => r.target_mae < 0.03).sort((a, b) => a.final_bond_stretch - b.final_bond_stretch);
+    data = { pareto_ranking: pareto, all_candidates: all };
+  }
+  LAST_CODESIGN = data;
+  document.getElementById("codesignSvg").innerHTML = renderParetoSvg(data.all_candidates);
+  const sorted = [...data.pareto_ranking, ...data.all_candidates.filter(r => r.target_mae >= 0.03)];
+  document.getElementById("codesignBody").innerHTML = sorted.map((r, i) => `<tr class="${i < 3 ? 'hl' : ''}"><td>#${i + 1}</td><td>${r.topology}</td><td>${r.N || "—"}</td><td>${Number(r.N_RPA_AB).toFixed(2)}</td><td>${Number(r.g_topo).toFixed(3)}</td><td>[${r.discovered_alphas.map(x => Number(x).toFixed(1)).join(", ")}]</td><td>${Number(r.target_mae).toFixed(4)}</td><td><strong>${Number(r.final_bond_stretch).toFixed(4)}</strong></td><td>${Number(r.domain_spacing_L0).toFixed(2)}</td></tr>`).join("");
+}
+function exportCodesignCsv() {
+  if (!LAST_CODESIGN) return;
+  const rows = LAST_CODESIGN.all_candidates;
+  const csv = ["topology,N_RPA_AB,g_topo,alpha1,alpha2,alpha3,target_mae,final_bond_stretch,L0", ...rows.map(r => `${r.topology},${r.N_RPA_AB},${r.g_topo},${r.discovered_alphas.join(",")},${r.target_mae},${r.final_bond_stretch},${r.domain_spacing_L0}`)].join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "dpsa_codesign_pareto.csv"; a.click();
+}
+
+async function runBatchCsv() {
+  const txt = document.getElementById("batchCsvIn").value.trim();
+  let results;
+  if (MODE === "server") {
+    const resp = await fetch("/v1/batch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ csv: txt }) }).then(r => r.json());
+    results = resp.results;
+  } else {
+    const lines = txt.split(/\r?\n/).filter(Boolean), hdr = lines[0].split(",").map(s => s.trim());
+    results = lines.slice(1).map((ln, idx) => {
+      const cols = ln.split(",").map(s => s.trim()), obj = {}; hdr.forEach((h, i) => obj[h] = cols[i] || "");
+      const topo = makePresetTopo(obj.topology || "ring", parseInt(obj.n_a || "6", 10), parseInt(obj.n_b || "6", 10));
+      const odt = scanOdtJS(topo, 15);
+      if (obj.target_s1 && obj.target_s2 && obj.target_s3) {
+        const inv = inverseJS(topo, [parseFloat(obj.target_s1), parseFloat(obj.target_s2), parseFloat(obj.target_s3)], 0);
+        return { row_id: idx + 1, name: obj.name || topo.name, topology: topo.name, mode: "inverse", N_RPA_AB: inv.N_RPA_AB, alpha_odt: odt.alpha_odt_est, alpha1: inv.discovered_alphas[0], alpha2: inv.discovered_alphas[1], alpha3: inv.discovered_alphas[2], target_mae: inv.target_mae, final_bond_stretch: inv.final_bond_stretch, domain_spacing_L0: inv.domain_spacing_L0, solve_ms: inv.solve_ms };
+      }
+      const a1 = parseFloat(obj.alpha1 || "64"), a2 = parseFloat(obj.alpha2 || "30"), a3 = parseFloat(obj.alpha3 || "52");
+      const sim = sim3StageJS(topo, [a1, a2, a3]);
+      return { row_id: idx + 1, name: obj.name || topo.name, topology: topo.name, mode: "forward", N_RPA_AB: sim.N_RPA_AB, alpha_odt: odt.alpha_odt_est, alpha1: a1, alpha2: a2, alpha3: a3, target_mae: 0, final_bond_stretch: sim.final_bond_stretch, domain_spacing_L0: sim.domain_spacing_L0, solve_ms: sim.latency_ms };
+    });
+  }
+  LAST_BATCH = results;
+  document.getElementById("batchBody").innerHTML = results.map(r => `<tr><td>${r.row_id}</td><td>${r.name}</td><td>${r.topology}</td><td>${r.mode}</td><td>${Number(r.N_RPA_AB).toFixed(2)}</td><td>${Number(r.alpha_odt).toFixed(1)}</td><td>[${Number(r.alpha1).toFixed(1)}, ${Number(r.alpha2).toFixed(1)}, ${Number(r.alpha3).toFixed(1)}]</td><td>${Number(r.target_mae).toFixed(4)}</td><td><strong>${Number(r.final_bond_stretch).toFixed(4)}</strong></td><td>${Number(r.domain_spacing_L0).toFixed(2)}</td><td>${r.solve_ms}</td></tr>`).join("");
+}
+function downloadBatchCsv() {
+  if (!LAST_BATCH || !LAST_BATCH.length) return;
+  const keys = Object.keys(LAST_BATCH[0]);
+  const csv = [keys.join(","), ...LAST_BATCH.map(r => keys.map(k => r[k]).join(","))].join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "dpsa_batch_screened.csv"; a.click();
+}
+
+(async function boot() {
+  const badge = document.getElementById("runtimeBadge");
+  try {
+    const r = await fetch("/health", { method: "GET" });
+    if (r.ok) {
+      const j = await r.json();
+      if (j.status === "ok") {
+        MODE = "server";
+        badge.textContent = `Connected: Python CPU SDK (${j.model})`;
+        await runSingle();
+        return;
+      }
+    }
+  } catch (_) {}
+  MODE = "static";
+  badge.textContent = "Loading Browser int8 Weights…";
+  const w = await fetch("../dpsa/weights/dpsa_v31_dualscale_int8.json").then(r => r.json());
+  JS_MODEL = loadJsModel(w);
+  badge.textContent = "Live Browser int8 Engine (Zero-Server)";
+  await runSingle();
+})();
+</script>
+</body>
+</html>

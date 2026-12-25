@@ -352,3 +352,112 @@ class DPSAThermal(nn.Module):
             p = torch.bmm(p.unsqueeze(1), P).squeeze(1).clamp(min=1e-12)
             p = p / p.sum(dim=-1, keepdim=True)
         return p
+
+
+class SingleShotAllAtom3DFlowDecoder(nn.Module):
+    """
+    DPSA-Bio-3D-AllAtom (v0.7.0): Single-Shot 16-Step Full All-Atom (Backbone + Sidechains) 3D OT-Flow Decoder.
+    Generates all heavy atoms (e.g. 92 standard protein heavy atoms on Chignolin CLN025 including aromatic rings)
+    directly from any DPSA semigroup microstate k ~ p(tau) in O(1) horizon time with ZERO autoregressive hops,
+    trained with covalent bond, 1-3 angle/ring-planarity, and biological L-chirality regularization.
+    """
+
+    def __init__(self, n_atoms=92, m_states=64, dim=256, depth=5, n_heads=8):
+        super().__init__()
+        self.n_atoms = n_atoms
+        self.atom_in = nn.Linear(3, dim)
+        self.atom_pos = nn.Parameter(torch.randn(1, n_atoms, dim) * 0.02)
+        self.state_emb = nn.Embedding(m_states, dim)
+        self.time_mlp = nn.Sequential(nn.Linear(1, dim), nn.SiLU(), nn.Linear(dim, dim))
+        self.blocks = nn.ModuleList([
+            nn.TransformerEncoderLayer(
+                d_model=dim, nhead=n_heads, dim_feedforward=dim * 2,
+                dropout=0.0, activation="gelu", batch_first=True, norm_first=True,
+            )
+            for _ in range(depth)
+        ])
+        self.norm_out = nn.LayerNorm(dim)
+        self.head = nn.Linear(dim, 3)
+
+    def forward(self, x_noisy, state_idx, s_time):
+        c = self.state_emb(state_idx) + self.time_mlp(s_time.float().unsqueeze(-1))
+        h = self.atom_in(x_noisy) + self.atom_pos + c.unsqueeze(1)
+        for blk in self.blocks:
+            h = blk(h)
+        return self.head(self.norm_out(h))
+
+    @torch.no_grad()
+    def sample_allatom_pdb_coords(self, p_simplex, n_steps=16, coord_scale=1.0):
+        B = p_simplex.shape[0]
+        k = torch.multinomial(p_simplex.clamp(min=1e-9), num_samples=1).squeeze(-1)
+        x = torch.randn(B, self.n_atoms, 3, device=p_simplex.device)
+        ds = 1.0 / float(n_steps)
+        for step in range(n_steps):
+            s = torch.full((B,), (step + 0.5) * ds, device=p_simplex.device)
+            x = x + ds * self.forward(x, k, s)
+        return x * float(coord_scale)
+
+
+class DPSAArrheniusCrossDomain(nn.Module):
+    """
+    Cross-Protein Zero-Shot Eyring-Arrhenius Metzler Semigroup (`DPSA-Arrhenius-CrossDom`, v0.7.0):
+    ZERO domain ID one-hot — conditions the continuous-time Arrhenius generator Q(u_phys, 1/k_B T)
+    strictly on generalizable crystal-structure & sequence physics descriptors (log L, contact density,
+    Plaxco Relative Contact Order RCO, compactness, chemistry fractions, and initial DSSP profile).
+    """
+
+    def __init__(self, state_dim=40, phys_dim=14, m=64, hidden=192, rank=10):
+        super().__init__()
+        self.m = m
+        self.rank = rank
+        self.phi_net = nn.Sequential(
+            nn.Linear(state_dim, hidden), nn.LayerNorm(hidden), nn.SiLU(),
+            nn.Linear(hidden, hidden), nn.LayerNorm(hidden), nn.SiLU(),
+            nn.Linear(hidden, m),
+        )
+        self.psi_net = nn.Sequential(
+            nn.Linear(state_dim, hidden), nn.LayerNorm(hidden), nn.SiLU(),
+            nn.Linear(hidden, hidden), nn.LayerNorm(hidden), nn.SiLU(),
+            nn.Linear(hidden, m),
+        )
+        self.phys_enc = nn.Sequential(
+            nn.Linear(phys_dim, 48), nn.LayerNorm(48), nn.SiLU(), nn.Dropout(0.20),
+            nn.Linear(48, 32), nn.LayerNorm(32), nn.SiLU(),
+        )
+        self.q_base0 = nn.Parameter(torch.full((m, m), -3.0))
+        self.q_base1 = nn.Parameter(torch.zeros(m, m))
+        self.ex0 = nn.Linear(32, m)
+        self.ex1 = nn.Linear(32, m)
+        self.ds0 = nn.Linear(32, m)
+        self.ds1 = nn.Linear(32, m)
+        self.u0 = nn.Linear(32, m * rank)
+        self.u1 = nn.Linear(32, m * rank)
+        self.v0 = nn.Linear(32, m * rank)
+        self.v1 = nn.Linear(32, m * rank)
+        for lin in (self.ex0, self.ex1, self.ds0, self.ds1, self.u0, self.u1, self.v0, self.v1):
+            nn.init.normal_(lin.weight, std=0.01)
+            nn.init.zeros_(lin.bias)
+        self.register_buffer("off_mask", 1.0 - torch.eye(m))
+
+    def encode_phi(self, x):
+        return F.softmax(self.phi_net(x).float(), dim=-1)
+
+    def encode_psi(self, y):
+        return F.softmax(self.psi_net(y).float(), dim=-1)
+
+    def get_Q(self, phys_vec, inv_t, double_prec=False):
+        B = phys_vec.shape[0]
+        h = self.phys_enc(phys_vec.float())
+        it = inv_t.float().view(B, 1)
+        it3 = inv_t.float().view(B, 1, 1)
+        B_arr = (F.softplus(self.q_base0.unsqueeze(0) + it3 * self.q_base1.unsqueeze(0)) / float(self.m)) * self.off_mask.unsqueeze(0)
+        ex = torch.exp(2.2 * torch.tanh((self.ex0(h) + it * self.ex1(h)).float() / 2.2))
+        ds = torch.exp(2.2 * torch.tanh((self.ds0(h) + it * self.ds1(h)).float() / 2.2))
+        U = (self.u0(h).view(B, self.m, self.rank) + it3 * self.u1(h).view(B, self.m, self.rank)).float()
+        V = (self.v0(h).view(B, self.m, self.rank) + it3 * self.v1(h).view(B, self.m, self.rank)).float()
+        lam = torch.exp(2.5 * torch.tanh(U / 2.5) - 1.5) / float(self.rank)
+        W = F.softmax(V, dim=-2)
+        Q_off = ex.unsqueeze(-1) * B_arr * ds.unsqueeze(1) + torch.einsum("bir,bjr->bij", lam, W) * self.off_mask.unsqueeze(0)
+        if double_prec:
+            Q_off = Q_off.double()
+        return Q_off - torch.diag_embed(Q_off.sum(dim=-1))

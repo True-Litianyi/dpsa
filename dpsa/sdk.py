@@ -6,6 +6,8 @@ with optional PyTorch GPU adjoint acceleration when a .pt checkpoint is provided
 """
 
 import base64
+import csv
+import io
 import json
 import math
 import os
@@ -436,10 +438,12 @@ class PolymerWorldModel:
         topo: PolymerTopology,
         target_seg: Tuple[float, float, float] = (0.22, 0.08, 0.18),
         bounds: Tuple[float, float] = (25.0, 82.0),
+        stress_weight: float = 0.0,
     ) -> Dict[str, object]:
         """
         Solve the inverse 3-stage thermal annealing protocol (alpha_1*, alpha_2*, alpha_3*)
-        to hit Target Segregation milestones at Stage 1 (7k), Stage 2 (12k), and Stage 3 (20k).
+        to hit Target Segregation milestones at Stage 1 (7k), Stage 2 (12k), and Stage 3 (20k),
+        with optional multi-objective internal chain-stretch stress penalty (`stress_weight >= 0`).
         """
         t0 = time.perf_counter()
         an = analyze_graph_rpa(topo)
@@ -449,6 +453,8 @@ class PolymerWorldModel:
             sim = self.simulate_3stage(topo, alphas_ab=a_vec)
             hits = (sim["segregation"][14], sim["segregation"][24], sim["segregation"][40])
             loss = sum((h - t) ** 2 for h, t in zip(hits, target_seg))
+            if stress_weight > 0.0:
+                loss += float(stress_weight) * max(0.0, float(sim["final_bond_stretch"]) - 0.85) ** 2
             return loss, hits, sim
 
         a = [55.0, 34.0, 52.0]
@@ -466,14 +472,18 @@ class PolymerWorldModel:
         mae = float(np.mean([abs(h - t) for h, t in zip(best_hits, target_seg)]))
         return {
             "topology": topo.name,
+            "N": an["N"],
             "N_RPA_AB": round(an["N_RPA_AB"], 3),
             "g_topo": round(an["g_topo"], 4),
             "target_seg": [float(t) for t in target_seg],
+            "stress_weight": float(stress_weight),
             "discovered_alphas": [round(float(x), 2) for x in a],
             "predicted_hits": [round(float(h), 4) for h in best_hits],
             "target_mae": round(mae, 5),
             "final_bond_stretch": best_sim["final_bond_stretch"],
             "domain_spacing_L0": best_sim["domain_spacing_L0"],
+            "segregation_curve": best_sim["segregation"],
+            "bond_stretch_curve": best_sim["bond_stretch"],
             "solve_ms": round((time.perf_counter() - t0) * 1000.0, 2),
         }
 
@@ -481,6 +491,7 @@ class PolymerWorldModel:
         self,
         target_seg: Tuple[float, float, float] = (0.26, 0.09, 0.26),
         candidates: Optional[List[PolymerTopology]] = None,
+        stress_weight: float = 0.0,
     ) -> Dict[str, object]:
         """Multi-objective screening: optimize 3-stage thermal protocols across a library of topologies and rank by lowest stress."""
         t0 = time.perf_counter()
@@ -497,11 +508,78 @@ class PolymerWorldModel:
                 PolymerTopology.star(3, 3, 5),
                 PolymerTopology.comb(8, 2, 4),
             ]
-        rows = [self.inverse_design_3stage(c, target_seg=target_seg) for c in candidates]
+        rows = []
+        for c in candidates:
+            r = self.inverse_design_3stage(c, target_seg=target_seg, stress_weight=stress_weight)
+            rows.append({k: v for k, v in r.items() if not k.endswith("_curve")})
         feasible = sorted([r for r in rows if r["target_mae"] < 0.03], key=lambda r: r["final_bond_stretch"])
         return {
             "target_seg": list(target_seg),
+            "stress_weight": float(stress_weight),
             "total_screen_ms": round((time.perf_counter() - t0) * 1000.0, 1),
             "pareto_ranking": feasible,
             "all_candidates": rows,
         }
+
+    def batch_screen_rows(self, rows: Sequence[Dict[str, object]]) -> List[Dict[str, object]]:
+        """
+        Screen a batch of formulation specifications (e.g., from CSV or REST JSON).
+        Each row expects: topology (preset name), optional n_a, n_b, mol_frac, and either
+        (target_s1, target_s2, target_s3) for inverse design OR (alpha1, alpha2, alpha3) for forward simulation.
+        """
+        out = []
+        for idx, row in enumerate(rows):
+            preset = str(row.get("topology", "ring")).strip()
+            params = {}
+            for key in ("n_a", "n_b", "n_c", "arm_a", "arm_b", "n_arms", "n_backbone", "tooth_len", "n_teeth", "add_type", "add_len"):
+                if key in row and str(row[key]).strip() != "":
+                    params[key] = int(float(row[key]))
+            if "mol_frac" in row and str(row["mol_frac"]).strip() != "":
+                params["mol_frac"] = float(row["mol_frac"])
+            topo = PolymerTopology.from_preset(preset, **params)
+            label = str(row.get("name", "")).strip() or topo.name
+            odt = self.scan_odt(topo, n_points=15)
+            has_tgt = all(k in row and str(row[k]).strip() != "" for k in ("target_s1", "target_s2", "target_s3"))
+            if has_tgt:
+                tgt = (float(row["target_s1"]), float(row["target_s2"]), float(row["target_s3"]))
+                sw = float(row.get("stress_weight", 0.0) or 0.0)
+                inv = self.inverse_design_3stage(topo, target_seg=tgt, stress_weight=sw)
+                out.append({
+                    "row_id": idx + 1, "name": label, "topology": topo.name, "mode": "inverse",
+                    "N": inv["N"], "g_topo": inv["g_topo"], "N_RPA_AB": inv["N_RPA_AB"],
+                    "alpha_odt": odt["alpha_odt_est"],
+                    "alpha1": inv["discovered_alphas"][0], "alpha2": inv["discovered_alphas"][1], "alpha3": inv["discovered_alphas"][2],
+                    "hit_s1": inv["predicted_hits"][0], "hit_s2": inv["predicted_hits"][1], "hit_s3": inv["predicted_hits"][2],
+                    "target_mae": inv["target_mae"], "final_bond_stretch": inv["final_bond_stretch"],
+                    "domain_spacing_L0": inv["domain_spacing_L0"], "solve_ms": inv["solve_ms"],
+                })
+            else:
+                a1 = float(row.get("alpha1", 64.0) or 64.0)
+                a2 = float(row.get("alpha2", 30.0) or 30.0)
+                a3 = float(row.get("alpha3", 52.0) or 52.0)
+                sim = self.simulate_3stage(topo, alphas_ab=[a1, a2, a3])
+                out.append({
+                    "row_id": idx + 1, "name": label, "topology": topo.name, "mode": "forward",
+                    "N": sim["N"], "g_topo": sim["g_topo"], "N_RPA_AB": sim["N_RPA_AB"],
+                    "alpha_odt": odt["alpha_odt_est"],
+                    "alpha1": a1, "alpha2": a2, "alpha3": a3,
+                    "hit_s1": round(sim["segregation"][14], 4), "hit_s2": round(sim["segregation"][24], 4), "hit_s3": round(sim["segregation"][40], 4),
+                    "target_mae": 0.0, "final_bond_stretch": sim["final_bond_stretch"],
+                    "domain_spacing_L0": sim["domain_spacing_L0"], "solve_ms": sim["latency_ms"],
+                })
+        return out
+
+    def batch_screen_csv(self, csv_text_or_path: str, out_csv_path: Optional[str] = None) -> List[Dict[str, object]]:
+        """Screen a CSV file path or raw CSV string and optionally export results to CSV."""
+        if "\n" not in csv_text_or_path and os.path.exists(csv_text_or_path):
+            with open(csv_text_or_path, "r", encoding="utf-8") as f:
+                rows = list(csv.DictReader(f))
+        else:
+            rows = list(csv.DictReader(io.StringIO(csv_text_or_path)))
+        results = self.batch_screen_rows(rows)
+        if out_csv_path and results:
+            with open(out_csv_path, "w", newline="", encoding="utf-8") as f:
+                w = csv.DictWriter(f, fieldnames=list(results[0].keys()))
+                w.writeheader()
+                w.writerows(results)
+        return results
