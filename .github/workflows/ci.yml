@@ -1,0 +1,43 @@
+name: DPSA CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install DPSA SDK (NumPy + dev) and CPU PyTorch
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          pip install --index-url https://download.pytorch.org/whl/cpu torch scipy
+
+      - name: Run unit, CLI doc-tests, physics invariants, and benchmark verifier
+        run: |
+          pytest -v tests/test_dpsa_sdk.py
+
+      - name: Smoke-test installed dpsa-sim CLI commands
+        run: |
+          dpsa-sim analyze --topology ring --n-a 6 --n-b 6
+          dpsa-sim inverse --topology ring --n-a 6 --n-b 6 --target 0.22,0.08,0.18
+          dpsa-sim codesign --target 0.26,0.09,0.26
+
+      - name: Verify zero-GPU benchmark splits and headline tables
+        run: |
+          python benchmarks/reproduce_tables.py

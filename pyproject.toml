@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dpsa-engine"
-version = "1.0.0"
+version = "1.0.1"
 description = "Dual-Propagator Semigroup Architecture (DPSA): Controlled Continuous-Time Markov Semigroups for 3D Polymer Self-Assembly, Inverse Formulation Design & All-Atom Protein Kinetics"
 readme = "README.md"
 license = {text = "MIT"}

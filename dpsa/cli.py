@@ -9,22 +9,42 @@ from .sdk import PolymerTopology, PolymerWorldModel, analyze_graph_rpa
 from .server import create_server
 
 
+def _add_topo_args(p):
+    p.add_argument("--topology", default="ring", help="linear|ring|triblock_aba|triblock_abc|pentablock|star3|star4|star5|comb|dendrimer|blend")
+    p.add_argument("--n-a", type=int, default=None, help="Number of A beads (or arm_a for star)")
+    p.add_argument("--n-b", type=int, default=None, help="Number of B beads (or arm_b for star)")
+    p.add_argument("--n-c", type=int, default=None, help="Number of C beads (for triblock_abc)")
+
+
+def _build_topo(args) -> PolymerTopology:
+    kw = {}
+    if getattr(args, "n_a", None) is not None:
+        kw["n_a"] = args.n_a
+        kw["arm_a"] = args.n_a
+    if getattr(args, "n_b", None) is not None:
+        kw["n_b"] = args.n_b
+        kw["arm_b"] = args.n_b
+    if getattr(args, "n_c", None) is not None:
+        kw["n_c"] = args.n_c
+    return PolymerTopology.from_preset(args.topology, **kw)
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="dpsa-sim", description="DPSA-v3.1 Polymer World Model & Inverse Formulation CLI")
+    parser = argparse.ArgumentParser(prog="dpsa-sim", description="DPSA Polymer World Model & Inverse Formulation CLI")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p_an = sub.add_parser("analyze", help="Compute exact Colored-Laplacian Graph-RPA & Rouse invariants")
-    p_an.add_argument("--topology", default="ring", help="linear|ring|triblock_aba|triblock_abc|pentablock|star3|star4|star5|comb|dendrimer|blend")
+    _add_topo_args(p_an)
 
     p_sim = sub.add_parser("simulate", help="Simulate 20,000-step 3D DPD trajectory in milliseconds")
-    p_sim.add_argument("--topology", default="ring")
+    _add_topo_args(p_sim)
     p_sim.add_argument("--alphas", default="64,30,52", help="Comma-separated 3-stage alpha_AB values")
 
     p_odt = sub.add_parser("odt", help="Scan 21-point Order-Disorder Transition phase curve")
-    p_odt.add_argument("--topology", default="ring")
+    _add_topo_args(p_odt)
 
     p_inv = sub.add_parser("inverse", help="Solve 3-stage inverse thermal annealing protocol")
-    p_inv.add_argument("--topology", default="ring")
+    _add_topo_args(p_inv)
     p_inv.add_argument("--target", default="0.22,0.08,0.18", help="Target segregation S1*,S2*,S3* at 7k,12k,20k")
     p_inv.add_argument("--stress-weight", type=float, default=0.0, help="Multi-objective stress penalty weight")
 
@@ -37,7 +57,7 @@ def main(argv=None):
     p_bat.add_argument("--out", default=None, help="Optional output CSV path")
 
     p_rep = sub.add_parser("report", help="Generate printable HTML/SVG Engineering Process Recipe Report")
-    p_rep.add_argument("--topology", default="ring")
+    _add_topo_args(p_rep)
     p_rep.add_argument("--target", default="0.22,0.08,0.18")
     p_rep.add_argument("--stress-weight", type=float, default=0.0)
     p_rep.add_argument("--out", default="dpsa_formulation_report.html", help="Output HTML report path")
@@ -48,13 +68,13 @@ def main(argv=None):
 
     args = parser.parse_args(argv)
     if args.cmd == "analyze":
-        an = analyze_graph_rpa(PolymerTopology.from_preset(args.topology))
+        an = analyze_graph_rpa(_build_topo(args))
         print(json.dumps({k: v for k, v in an.items() if not k.startswith("_")}, indent=2))
         return
 
     if args.cmd == "serve":
         srv = create_server(args.host, args.port)
-        print(f"DPSA-v3.1 Formulation Workbench & REST API listening on http://{args.host}:{args.port} (Ctrl+C to stop)")
+        print(f"DPSA Formulation Workbench & REST API listening on http://{args.host}:{args.port} (Ctrl+C to stop)")
         try:
             srv.serve_forever()
         except KeyboardInterrupt:
@@ -64,12 +84,12 @@ def main(argv=None):
     model = PolymerWorldModel()
     if args.cmd == "simulate":
         alphas = [float(x) for x in args.alphas.split(",")]
-        print(json.dumps(model.simulate_3stage(PolymerTopology.from_preset(args.topology), alphas_ab=alphas), indent=2))
+        print(json.dumps(model.simulate_3stage(_build_topo(args), alphas_ab=alphas), indent=2))
     elif args.cmd == "odt":
-        print(json.dumps(model.scan_odt(PolymerTopology.from_preset(args.topology)), indent=2))
+        print(json.dumps(model.scan_odt(_build_topo(args)), indent=2))
     elif args.cmd == "inverse":
         tgt = tuple(float(x) for x in args.target.split(","))
-        res = model.inverse_design_3stage(PolymerTopology.from_preset(args.topology), target_seg=tgt, stress_weight=args.stress_weight)
+        res = model.inverse_design_3stage(_build_topo(args), target_seg=tgt, stress_weight=args.stress_weight)
         print(json.dumps({k: v for k, v in res.items() if not k.endswith("_curve")}, indent=2))
     elif args.cmd == "codesign":
         tgt = tuple(float(x) for x in args.target.split(","))
@@ -79,7 +99,7 @@ def main(argv=None):
         print(json.dumps({"rows_screened": len(res), "out_csv": args.out, "results": res}, indent=2))
     elif args.cmd == "report":
         tgt = tuple(float(x) for x in args.target.split(","))
-        html = generate_formulation_report(model, PolymerTopology.from_preset(args.topology), target_seg=tgt, stress_weight=args.stress_weight)
+        html = generate_formulation_report(model, _build_topo(args), target_seg=tgt, stress_weight=args.stress_weight)
         with open(args.out, "w", encoding="utf-8") as f:
             f.write(html)
         print(f"Saved printable engineering formulation report -> {args.out} ({len(html):,} bytes)")

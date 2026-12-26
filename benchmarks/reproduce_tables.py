@@ -1,0 +1,337 @@
+#!/usr/bin/env python3
+"""Zero-GPU reproducibility verifier for all DPSA headline tables and splits.
+
+Reads the committed zero-homolog mdCATH-4704 split manifest and raw experiment
+JSON logs under ``benchmarks/results/``, recomputes every headline metric and
+3-seed ``Mean ± Std`` reported in ``README.md``, ``REPORT.md``, and the PDF
+technical report, and executes strict numeric assertions.
+
+Usage:
+    python3 benchmarks/reproduce_tables.py
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+from typing import Any, Dict, List, Tuple
+
+import numpy as np
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+RESULTS_DIR = os.path.join(ROOT, "results")
+SPLIT_PATH = os.path.join(ROOT, "splits", "mdcath4704_split_4234_470.json")
+
+
+def load_json(name: str) -> Dict[str, Any]:
+    path = os.path.join(RESULTS_DIR, name)
+    with open(path, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def mean_std(vals: List[float]) -> Tuple[float, float]:
+    arr = np.asarray(vals, dtype=np.float64)
+    return float(arr.mean()), float(arr.std(ddof=0))
+
+
+def fmt_ms(vals: List[float], digits: int = 3) -> str:
+    m, s = mean_std(vals)
+    return f"{m:.{digits}f} ± {s:.{digits}f}"
+
+
+def verify_split() -> None:
+    print("=" * 88)
+    print("1. VERIFYING ZERO-HOMOLOG mdCATH-4704 SPLIT MANIFEST")
+    print("=" * 88)
+    with open(SPLIT_PATH, "r", encoding="utf-8") as f:
+        sp = json.load(f)
+    train_rows = sp["train_domains"]
+    test_rows = sp["test_domains"]
+    train_doms = [r["domain"] if isinstance(r, dict) else r for r in train_rows]
+    test_doms = [r["domain"] if isinstance(r, dict) else r for r in test_rows]
+
+    assert len(train_doms) == 4234, f"Expected 4234 train domains, got {len(train_doms)}"
+    assert len(test_doms) == 470, f"Expected 470 test domains, got {len(test_doms)}"
+    assert len(set(train_doms) & set(test_doms)) == 0, "Exact domain overlap detected!"
+
+    train_pdb4 = {d[:4].lower() for d in train_doms}
+    test_pdb4 = {d[:4].lower() for d in test_doms}
+    pdb4_ov = len(train_pdb4 & test_pdb4)
+    assert pdb4_ov == 0, f"Expected 0 PDB4 overlap, got {pdb4_ov}"
+
+    train_sf = {r["cath_superfamily"] for r in train_rows if isinstance(r, dict) and r.get("cath_superfamily")}
+    test_sf = {r["cath_superfamily"] for r in test_rows if isinstance(r, dict) and r.get("cath_superfamily")}
+    sf_ov = len(train_sf & test_sf)
+    assert sf_ov == 0, f"Expected 0 CATH H-superfamily overlap, got {sf_ov}"
+
+    print(
+        f"PASS: total={len(train_doms)+len(test_doms)} "
+        f"(train={len(train_doms)}, unseen_test={len(test_doms)}), "
+        f"pdb4_overlap={pdb4_ov}, cath_h_superfamily_overlap={sf_ov}"
+    )
+
+
+def verify_mdcath4704_main() -> None:
+    print("\n" + "=" * 88)
+    print("2. TABLE 1: mdCATH-4704 (4,234 TRAIN / 470 ZERO-HOMOLOG UNSEEN, 30K MATCHED BUDGET)")
+    print("=" * 88)
+    tdb = load_json("v10_thermodb_gmm_3seeds.json")
+    gmm = load_json("v10_gmm_ablations.json")
+    aud_a = load_json("b7_audit_matched30k_a.json")
+    aud_b = load_json("b7_audit_matched30k_b_mc1.json")
+    w1_dit = load_json("b7_wave1_dit_autoreg.json")["models"]
+    w2_edm = load_json("b7_wave2_ito_edm.json")["models"]
+    w1_vk = load_json("b7_wave1_vamp_koop.json")["models"]
+    w1_nj = load_json("b7_wave1_node_jepa.json")["models"]
+    dit_123 = load_json("b7_dit_s123.json")["models"]["AdaLN_DiT_CFM_MC32"]
+    dit_777 = load_json("b7_dit_s777.json")["models"]["AdaLN_DiT_CFM_MC32"]
+    edm_123 = load_json("b7_edm_s123.json")["models"]["EDM_ScoreSDE_MC32"]
+    edm_777 = load_json("b7_edm_s777.json")["models"]["EDM_ScoreSDE_MC32"]
+
+    groups: List[Tuple[str, List[Dict[str, Any]]]] = [
+        ("DPSA-GNM-GMM (30k, 3-seed)", [gmm["DPSA_GNM_GMM_30k_s42"], gmm["DPSA_GNM_GMM_30k_s123"], gmm["DPSA_GNM_GMM_30k_s777"]]),
+        ("DPSA-ThermoDB-GMM (30k, 3-seed)", [tdb["DPSA_ThermoDB_GMM_30k_s42"], tdb["DPSA_ThermoDB_GMM_30k_s123"], tdb["DPSA_ThermoDB_GMM_30k_s777"]]),
+        ("DPSA-GNM-Opt (30k, 3-seed, no GMM)", [aud_a["DPSA_30k_s42"], aud_a["DPSA_30k_s123"], aud_b["DPSA_30k_s777"]]),
+        ("AdaLN-DiT CFM (MC=32, 3-seed)", [w1_dit["AdaLN_DiT_CFM_MC32"], dit_123, dit_777]),
+        ("AdaLN-DiT CFM (MC=1, 1-seed)", [aud_b["AdaLN_DiT_CFM_MC1"]]),
+        ("EDM Score-SDE (MC=32, 3-seed)", [w2_edm["EDM_ScoreSDE_MC32"], edm_123, edm_777]),
+        ("ITO-Style DDPM (MC=32, 1-seed)", [w2_edm["ITO_DDPM_MC32"]]),
+        ("Autoreg ResTransformer (1-seed)", [w1_dit["Autoreg_ResTransformer"]]),
+        ("Bio-JEPA Cross-Domain (1-seed)", [w1_nj["Bio_JEPA_CrossDom"]]),
+        ("Controlled Deep Koopman (1-seed)", [w1_vk["Controlled_Deep_Koopman"]]),
+        ("VAMPNet Cross-Domain (1-seed)", [w1_vk["VAMPNet_CrossDom"]]),
+        ("Latent Neural ODE (1-seed)", [w1_nj["Latent_Neural_ODE"]]),
+    ]
+
+    hdr = f"{'Method':36s} | {'RMSD(A)':13s} | {'EndRMSD':13s} | {'Rg(A)':13s} | {'W1(A)':13s} | {'2D-JSD':15s} | {'Lat(s)':7s}"
+    print(hdr)
+    print("-" * len(hdr))
+    summary: Dict[str, Dict[str, float]] = {}
+    for label, runs in groups:
+        rmsd = [r["unseen_rmsd_mae_A"] for r in runs]
+        end_r = [r["unseen_end_rmsd_mae_A"] for r in runs]
+        rg = [r["unseen_rg_mae_A"] for r in runs]
+        w1 = [r["unseen_w1_rmsd_A"] for r in runs]
+        jsd = [r["unseen_2d_jsd"] for r in runs]
+        lat = [r["lat_unseen_300ns_ms"] / 1000.0 for r in runs]
+        summary[label] = {
+            "rmsd": mean_std(rmsd)[0],
+            "end_rmsd": mean_std(end_r)[0],
+            "rg": mean_std(rg)[0],
+            "w1": mean_std(w1)[0],
+            "jsd": mean_std(jsd)[0],
+            "lat_s": mean_std(lat)[0],
+        }
+        if len(runs) > 1:
+            print(
+                f"{label:36s} | {fmt_ms(rmsd,3):13s} | {fmt_ms(end_r,3):13s} | "
+                f"{fmt_ms(rg,3):13s} | {fmt_ms(w1,3):13s} | {fmt_ms(jsd,4):15s} | {mean_std(lat)[0]:6.2f}s"
+            )
+        else:
+            print(
+                f"{label:36s} | {rmsd[0]:13.3f} | {end_r[0]:13.3f} | "
+                f"{rg[0]:13.3f} | {w1[0]:13.3f} | {jsd[0]:15.4f} | {lat[0]:6.2f}s"
+            )
+
+    # Strict numeric assertions against reported paper values
+    assert abs(summary["DPSA-GNM-GMM (30k, 3-seed)"]["rmsd"] - 1.277) < 0.002
+    assert abs(summary["DPSA-GNM-GMM (30k, 3-seed)"]["end_rmsd"] - 1.502) < 0.002
+    assert abs(summary["DPSA-GNM-GMM (30k, 3-seed)"]["rg"] - 0.523) < 0.002
+    assert abs(summary["DPSA-GNM-GMM (30k, 3-seed)"]["w1"] - 1.756) < 0.01
+    assert abs(summary["DPSA-GNM-GMM (30k, 3-seed)"]["jsd"] - 0.0059) < 0.0005
+    assert abs(summary["DPSA-ThermoDB-GMM (30k, 3-seed)"]["rmsd"] - 1.320) < 0.002
+    assert abs(summary["DPSA-ThermoDB-GMM (30k, 3-seed)"]["jsd"] - 0.0044) < 0.0003
+    assert abs(summary["AdaLN-DiT CFM (MC=32, 3-seed)"]["rmsd"] - 1.314) < 0.002
+    assert abs(summary["AdaLN-DiT CFM (MC=32, 3-seed)"]["jsd"] - 0.0011) < 0.0002
+    assert abs(summary["AdaLN-DiT CFM (MC=1, 1-seed)"]["rmsd"] - 1.981) < 0.005
+    # Verify exact detailed balance structural invariants on ThermoDB-GMM
+    for k in ["DPSA_ThermoDB_GMM_30k_s42", "DPSA_ThermoDB_GMM_30k_s123", "DPSA_ThermoDB_GMM_30k_s777"]:
+        assert tdb[k]["db_residual"] < 1e-15
+        assert tdb[k]["eq_entropy_prod"] < 1e-25
+        assert tdb[k]["max_imag_eig"] == 0.0
+        assert tdb[k]["ck_err"] < 1e-12
+    print("PASS: mdCATH-4704 9-paradigm + ThermoDB-GMM + GNM-GMM assertions verified.")
+
+    # Ablation summary
+    print("\n--- ThermoDB / GMM Ablations (seed 42, 30k matched budget) ---")
+    for label, rec in [
+        ("ThermoDB (No GMM, discrete atoms)", gmm["DPSA_ThermoDB_NoGMM_30k_s42"]),
+        ("ThermoDB + Anisotropic GMM", tdb["DPSA_ThermoDB_GMM_30k_s42"]),
+        ("ThermoDB + Curl + GMM", gmm["DPSA_ThermoDB_PlusCurl_30k_s42"]),
+        ("Unconstrained GNM + GMM", gmm["DPSA_GNM_GMM_30k_s42"]),
+    ]:
+        print(
+            f"  {label:35s} | RMSD={rec['unseen_rmsd_mae_A']:.3f}A | W1={rec['unseen_w1_rmsd_A']:.3f}A | "
+            f"2D-JSD={rec['unseen_2d_jsd']:.4f} | dG={rec['unseen_2d_dG_kJ']:.2f} kJ/mol | "
+            f"DB={rec['db_residual']:.1e} | max|Im(lam)|={rec['max_imag_eig']:.3f}"
+        )
+
+
+def verify_wetlab_and_3d() -> None:
+    print("\n" + "=" * 88)
+    print("3. TABLE 2: SEQUENCE-ONLY ESM-2 & WET-LAB TRANSFER (MELTOME ATLAS & MEGASCALE)")
+    print("=" * 88)
+    ew = load_json("v10_esm2_wetlab.json")
+    eg = load_json("v10_esm2_gnm_and_ddg.json")
+
+    seq_m = ew["mdcath_seqonly_esm2_30k"]
+    gnm_tdb_runs = [ew["mdcath_gnm_esm2_30k"][s] for s in ("s42", "s123", "s777")]
+    gnm_gmm_runs = [eg["dpsa_esm2_gnm_gmm_30k"][s] for s in ("s42", "s123", "s777")]
+    print(
+        f"  mdCATH-4704 Sequence-Only ESM-2+ThermoDB : RMSD={seq_m['unseen_rmsd_mae_A']:.3f}A, "
+        f"Spearman={seq_m['unseen_spearman_rmsd']:.3f}, 2D-JSD={seq_m['unseen_2d_jsd']:.4f}"
+    )
+    print(
+        f"  mdCATH-4704 Crystal GNM+ESM-2+ThermoDB   : RMSD={fmt_ms([r['unseen_rmsd_mae_A'] for r in gnm_tdb_runs], 3)}A, "
+        f"Spearman={fmt_ms([r['unseen_spearman_rmsd'] for r in gnm_tdb_runs], 3)}, "
+        f"2D-JSD={fmt_ms([r['unseen_2d_jsd'] for r in gnm_tdb_runs], 4)}"
+    )
+    print(
+        f"  mdCATH-4704 Crystal GNM+ESM-2+GNM-GMM    : RMSD={fmt_ms([r['unseen_rmsd_mae_A'] for r in gnm_gmm_runs], 3)}A, "
+        f"Spearman={fmt_ms([r['unseen_spearman_rmsd'] for r in gnm_gmm_runs], 3)}, "
+        f"2D-JSD={fmt_ms([r['unseen_2d_jsd'] for r in gnm_gmm_runs], 4)}"
+    )
+    assert abs(seq_m["unseen_rmsd_mae_A"] - 1.823) < 0.005
+    assert abs(mean_std([r["unseen_rmsd_mae_A"] for r in gnm_tdb_runs])[0] - 1.320) < 0.005
+    assert abs(mean_std([r["unseen_rmsd_mae_A"] for r in gnm_gmm_runs])[0] - 1.278) < 0.005
+
+    m_sc = ew["wetlab_meltome"]["fewshot_and_full_scaling"]
+    print("  Meltome Atlas Tm (12,000 train pool / unseen test, 3-seed Mean ± Std):")
+    for n_key in ["50", "150", "500", "2000", "12000"]:
+        if n_key not in m_sc:
+            continue
+        pe = m_sc[n_key]["pure_esm2"]
+        de = m_sc[n_key]["dpsa_thermo_esm2"]
+        do = m_sc[n_key]["dpsa_thermo_only"]
+        print(
+            f"    n={n_key:5s} | Pure ESM-2: MAE={pe['mae'][0]:.2f}C rho={pe['spearman'][0]:.3f} | "
+            f"DPSA+ESM-2: MAE={de['mae'][0]:.2f}C rho={de['spearman'][0]:.3f} | "
+            f"DPSA-Only: MAE={do['mae'][0]:.2f}C rho={do['spearman'][0]:.3f}"
+        )
+
+    ddg = eg["megascale_wt_mut_ddg"]
+    print(
+        f"  MegaScale ddG (51 unseen WTs): zero-shot pooled rho={ddg['zero_shot_ddg_pooled_spearman']:.3f}, "
+        f"per-WT rho={ddg['zero_shot_ddg_per_wt_spearman']:.3f}; "
+        f"n=6000 Pure ESM-2 rho={ddg['scaling']['6000']['pure_esm2']['spearman'][0]:.3f} vs "
+        f"DPSA+ESM-2 rho={ddg['scaling']['6000']['dpsa_thermo_esm2']['spearman'][0]:.3f} "
+        f"(global-pooling boundary; see local-site ablation if present)"
+    )
+
+    local_ddg_path = os.path.join(RESULTS_DIR, "v101_local_ddg_fusion.json")
+    if os.path.exists(local_ddg_path):
+        ld = load_json("v101_local_ddg_fusion.json")
+        zs = ld["zero_shot"]
+        sc6k = ld["scaling"]["6000"]
+        print(
+            f"  [v1.0.1] Local Mutation-Site ESM-2 LLR + DPSA-Thermo zero-shot: "
+            f"ESM2-LLR pooled rho={zs['esm2_llr_pooled']:.4f} (per-WT={zs['esm2_llr_per_wt']:.4f}) -> "
+            f"Fusion pooled rho={zs['fusion_pooled']:.4f} (per-WT={zs['fusion_per_wt']:.4f})"
+        )
+        print(
+            f"  [v1.0.1] Local Mutation-Site supervised n=6000: "
+            f"Global ESM-2 rho={sc6k['global_esm2']['spearman'][0]:.3f} -> "
+            f"Local ESM-2+LLR rho={sc6k['local_site_esm2_llr']['spearman'][0]:.3f} "
+            f"(MAE={sc6k['local_site_esm2_llr']['mae'][0]:.3f} kcal/mol)"
+        )
+        assert zs["fusion_pooled"] > zs["esm2_llr_pooled"]
+        assert zs["fusion_per_wt"] > zs["esm2_llr_per_wt"]
+
+    print("\n" + "=" * 88)
+    print("4. TABLE 3: GRAPH-DPSA-v3 PER-RESIDUE RMSF & SE(3) CROSS-PROTEIN 3D BACKBONE")
+    print("=" * 88)
+    gd = load_json("v10_graph_dpsa_v3_rmsf.json")
+    for k in ["Graph_DPSA_v3", "Autoreg_ResFlow_MC16", "PerRes_BioJEPA", "crystal_gnm_static"]:
+        r = gd[k]
+        disp_s = f"{r['unseen_res_disp_mae_A']:.3f}A" if "unseen_res_disp_mae_A" in r else "  n/a "
+        lat_s = f"{r['lat_150conds_ms']:.1f}ms" if "lat_150conds_ms" in r else "  n/a  "
+        print(
+            f"  {k:22s} | Unseen ResDisp MAE={disp_s:7s} | "
+            f"Hotspot rho={r['within_prot_hotspot_spearman']:.3f} | "
+            f"Pooled rho={r.get('pooled_res_spearman', float('nan')):.3f} | Lat={lat_s}"
+        )
+    assert abs(gd["Graph_DPSA_v3"]["unseen_res_disp_mae_A"] - 2.395) < 0.005
+    assert abs(gd["Graph_DPSA_v3"]["within_prot_hotspot_spearman"] - 0.584) < 0.005
+    assert gd["Graph_DPSA_v3"]["within_prot_hotspot_spearman"] > gd["crystal_gnm_static"]["within_prot_hotspot_spearman"] + 0.08
+
+    se3 = load_json("v10_se3_crossprot_3d.json")
+    print(
+        f"  DPSA-SE(3)-3D v1 ({se3['n_unseen_doms']} unseen domains, {se3['n_pdbs']} PDBs) | "
+        f"SE(3) err: trans={se3['se3_equivariance_trans_err']:.2e}, rot={se3['se3_equivariance_rot_err']:.2e}"
+    )
+    for k in ["DPSA_SE3_Proj", "Autoreg_SE3_15Hop"]:
+        r = se3[k]
+        print(
+            f"    {k:20s} | 3D-RMSD MAE={r['unseen_3d_rmsd_mae_A']:.3f}A | "
+            f"Rg MAE={r['unseen_3d_rg_mae_A']:.3f}A | Hotspot rho={r['unseen_3d_hotspot_spearman']:.3f} | "
+            f"Bond MAE={r['backbone_bond_mae_A']:.4f}A | Clash={r['ca_clash_lt3A_pct']:.4f}% | "
+            f"Lat={r['lat_600_pdbs_ms']:.0f}ms"
+        )
+    assert se3["DPSA_SE3_Proj"]["ca_clash_lt3A_pct"] < 0.001
+    assert abs(se3["DPSA_SE3_Proj"]["unseen_3d_rmsd_mae_A"] - 3.31) < 0.05
+
+    se3_v2_path = os.path.join(RESULTS_DIR, "v101_se3_crossprot_v2.json")
+    if os.path.exists(se3_v2_path):
+        s2 = load_json("v101_se3_crossprot_v2.json")
+        r2 = s2["DPSA_SE3_v2_Proj65"]
+        print(
+            f"  [v1.0.1] DPSA-SE(3)-3D v2 (dim=192, depth=6, Proj65, {s2['n_pdbs']} PDBs): "
+            f"3D-RMSD MAE={r2['unseen_3d_rmsd_mae_A']:.3f}A (Raw {s2['DPSA_SE3_v2_Raw']['unseen_3d_rmsd_mae_A']:.3f}A) | "
+            f"Rg MAE={r2['unseen_3d_rg_mae_A']:.3f}A | rho3D={r2['unseen_3d_rmsd_spearman']:.3f} | "
+            f"Hotspot rho={r2['unseen_3d_hotspot_spearman']:.3f} | "
+            f"Bond MAE={r2['backbone_bond_mae_A']:.4f}A | Clash={r2['ca_clash_lt3A_pct']:.4f}% | "
+            f"fp64 SE(3) trans={s2['fp64_se3_trans_err']:.2e}"
+        )
+        assert s2["fp64_se3_trans_err"] < 1e-13
+        assert r2["backbone_bond_mae_A"] < 0.05
+        assert r2["ca_clash_lt3A_pct"] == 0.0
+
+
+def verify_chignolin_and_polymer() -> None:
+    print("\n" + "=" * 88)
+    print("5. TABLE 4: CHIGNOLIN (3-SEED MATCHED & 92-ATOM) + POLYMER ETD-1 / STRESS")
+    print("=" * 88)
+    ch3 = load_json("v10_chignolin_3seed_matched.json")["summary_3seed"]
+    for name, r in ch3.items():
+        print(
+            f"  Chignolin 3-seed {name:20s} | TICA-JSD={r['tica_jsd_40ns'][0]:.4f}±{r['tica_jsd_40ns'][1]:.4f} | "
+            f"dG={r['tica_dg_40ns_kJ'][0]:.2f}±{r['tica_dg_40ns_kJ'][1]:.2f} kJ | "
+            f"KinFold MAE={r['kin_fold_mae'][0]:.4f} | dHB={r['dhb_mae_40ns_A'][0]:.3f}A | Lat={r['lat_40ns_ms'][0]:.1f}ms"
+        )
+    ch92 = load_json("v10_chignolin_92_sc.json")["dpsa_92_sc_projected"]
+    print(
+        f"  Chignolin 92-atom SC-Proj: Bond(97) MAE={ch92['bond_97_mae_A']:.4f}A, "
+        f"Angle(134) MAE={ch92['angle_134_mae_A']:.4f}A, L-Chirality={ch92['l_chirality_pct']:.1f}%, "
+        f"Clash<1.8A={ch92['clash_lt18_pct']:.4f}%, Best CA RMSD={ch92['ca_rmsd_min_A']:.3f}A"
+    )
+    assert ch92["l_chirality_pct"] == 100.0
+    assert ch92["bond_97_mae_A"] < 0.02
+
+    pol = load_json("v10_polymer_etd_stress.json")
+    s11 = pol["stress_11ood"]
+    s5 = pol["stress_5_pygamd_codesign"]
+    print(
+        f"  Polymer ETD-1 (dt=1.0): OOD Seg MAE={pol['etd1_vs_euler']['etd1']['dt_1.00']['mean_ood_seg_mae']:.4f} "
+        f"vs Euler={pol['etd1_vs_euler']['euler']['dt_1.00']['mean_ood_seg_mae']:.4f}"
+    )
+    print(
+        f"  Polymer Stress Calibrated: 11-OOD MAE={s11['calibrated_bs_mae']:.4f} (rho={s11['calibrated_end_spearman']:.3f}), "
+        f"5-CoDesign MAE={s5['calibrated_mae']:.4f} (rho={s5['calibrated_spearman']:.2f})"
+    )
+    assert s11["calibrated_end_spearman"] > 0.95
+    assert s5["calibrated_spearman"] >= 0.89
+
+
+def main() -> int:
+    verify_split()
+    verify_mdcath4704_main()
+    verify_wetlab_and_3d()
+    verify_chignolin_and_polymer()
+    print("\n" + "=" * 88)
+    print("ALL REPRODUCIBILITY CHECKS AND NUMERIC ASSERTIONS PASSED.")
+    print("=" * 88)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

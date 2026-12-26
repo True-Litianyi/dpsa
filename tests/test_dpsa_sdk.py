@@ -1,9 +1,13 @@
-"""Unit & integration test suite for the DPSA v1.0.0 SDK, Physics Invariants, Batch Screener, Spec Report & Workbench Server."""
+"""Unit & integration test suite for the DPSA v1.0.1 SDK, CLI, Physics Invariants, Benchmarks, Spec Report & Workbench Server."""
 
 import json
+import os
+import subprocess
+import sys
 import threading
 import urllib.request
 
+from dpsa.cli import main as cli_main
 from dpsa.report_gen import generate_formulation_report
 from dpsa.sdk import PolymerTopology, PolymerWorldModel, analyze_graph_rpa
 from dpsa.server import create_server
@@ -105,7 +109,7 @@ def test_rest_api_and_workbench_roundtrip():
 
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/health") as r:
             h = json.loads(r.read().decode("utf-8"))
-        assert h["status"] == "ok" and h["m"] == 64 and h["sdk_version"] == "1.0.0"
+        assert h["status"] == "ok" and h["m"] == 64 and h["sdk_version"] == "1.0.1"
 
         req = urllib.request.Request(
             f"http://127.0.0.1:{port}/v1/batch",
@@ -190,3 +194,47 @@ def test_v10_torch_physics_invariants():
         vt1_rot = torch.einsum("ij,blj->bli", Q, vt1)
         assert float((vt2 - vt1_rot).abs().max().item()) < 1e-12
         assert float((vw2 - vw1).abs().max().item()) < 1e-12
+
+
+def test_cli_readme_commands_and_flags(tmp_path, capsys):
+    """Automated doc-tests verifying every CLI command and flag documented in README.md executes cleanly."""
+    # Exact README command including --n-a / --n-b flags
+    rc = cli_main(["analyze", "--topology", "ring", "--n-a", "6", "--n-b", "6"])
+    assert rc in (None, 0)
+    out = capsys.readouterr().out
+    assert "N_RPA" in out or "6.16" in out
+
+    # Forward simulation with explicit block lengths
+    rc = cli_main(["simulate", "--topology", "linear", "--n-a", "8", "--n-b", "8", "--alphas", "64,30,52"])
+    assert rc in (None, 0)
+    out = capsys.readouterr().out
+    assert "final" in out.lower() or "seg" in out.lower()
+
+    # 3-stage inverse design
+    rc = cli_main(["inverse", "--topology", "ring", "--n-a", "6", "--n-b", "6", "--target", "0.22,0.08,0.18"])
+    assert rc in (None, 0)
+    out = capsys.readouterr().out
+    assert "alpha" in out.lower() or "mae" in out.lower()
+
+    # Co-design library ranking
+    rc = cli_main(["codesign", "--target", "0.26,0.09,0.26"])
+    assert rc in (None, 0)
+    out = capsys.readouterr().out
+    assert len(out.strip()) > 0
+
+    # HTML spec report output
+    rep_path = tmp_path / "ring_spec.html"
+    rc = cli_main(["report", "--topology", "ring", "--n-a", "6", "--n-b", "6", "--target", "0.22,0.08,0.18", "--out", str(rep_path)])
+    assert rc in (None, 0)
+    assert rep_path.exists() and "<svg" in rep_path.read_text(encoding="utf-8")
+
+
+def test_benchmarks_reproduce_tables_verifier():
+    """Verify the zero-GPU benchmark split and table reproduction verifier exits 0."""
+    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    script = os.path.join(repo_root, "benchmarks", "reproduce_tables.py")
+    assert os.path.exists(script)
+    proc = subprocess.run([sys.executable, script], capture_output=True, text=True, check=False)
+    assert proc.returncode == 0, f"reproduce_tables.py failed:\n{proc.stdout}\n{proc.stderr}"
+    assert "ALL REPRODUCIBILITY CHECKS AND NUMERIC ASSERTIONS PASSED." in proc.stdout
+

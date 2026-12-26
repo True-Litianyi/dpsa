@@ -1,0 +1,168 @@
+{
+  "etd1_vs_euler": {
+    "euler": {
+      "dt_0.10": {
+        "mean_ood_seg_mae": 0.048520537093281746,
+        "max_mass_err": 9.5367431640625e-07,
+        "neg_rate": 0.0,
+        "total_ms": 1553.4448623657227,
+        "per_suite": {
+          "OOD_L16_Dendrimer_3Stage": 0.05698423832654953,
+          "OOD_L16_Pentablock_3Stage": 0.039291031658649445,
+          "OOD_L16_Star5_3Stage": 0.03835928440093994,
+          "OOD_L24_Blend_41k_3Stage": 0.05944759398698807
+        }
+      },
+      "dt_0.25": {
+        "mean_ood_seg_mae": 0.048730023593331374,
+        "max_mass_err": 7.152557373046875e-07,
+        "neg_rate": 0.0,
+        "total_ms": 235.15820503234863,
+        "per_suite": {
+          "OOD_L16_Dendrimer_3Stage": 0.05744124700625738,
+          "OOD_L16_Pentablock_3Stage": 0.035944171249866486,
+          "OOD_L16_Star5_3Stage": 0.04148043474803368,
+          "OOD_L24_Blend_41k_3Stage": 0.06005424136916796
+        }
+      },
+      "dt_0.50": {
+        "mean_ood_seg_mae": 0.05273766439252843,
+        "max_mass_err": 8.940696716308594e-07,
+        "neg_rate": 0.0,
+        "total_ms": 163.3436679840088,
+        "per_suite": {
+          "OOD_L16_Dendrimer_3Stage": 0.055435643531382084,
+          "OOD_L16_Pentablock_3Stage": 0.043699887270728745,
+          "OOD_L16_Star5_3Stage": 0.042627351048092045,
+          "OOD_L24_Blend_41k_3Stage": 0.06918777571991086
+        }
+      },
+      "dt_1.00": {
+        "mean_ood_seg_mae": 0.05933992880939816,
+        "max_mass_err": 7.152557373046875e-07,
+        "neg_rate": 0.0,
+        "total_ms": 130.00130653381348,
+        "per_suite": {
+          "OOD_L16_Dendrimer_3Stage": 0.05143327700595061,
+          "OOD_L16_Pentablock_3Stage": 0.035207523653904595,
+          "OOD_L16_Star5_3Stage": 0.049625477443138756,
+          "OOD_L24_Blend_41k_3Stage": 0.10109343713459869
+        }
+      },
+      "dt_1.60": {
+        "mean_ood_seg_mae": 0.07473182557926823,
+        "max_mass_err": 5.960464477539062e-07,
+        "neg_rate": 0.0,
+        "total_ms": 120.33462524414062,
+        "per_suite": {
+          "OOD_L16_Dendrimer_3Stage": 0.034116712709267936,
+          "OOD_L16_Pentablock_3Stage": 0.024127968742201727,
+          "OOD_L16_Star5_3Stage": 0.07951918089141448,
+          "OOD_L24_Blend_41k_3Stage": 0.1611634399741888
+        }
+      }
+    },
+    "etd1": {
+      "dt_0.10": {
+        "mean_ood_seg_mae": 0.04948088061064482,
+        "max_mass_err": 1.3113021850585938e-06,
+        "neg_rate": 0.0,
+        "total_ms": 759.4742774963379,
+        "per_suite": {
+          "OOD_L16_Dendrimer_3Stage": 0.055989738553762436,
+          "OOD_L16_Pentablock_3Stage": 0.038723960518836975,
+          "OOD_L16_Star5_3Stage": 0.040432319045066833,
+          "OOD_L24_Blend_41k_3Stage": 0.06277750432491302
+        }
+      },
+      "dt_0.25": {
+        "mean_ood_seg_mae": 0.04905216225112478,
+        "max_mass_err": 7.152557373046875e-07,
+        "neg_rate": 0.0,
+        "total_ms": 249.7706413269043,
+        "per_suite": {
+          "OOD_L16_Dendrimer_3Stage": 0.056373579117159046,
+          "OOD_L16_Pentablock_3Stage": 0.03542000583062569,
+          "OOD_L16_Star5_3Stage": 0.041986413300037384,
+          "OOD_L24_Blend_41k_3Stage": 0.062428650756676994
+        }
+      },
+      "dt_0.50": {
+        "mean_ood_seg_mae": 0.052395011608799294,
+        "max_mass_err": 8.344650268554688e-07,
+        "neg_rate": 0.0,
+        "total_ms": 170.23420333862305,
+        "per_suite": {
+          "OOD_L16_Dendrimer_3Stage": 0.05383729717383782,
+          "OOD_L16_Pentablock_3Stage": 0.042750513181090355,
+          "OOD_L16_Star5_3Stage": 0.043418047639230885,
+          "OOD_L24_Blend_41k_3Stage": 0.06957418844103813
+        }
+      },
+      "dt_1.00": {
+        "mean_ood_seg_mae": 0.05478768035148581,
+        "max_mass_err": 7.748603820800781e-07,
+        "neg_rate": 0.0,
+        "total_ms": 135.57815551757812,
+        "per_suite": {
+          "OOD_L16_Dendrimer_3Stage": 0.04947909712791443,
+          "OOD_L16_Pentablock_3Stage": 0.030665841574470203,
+          "OOD_L16_Star5_3Stage": 0.04429048175613085,
+          "OOD_L24_Blend_41k_3Stage": 0.09471530094742775
+        }
+      },
+      "dt_1.60": {
+        "mean_ood_seg_mae": 0.07230168470414355,
+        "max_mass_err": 6.556510925292969e-07,
+        "neg_rate": 0.0,
+        "total_ms": 127.67410278320312,
+        "per_suite": {
+          "OOD_L16_Dendrimer_3Stage": 0.03515109016249577,
+          "OOD_L16_Pentablock_3Stage": 0.019877940338725846,
+          "OOD_L16_Star5_3Stage": 0.07845367770642042,
+          "OOD_L24_Blend_41k_3Stage": 0.15572403060893217
+        }
+      }
+    }
+  },
+  "stress_11ood": {
+    "raw_dual_bs_mae": 0.0326220178976655,
+    "calibrated_bs_mae": 0.011200663167983294,
+    "raw_dual_end_spearman": 0.20386926596493263,
+    "calibrated_end_spearman": 0.9579006334477178
+  },
+  "stress_5_pygamd_codesign": {
+    "names": [
+      "Linear_A6B6",
+      "Ring_A8B8",
+      "Triblock_A3B6A3",
+      "Star4_A5B12",
+      "Star5_A6B9"
+    ],
+    "gt_md_stress": [
+      0.8855,
+      0.892,
+      0.9511,
+      0.9054,
+      0.9615
+    ],
+    "raw_dual_pred": [
+      0.936930775642395,
+      0.9359128475189209,
+      0.9390116930007935,
+      0.9173564910888672,
+      0.9302541017532349
+    ],
+    "calibrated_pred": [
+      0.8889490365982056,
+      0.9014509320259094,
+      0.9491813778877258,
+      0.9200041890144348,
+      0.9452077746391296
+    ],
+    "raw_mae": 0.03012686389923096,
+    "calibrated_mae": 0.00914300102233887,
+    "raw_spearman": -0.2,
+    "calibrated_spearman": 0.9
+  }
+}

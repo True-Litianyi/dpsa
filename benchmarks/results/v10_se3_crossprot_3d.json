@@ -1,0 +1,41 @@
+{
+  "n_seen_doms": 130,
+  "n_unseen_doms": 36,
+  "n_unseen_conds": 180,
+  "n_pdbs": 720,
+  "se3_equivariance_trans_err": 0.0019077062606811523,
+  "se3_equivariance_rot_err": 0.004171639680862427,
+  "DPSA_SE3_Raw": {
+    "unseen_3d_rmsd_mae_A": 3.240552939859275,
+    "unseen_3d_rg_mae_A": 1.4814043387218756,
+    "unseen_3d_rmsd_spearman": 0.6896858956552157,
+    "unseen_3d_hotspot_spearman": 0.4450707558828554,
+    "backbone_bond_mae_A": 0.4460845819777913,
+    "ca_clash_lt3A_pct": 0.4451268723717446,
+    "lat_600_pdbs_ms": 864.3436431884766
+  },
+  "DPSA_SE3_Proj": {
+    "unseen_3d_rmsd_mae_A": 3.3091781998308387,
+    "unseen_3d_rg_mae_A": 1.5193754650928355,
+    "unseen_3d_rmsd_spearman": 0.6896467997983476,
+    "unseen_3d_hotspot_spearman": 0.44126618940895573,
+    "backbone_bond_mae_A": 0.051375738546873134,
+    "ca_clash_lt3A_pct": 0.0003617510936935902,
+    "lat_600_pdbs_ms": 936.0580444335938
+  },
+  "Autoreg_SE3_15Hop": {
+    "unseen_3d_rmsd_mae_A": 4.095290999294149,
+    "unseen_3d_rg_mae_A": 1.8431845751073626,
+    "unseen_3d_rmsd_spearman": 0.6004691502824161,
+    "unseen_3d_hotspot_spearman": 0.34083034035143345,
+    "backbone_bond_mae_A": 0.05766939925443795,
+    "ca_clash_lt3A_pct": 0.0006620178570883052,
+    "lat_600_pdbs_ms": 12453.052043914795
+  },
+  "speedup_vs_autoreg_se3": 13.303717774734903,
+  "exported_unseen_pdb": {
+    "domain": "1b35D00",
+    "n_res": 57,
+    "n_models": 6
+  }
+}

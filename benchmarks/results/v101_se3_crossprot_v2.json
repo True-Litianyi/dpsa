@@ -1,0 +1,25 @@
+{
+  "params": 1810639,
+  "n_unseen_doms": 36,
+  "n_pdbs": 720,
+  "fp64_se3_trans_err": 2.3314683517128287e-15,
+  "fp64_se3_rot_err": 4.3298697960381105e-15,
+  "DPSA_SE3_v2_Raw": {
+    "unseen_3d_rmsd_mae_A": 3.116922444853548,
+    "unseen_3d_rg_mae_A": 1.1922439429495069,
+    "unseen_3d_rmsd_spearman": 0.6881632149140405,
+    "unseen_3d_hotspot_spearman": 0.4632859625584371,
+    "backbone_bond_mae_A": 0.36405534119241767,
+    "ca_clash_lt3A_pct": 0.3040081931437645,
+    "lat_720_pdbs_ms": 1369.0688610076904
+  },
+  "DPSA_SE3_v2_Proj65": {
+    "unseen_3d_rmsd_mae_A": 3.17058976713785,
+    "unseen_3d_rg_mae_A": 1.2022967603471544,
+    "unseen_3d_rmsd_spearman": 0.6876529110980791,
+    "unseen_3d_hotspot_spearman": 0.4629809131425063,
+    "backbone_bond_mae_A": 0.0456031097461366,
+    "ca_clash_lt3A_pct": 0.0,
+    "lat_720_pdbs_ms": 1511.0619068145752
+  }
+}
