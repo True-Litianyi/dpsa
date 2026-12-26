@@ -1,0 +1,58 @@
+{
+  "n_seen_doms": 131,
+  "n_unseen_doms": 36,
+  "n_unseen_conds": 180,
+  "n_pdbs": 720,
+  "l_max": 96,
+  "fk_crystal_recon_rmsd_A": 0.48582860827445984,
+  "fp64_se3_trans_err": 1.5543122344752192e-15,
+  "fp64_se3_rot_err": 1.4988010832439613e-15,
+  "fp64_chi_invariance_err": 1.4432899320127035e-15,
+  "fp64_atom14_fk_equiv_err": 1.4210854715202004e-14,
+  "DPSA_SE3_AllAtom_Raw": {
+    "unseen_allatom_rmsd_mae_A": 3.0415282173282163,
+    "unseen_ca_rmsd_mae_A": 3.0128843844582938,
+    "unseen_allatom_rg_mae_A": 1.1536617279052734,
+    "unseen_allatom_rmsd_spearman": 0.8333137854048993,
+    "unseen_3d_hotspot_spearman": 0.46852496126059096,
+    "chi1_rotamer_jsd": 0.014978726987855327,
+    "chi2_rotamer_jsd": 0.003331576753804021,
+    "allatom_bond_mae_A": 0.2276689007955981,
+    "l_chirality_pct": 100.0,
+    "allatom_clash_lt18A_pct": 0.10320280769530722,
+    "lat_all_pdbs_ms": 1423.0711460113525
+  },
+  "DPSA_SE3_AllAtom_Proj": {
+    "unseen_allatom_rmsd_mae_A": 3.1814123415725324,
+    "unseen_ca_rmsd_mae_A": 3.204532539323657,
+    "unseen_allatom_rg_mae_A": 1.1399037365560178,
+    "unseen_allatom_rmsd_spearman": 0.8352212516847228,
+    "unseen_3d_hotspot_spearman": 0.4224527607733086,
+    "chi1_rotamer_jsd": 0.02055033954859311,
+    "chi2_rotamer_jsd": 0.004495770793993738,
+    "allatom_bond_mae_A": 0.07919103768309983,
+    "l_chirality_pct": 100.0,
+    "allatom_clash_lt18A_pct": 0.01870321838532089,
+    "lat_all_pdbs_ms": 2960.8731269836426
+  },
+  "Autoreg_SE3_AllAtom_15Hop": {
+    "unseen_allatom_rmsd_mae_A": 4.767228633332565,
+    "unseen_ca_rmsd_mae_A": 4.73345354565911,
+    "unseen_allatom_rg_mae_A": 2.42981737807945,
+    "unseen_allatom_rmsd_spearman": 0.46472216220665247,
+    "unseen_3d_hotspot_spearman": 0.3405400940468425,
+    "chi1_rotamer_jsd": 0.014310090465618139,
+    "chi2_rotamer_jsd": 0.002728660831331186,
+    "allatom_bond_mae_A": 0.08572959185915038,
+    "l_chirality_pct": 100.0,
+    "allatom_clash_lt18A_pct": 0.04379042430862598,
+    "lat_all_pdbs_ms": 22296.138525009155
+  },
+  "speedup_vs_autoreg": 7.530257991068703,
+  "exported_allatom_pdb": {
+    "domain": "1dkyB02",
+    "n_res": 68,
+    "n_heavy_atoms": 527,
+    "n_models": 6
+  }
+}

@@ -12,7 +12,7 @@ DPSA v1.0.0 — Bonus Synergy & Dedicated Wet-Lab Point-Mutation ddG Benchmark (
 """
 import os, sys, json, math, time, copy
 os.environ["OMP_NUM_THREADS"] = "2"
-os.environ["HF_ENDPOINT"] = "https://hf-mirror.com"
+os.environ["HF_ENDPOINT"] = "https://huggingface.co"
 os.environ["HF_HOME"] = "./data/dpsa_v10/hf_cache"
 import numpy as np
 import pandas as pd

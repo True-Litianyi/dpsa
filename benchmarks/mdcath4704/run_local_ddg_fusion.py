@@ -10,7 +10,7 @@ on real wet-lab point-mutation ddG_ML!
 """
 import os, sys, json, math, time
 os.environ["OMP_NUM_THREADS"] = "2"
-os.environ["HF_ENDPOINT"] = "https://hf-mirror.com"
+os.environ["HF_ENDPOINT"] = "https://huggingface.co"
 os.environ["HF_HOME"] = "./data/dpsa_v10/hf_cache"
 import numpy as np
 import pandas as pd

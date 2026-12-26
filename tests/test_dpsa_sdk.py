@@ -109,7 +109,7 @@ def test_rest_api_and_workbench_roundtrip():
 
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/health") as r:
             h = json.loads(r.read().decode("utf-8"))
-        assert h["status"] == "ok" and h["m"] == 64 and h["sdk_version"] == "1.0.1"
+        assert h["status"] == "ok" and h["m"] == 64 and h["sdk_version"] == "2.0.0"
 
         req = urllib.request.Request(
             f"http://127.0.0.1:{port}/v1/batch",
@@ -137,8 +137,11 @@ def test_rest_api_and_workbench_roundtrip():
 
 def test_v10_torch_physics_invariants():
     """Verify v1.0.0 exact Detailed Balance (~1e-16), ETD-1 conservation at large dt, and exact SE(3) equivariance."""
-    import pytest
-    torch = pytest.importorskip("torch")
+    try:
+        import torch
+    except ImportError:
+        import pytest
+        pytest.skip("torch not installed")
     from dpsa.bio import DPSAThermoDBModel, GraphDPSAv3Residue, SE3CrossProtFrameFlow, rodrigues_exp
     from dpsa.polymer_v3 import DPSAPolymerV3
 
@@ -194,6 +197,92 @@ def test_v10_torch_physics_invariants():
         vt1_rot = torch.einsum("ij,blj->bli", Q, vt1)
         assert float((vt2 - vt1_rot).abs().max().item()) < 1e-12
         assert float((vw2 - vw1).abs().max().item()) < 1e-12
+
+
+def test_v20_torch_physics_invariants():
+    """Verify v2.0 Hellinger SqrtSimplexFlow2D, fp64 All-Atom SE(3)xT^4 equivariance, and SeqGraphDPSAv4 invariants."""
+    try:
+        import torch
+    except ImportError:
+        import pytest
+        pytest.skip("torch not installed")
+    from dpsa.bio import (
+        AllAtomKinematics,
+        SE3AllAtomCrossProtFlow,
+        SeqGraphDPSAv4,
+        SqrtSimplexFlow2D,
+        rodrigues_exp,
+    )
+
+    torch.manual_seed(0)
+    # 1. Strictly Markovian Hellinger-Spherical SqrtSimplexFlow2D(p_only)
+    sf = SqrtSimplexFlow2D(m=32, hidden=32, depth=2).eval()
+    p_sim = torch.softmax(torch.randn(4, 32), dim=-1)
+    proto_u = torch.rand(32, 2) * 0.6 + 0.5
+    loss_v = sf.loss(p_sim, proto_u, torch.rand(4) * 1.2, torch.rand(4) * 0.4 + 0.9)
+    assert torch.isfinite(loss_v)
+    ys = sf.sample_mc(p_sim, proto_u, mc=8, n_steps=4)
+    assert ys.shape == (4, 8, 2)
+    assert float(ys[..., 0].min().item()) >= -1e-6
+    assert float(ys[..., 1].min().item()) >= 0.4499
+
+    # 2. Exact float64 All-Atom SE(3) x T^4 Equivariance & Kinematics (< 1e-12!)
+    kin = AllAtomKinematics().double().eval()
+    aa_flow = SE3AllAtomCrossProtFlow(cond_dim=16, dim=36, depth=2, n_heads=3).double().eval()
+    B, L = 1, 8
+    R0 = rodrigues_exp(torch.randn(B, L, 3, dtype=torch.float64) * 0.4)
+    t0 = torch.randn(B, L, 3, dtype=torch.float64) * 5.0
+    chi0 = (torch.rand(B, L, 4, dtype=torch.float64) * 2.0 - 1.0) * 3.14
+    Rs = rodrigues_exp(torch.randn(B, L, 3, dtype=torch.float64) * 0.4)
+    ts = t0 + torch.randn(B, L, 3, dtype=torch.float64) * 1.5
+    chis = (torch.rand(B, L, 4, dtype=torch.float64) * 2.0 - 1.0) * 3.14
+    aa_idx = torch.randint(0, 20, (B, L))
+    cond = torch.randn(B, L, 16, dtype=torch.float64)
+    nat = torch.zeros(B, L, L, dtype=torch.float64)
+    msk = torch.ones(B, L, dtype=torch.float64)
+    s_t = torch.tensor([0.45], dtype=torch.float64)
+    Q, _ = torch.linalg.qr(torch.randn(3, 3, dtype=torch.float64))
+    if torch.linalg.det(Q) < 0:
+        Q[:, 0] *= -1.0
+    shift = torch.randn(1, 1, 3, dtype=torch.float64) * 19.0
+    with torch.no_grad():
+        vt1, vw1, vc1 = aa_flow(Rs, ts, chis, R0, t0, chi0, cond, nat, msk, s_t)
+        Rs_rot = torch.einsum("ij,bljk->blik", Q, Rs)
+        ts_rot = torch.einsum("ij,blj->bli", Q, ts) + shift
+        vt2, vw2, vc2 = aa_flow(
+            Rs_rot, ts_rot, chis,
+            torch.einsum("ij,bljk->blik", Q, R0),
+            torch.einsum("ij,blj->bli", Q, t0) + shift,
+            chi0, cond, nat, msk, s_t,
+        )
+        assert float((vt2 - torch.einsum("ij,blj->bli", Q, vt1)).abs().max().item()) < 1e-12
+        assert float((vw2 - vw1).abs().max().item()) < 1e-12
+        assert float((vc2 - vc1).abs().max().item()) < 1e-12
+        # All-Atom Forward Kinematics SE(3) equivariance
+        a1 = kin(Rs, ts, chis, aa_idx)
+        a2 = kin(Rs_rot, ts_rot, chis, aa_idx)
+        am = kin.atom_mask[aa_idx].double().unsqueeze(-1)
+        a1_rot = (torch.einsum("ij,blaj->blai", Q, a1) + shift.unsqueeze(2)) * am
+        assert float((a2 - a1_rot).abs().max().item()) < 1e-12
+
+    # 3. Sequence-Only Per-Residue Detailed-Balance SeqGraphDPSAv4 Conservation & DB
+    sg = SeqGraphDPSAv4(esm_dim=32, hidden=32, m_loc=8, n_heads=2).eval()
+    esm_tok = torch.randn(2, 10, 32)
+    mask = torch.ones(2, 10)
+    mask[1, 7:] = 0.0
+    inv_t = torch.tensor([0.0, -0.15])
+    with torch.no_grad():
+        h_r, _ = sg.encode_seq_graph(esm_tok, mask)
+        Q_res, pi_eq = sg.get_res_Q(h_r, inv_t)
+        J = pi_eq.unsqueeze(-1) * Q_res
+        db_err = float((J - J.transpose(-1, -2)).abs().max().item())
+        assert db_err < 1e-5
+        traj, _, _ = sg.rollout_trajectory(esm_tok, mask, inv_t, [0, 100, 200, 300], n_sub_per_hop=1)
+        assert traj.shape == (2, 4, 10, 8)
+        assert float((traj.sum(dim=-1) - 1.0).abs().max().item()) < 1e-5
+        assert float(traj.min().item()) >= 0.0
+        phys, _ = sg.extract_site_physics(esm_tok, mask)
+        assert phys.shape == (2, 10, 12) and torch.isfinite(phys).all()
 
 
 def test_cli_readme_commands_and_flags(tmp_path, capsys):

@@ -160,7 +160,7 @@ def kabsch_align_bb(bb_traj, ref_ca):
 
 def extract_domain_3d(task):
     dom_name, dom_orig_idx, is_unseen, struct80, fold_str = task
-    url = f"https://hf-mirror.com/datasets/compsciencelab/mdCATH/resolve/main/data/mdcath_dataset_{dom_name}.h5"
+    url = f"https://huggingface.co/datasets/compsciencelab/mdCATH/resolve/main/data/mdcath_dataset_{dom_name}.h5"
     for retry in range(2):
         hf = None
         try:

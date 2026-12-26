@@ -1,7 +1,7 @@
 # DPSA Reproducibility Benchmark Script (portable paths; set working directory or override ./data paths)
 """
 DPSA v1.0.0 — Pillar #4: ESM-2 Multimodal Thermodynamic Fusion + Real Wet-Lab Protein Stability Benchmarks!
-Runs on 43 H100 GPU 2 (uses HF_ENDPOINT=https://hf-mirror.com).
+Runs on H100 GPU.
 
 Four End-to-End Scientific Experiments:
   1. Extract frozen facebook/esm2_t30_150M_UR50D (640D mean + 640D std = 1280D) embeddings for ALL 4,704 mdCATH domains.
@@ -17,7 +17,7 @@ Four End-to-End Scientific Experiments:
 import os, sys, json, math, time, copy, subprocess
 os.environ["OMP_NUM_THREADS"] = "2"
 os.environ["OPENBLAS_NUM_THREADS"] = "2"
-os.environ["HF_ENDPOINT"] = "https://hf-mirror.com"
+os.environ["HF_ENDPOINT"] = "https://huggingface.co"
 os.environ["HF_HOME"] = "./data/dpsa_v10/hf_cache"
 
 import numpy as np
@@ -342,10 +342,10 @@ def dl(url, name):
         df = pd.read_parquet(p)
         df.to_csv(c, index=False)
         print("OK", name, df.shape, list(df.columns)[:12], flush=True)
-dl("https://hf-mirror.com/datasets/RosettaCommons/FireProtDB2/resolve/main/data/fireprotdb_splits_balanced_dtm.parquet", "fireprot_dtm")
-dl("https://hf-mirror.com/datasets/RosettaCommons/FireProtDB2/resolve/main/data/fireprotdb_splits_balanced_ddg.parquet", "fireprot_ddg")
-dl("https://hf-mirror.com/datasets/LiteFold/MegaScale-Tsuboyama2023/resolve/main/data/test-00000-of-00001.parquet", "megascale_test")
-dl("https://hf-mirror.com/datasets/LiteFold/MegaScale-Tsuboyama2023/resolve/main/data/train-00000-of-00002.parquet", "megascale_train0")
+dl("https://huggingface.co/datasets/RosettaCommons/FireProtDB2/resolve/main/data/fireprotdb_splits_balanced_dtm.parquet", "fireprot_dtm")
+dl("https://huggingface.co/datasets/RosettaCommons/FireProtDB2/resolve/main/data/fireprotdb_splits_balanced_ddg.parquet", "fireprot_ddg")
+dl("https://huggingface.co/datasets/LiteFold/MegaScale-Tsuboyama2023/resolve/main/data/test-00000-of-00001.parquet", "megascale_test")
+dl("https://huggingface.co/datasets/LiteFold/MegaScale-Tsuboyama2023/resolve/main/data/train-00000-of-00002.parquet", "megascale_train0")
 '''
     try:
         subprocess.run(["./anaconda3/bin/python", "-c", helper], check=False, timeout=180)

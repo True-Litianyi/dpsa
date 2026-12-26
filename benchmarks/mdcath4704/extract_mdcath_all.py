@@ -256,7 +256,7 @@ def compute_struct80(ref_ca_nm, aa_seq, is_H0, is_E0, is_C0, init_rg_nm):
 
 
 def extract_one(dom):
-    url = f"https://hf-mirror.com/datasets/compsciencelab/mdCATH/resolve/main/data/mdcath_dataset_{dom}.h5"
+    url = f"https://huggingface.co/datasets/compsciencelab/mdCATH/resolve/main/data/mdcath_dataset_{dom}.h5"
     for retry in range(2):
         hf = None
         try:

@@ -37,9 +37,17 @@ try:
         GraphDPSAv3Residue,
         SE3EquivariantFrameBlock,
         SE3CrossProtFrameFlow,
+        SqrtSimplexFlow2D,
+        AllAtomKinematics,
+        SE3AllAtomCrossProtFlow,
+        SeqGraphDPSAv4,
         bb_to_frames,
         rodrigues_exp,
         frames_to_bb,
+        rot_x,
+        wrap_angle,
+        to_sqrt_obs2d,
+        from_sqrt_obs2d,
         analytic_simplex_crps,
     )
 
@@ -73,12 +81,20 @@ try:
         "GraphDPSAv3Residue",
         "SE3EquivariantFrameBlock",
         "SE3CrossProtFrameFlow",
+        "SqrtSimplexFlow2D",
+        "AllAtomKinematics",
+        "SE3AllAtomCrossProtFlow",
+        "SeqGraphDPSAv4",
         "bb_to_frames",
         "rodrigues_exp",
         "frames_to_bb",
+        "rot_x",
+        "wrap_angle",
+        "to_sqrt_obs2d",
+        "from_sqrt_obs2d",
         "analytic_simplex_crps",
     ]
 except ImportError:
     pass
 
-__version__ = "1.0.1"
+__version__ = "2.0.0"

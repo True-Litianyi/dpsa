@@ -322,11 +322,77 @@ def verify_chignolin_and_polymer() -> None:
     assert s5["calibrated_spearman"] >= 0.89
 
 
+def verify_v20_frontiers() -> None:
+    print("\n" + "=" * 88)
+    print("6. TABLE 5 (v2.0.0): THREE GRAND SCIENTIFIC FRONTIERS (2D-JSD CLOSURE, SE3-ALLATOM, SEQGRAPH-V4)")
+    print("=" * 88)
+    f1 = load_json("v20_frontier1_3seeds.json")
+    for fam, label in [
+        ("DPSA_ESM2_GNM_SqrtFlow", "DPSA-ESM2-GNM + SqrtFlow (3s)"),
+        ("DPSA_GNM_SqrtFlow", "DPSA-GNM + SqrtFlow (3s)"),
+        ("DPSA_ThermoDB_SqrtFlow", "DPSA-ThermoDB + SqrtFlow (3s)"),
+    ]:
+        runs = [f1[f"{fam}_s{s}"] for s in (42, 123, 777)]
+        print(
+            f"  {label:30s} | RMSD={fmt_ms([r['unseen_rmsd_mae_A'] for r in runs], 3)}A "
+            f"| flEnd={fmt_ms([r['flow_end_rmsd_mae_A'] for r in runs], 3)}A "
+            f"| Rg={fmt_ms([r['unseen_rg_mae_A'] for r in runs], 3)}A "
+            f"| W1={fmt_ms([r['unseen_w1_rmsd_A'] for r in runs], 3)}A "
+            f"| 2D-JSD={fmt_ms([r['unseen_2d_jsd'] for r in runs], 5)} "
+            f"| Lat={mean_std([r['lat_unseen_300ns_ms']/1000.0 for r in runs])[0]:.2f}s"
+        )
+    assert mean_std([f1[f"DPSA_ThermoDB_SqrtFlow_s{s}"]["unseen_2d_jsd"] for s in (42, 123, 777)])[0] < 0.00155
+    assert mean_std([f1[f"DPSA_ESM2_GNM_SqrtFlow_s{s}"]["unseen_w1_rmsd_A"] for s in (42, 123, 777)])[0] < 1.66
+    assert mean_std([f1[f"DPSA_GNM_SqrtFlow_s{s}"]["unseen_w1_rmsd_A"] for s in (42, 123, 777)])[0] < 1.69
+    for s in (42, 123, 777):
+        assert f1[f"DPSA_ThermoDB_SqrtFlow_s{s}"]["db_residual"] < 1e-15
+        assert f1[f"DPSA_ThermoDB_SqrtFlow_s{s}"]["max_imag_eig"] == 0.0
+
+    f2 = load_json("v20_se3_allatom_crossprot.json")
+    for k in ("DPSA_SE3_AllAtom_Raw", "DPSA_SE3_AllAtom_Proj", "Autoreg_SE3_AllAtom_15Hop"):
+        r = f2[k]
+        print(
+            f"  {k:26s} | AllAtom-RMSD={r['unseen_allatom_rmsd_mae_A']:.3f}A | CA={r['unseen_ca_rmsd_mae_A']:.3f}A "
+            f"| Rg={r['unseen_allatom_rg_mae_A']:.3f}A | rho3D={r['unseen_allatom_rmsd_spearman']:.3f} "
+            f"| chi1/2={r['chi1_rotamer_jsd']:.4f}/{r['chi2_rotamer_jsd']:.4f} "
+            f"| Bond={r['allatom_bond_mae_A']:.4f}A | L-Chir={r['l_chirality_pct']:.2f}% | Clash={r['allatom_clash_lt18A_pct']:.4f}% "
+            f"| Lat={r['lat_all_pdbs_ms']/1000.0:.2f}s"
+        )
+    assert f2["fp64_se3_trans_err"] < 1e-13 and f2["fp64_atom14_fk_equiv_err"] < 1e-12
+    assert f2["DPSA_SE3_AllAtom_Proj"]["l_chirality_pct"] == 100.0
+    assert f2["DPSA_SE3_AllAtom_Proj"]["unseen_allatom_rmsd_mae_A"] < 3.25
+    assert f2["DPSA_SE3_AllAtom_Proj"]["unseen_allatom_rmsd_spearman"] > 0.80
+    assert f2["DPSA_SE3_AllAtom_Proj"]["allatom_clash_lt18A_pct"] < f2["Autoreg_SE3_AllAtom_15Hop"]["allatom_clash_lt18A_pct"]
+
+    f3 = load_json("v20_resgraph_esm2_ddg.json")
+    sq = f3["mdcath300_seqonly_graph_dpsa_v4"]
+    ms3 = f3["megascale_site_specific_ddg"]
+    print(
+        f"  SeqGraph-DPSA-v4 (Zero Crystal, {sq['params']:,} params): "
+        f"Pooled rho={sq['seqonly_pooled_res_spearman']:.3f}, Hotspot rho={sq['seqonly_within_prot_hotspot_spearman']:.3f} "
+        f"(379K={sq['seqonly_379K_hotspot_spearman']:.3f}), DB={sq['per_res_db_residual']:.1e}, Lat={sq['lat_unseen_ms']:.0f}ms"
+    )
+    assert ms3["zero_shot"]["fusion"]["pooled_rho"] > ms3["zero_shot"]["esm2_llr"]["pooled_rho"]
+    assert ms3["zero_shot"]["fusion"]["per_wt_rho"] > ms3["zero_shot"]["esm2_llr"]["per_wt_rho"]
+    for nk in ("200", "1000", "6000"):
+        b_e = ms3["scaling"][nk]["local_esm2_llr"]
+        b_f = ms3["scaling"][nk]["local_esm2_llr_plus_site_dpsa"]
+        assert b_f["mae"][0] < b_e["mae"][0]
+        assert b_f["pooled_rho"][0] > b_e["pooled_rho"][0]
+        assert b_f["per_wt_rho"][0] > b_e["per_wt_rho"][0]
+        print(
+            f"  MegaScale ddG n={nk:4s} (51 unseen WTs): Local ESM2+LLR MAE={b_e['mae'][0]:.3f} rho={b_e['pooled_rho'][0]:.4f} -> "
+            f"+Site Graph-DPSA-v4 MAE={b_f['mae'][0]:.3f} rho={b_f['pooled_rho'][0]:.4f} (per-WT {b_e['per_wt_rho'][0]:.4f}->{b_f['per_wt_rho'][0]:.4f})"
+        )
+    print("PASS: All 3 DPSA v2.0.0 Grand Frontier assertions verified.")
+
+
 def main() -> int:
     verify_split()
     verify_mdcath4704_main()
     verify_wetlab_and_3d()
     verify_chignolin_and_polymer()
+    verify_v20_frontiers()
     print("\n" + "=" * 88)
     print("ALL REPRODUCIBILITY CHECKS AND NUMERIC ASSERTIONS PASSED.")
     print("=" * 88)
