@@ -17,6 +17,7 @@ try:
         DPSAPolymerV3,
         RPAPolymerGNN,
         SingleShot3DFlowDecoder,
+        CalibratedStressHead,
         compute_rpa_laplacian_features,
         pack_global_chem_v31,
     )
@@ -30,6 +31,15 @@ try:
         DPSAThermal,
         DPSAArrheniusCrossDomain,
         DPSAGNMCRPSModel,
+        Continuous2DGMMHead,
+        DPSAThermoDBModel,
+        ResidueContactGNN,
+        GraphDPSAv3Residue,
+        SE3EquivariantFrameBlock,
+        SE3CrossProtFrameFlow,
+        bb_to_frames,
+        rodrigues_exp,
+        frames_to_bb,
         analytic_simplex_crps,
     )
 
@@ -45,6 +55,7 @@ try:
         "DPSAPolymerV3",
         "RPAPolymerGNN",
         "SingleShot3DFlowDecoder",
+        "CalibratedStressHead",
         "compute_rpa_laplacian_features",
         "pack_global_chem_v31",
         "DPSABio",
@@ -56,9 +67,18 @@ try:
         "DPSAThermal",
         "DPSAArrheniusCrossDomain",
         "DPSAGNMCRPSModel",
+        "Continuous2DGMMHead",
+        "DPSAThermoDBModel",
+        "ResidueContactGNN",
+        "GraphDPSAv3Residue",
+        "SE3EquivariantFrameBlock",
+        "SE3CrossProtFrameFlow",
+        "bb_to_frames",
+        "rodrigues_exp",
+        "frames_to_bb",
         "analytic_simplex_crps",
     ]
 except ImportError:
     pass
 
-__version__ = "0.8.1"
+__version__ = "1.0.0"

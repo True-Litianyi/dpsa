@@ -17,10 +17,10 @@ Key Theoretical Upgrade (Colored-Laplacian Graph-RPA Theorem):
   zero-shot Cyclic Ring) and 0.0358 full-3D volume Seg MAE when paired with SingleShot3DFlowDecoder
   (6.31M total params; 232.3 ms MC=4 / 81.8 ms MC=1 at L=32 vs. 2,661 ms 3D-CFM).
 
-  Numerical Distinction: On 3D spatial polymer fields (G^3 coupled simplexes), `coupled_substep` integrates
-  the state-dependent Metzler master equation via a damped explicit Euler step (`dt_eff = tanh(dt*rate)`),
-  preserving row-sum mass conservation & non-negativity at O(G^3 m r) cost — distinct from the exact linear
-  matrix-exponential semigroup `exp(tau Q(u))` used in single-simplex protein dynamics (`dpsa/bio.py`).
+  Numerical Integrator (v1.0.0 Upgrade): `coupled_substep` supports BOTH exact Exponential Time Differencing
+  (`integrator="etd1"`, default in v1.0.0 — exact `exp(-dt * exit_rate)` survival & `phi_1` inflow giving
+  machine-precision mass conservation & strict positivity for ANY `dt > 0` without heuristic damping) AND
+  legacy damped Euler (`integrator="euler"`) for backward compatibility with v0.8.x checkpoints.
 """
 
 import math
@@ -152,11 +152,12 @@ class RPAPolymerGNN(nn.Module):
 class DPSAPolymerV3(nn.Module):
     """Dual-Scale Graph-RPA 3-species universal polymer semigroup with matrix-free O(G^3 m r) Metzler Q."""
 
-    def __init__(self, in_dim=18, gchem_dim=29, ctrl_dim=48, m=64, rank=24, hidden=160, force_ckpt=False):
+    def __init__(self, in_dim=18, gchem_dim=29, ctrl_dim=48, m=64, rank=24, hidden=160, force_ckpt=False, integrator="etd1"):
         super().__init__()
         self.m = m
         self.rank = rank
         self.force_ckpt = force_ckpt
+        self.integrator = integrator
         self.gnn = RPAPolymerGNN(node_dim=11, gchem_dim=gchem_dim, out_dim=ctrl_dim)
         self.phi_net = nn.Sequential(nn.Linear(in_dim, hidden), nn.SiLU(), nn.Linear(hidden, hidden), nn.SiLU(), nn.Linear(hidden, m))
         self.psi_net = nn.Sequential(nn.Linear(in_dim, hidden), nn.SiLU(), nn.Linear(hidden, hidden), nn.SiLU(), nn.Linear(hidden, m))
@@ -180,7 +181,7 @@ class DPSAPolymerV3(nn.Module):
     def encode_psi_raw(self, y):
         return F.softplus(self.psi_net(y).float()) + 1e-4
 
-    def coupled_substep(self, p, u_chem, dt_sub):
+    def coupled_substep(self, p, u_chem, dt_sub, override_integrator=None):
         B, G, _, _, m = p.shape
         px_p, px_m = torch.roll(p, -1, 1), torch.roll(p, 1, 1)
         py_p, py_m = torch.roll(p, -1, 2), torch.roll(p, 1, 2)
@@ -197,6 +198,7 @@ class DPSAPolymerV3(nn.Module):
         U_raw = self.q_u(h).view(B, G, G, G, m, self.rank)
         V_raw = self.q_v(h).view(B, G, G, G, m, self.rank)
         gate_raw = self.q_gate(h)
+        mode = override_integrator or self.integrator
 
         with torch.amp.autocast("cuda", enabled=False):
             p32 = p.float()
@@ -210,6 +212,14 @@ class DPSAPolymerV3(nn.Module):
 
             dt_v = dt_sub.float().view(B, 1, 1, 1, 1)
             dt_exit = dt_v * exit_rate
+            if mode == "etd1":
+                surv = torch.exp(-dt_exit)
+                phi1 = torch.where(dt_exit > 1e-5, -torch.expm1(-dt_exit) / dt_exit.clamp(min=1e-8), 1.0 - 0.5 * dt_exit + (dt_exit * dt_exit) / 6.0)
+                p_eff = p32 * (dt_v * phi1)
+                inflow_base = torch.matmul(p_eff * gate, B_off)
+                c_flux = torch.einsum("bxyzi,bxyzir->bxyzr", p_eff, lam)
+                inflow_lr = torch.einsum("bxyzr,bxyzjr->bxyzj", c_flux, W) - p_eff * diag_lw
+                return (p32 * surv + inflow_base + inflow_lr).clamp(min=1e-12)
             scale = (0.95 * torch.tanh(dt_exit / 0.95)) / (dt_exit + 1e-8)
             p_eff = p32 * (dt_v * scale)
 
@@ -290,3 +300,19 @@ class SingleShot3DFlowDecoder(nn.Module):
             s = torch.full((B, 1), (k + 0.5) * ds, device=p_grid.device)
             x = x + ds * self.forward(x, p_grid, u_chem, s)
         return x
+
+
+class CalibratedStressHead(nn.Module):
+    """DPSA v1.0.0 Topology- & Chemistry-Calibrated Internal Chain-Stretch Stress Predictor."""
+
+    def __init__(self, m=64, gchem_dim=29):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Linear(m + gchem_dim + 2, 128), nn.LayerNorm(128), nn.SiLU(), nn.Dropout(0.10),
+            nn.Linear(128, 64), nn.LayerNorm(64), nn.SiLU(),
+            nn.Linear(64, 1),
+        )
+
+    def forward(self, p_mean, gchem, base_bs, seg_pred):
+        inp = torch.cat([p_mean, gchem, base_bs.unsqueeze(-1), seg_pred.unsqueeze(-1)], dim=-1)
+        return base_bs + 0.25 * torch.tanh(self.net(inp).squeeze(-1))

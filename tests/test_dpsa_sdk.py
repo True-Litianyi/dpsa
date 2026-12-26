@@ -1,4 +1,4 @@
-"""Unit & integration test suite for the DPSA v0.8.1 CPU SDK, Batch CSV Screener, Spec Report & Workbench Server."""
+"""Unit & integration test suite for the DPSA v1.0.0 SDK, Physics Invariants, Batch Screener, Spec Report & Workbench Server."""
 
 import json
 import threading
@@ -105,7 +105,7 @@ def test_rest_api_and_workbench_roundtrip():
 
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/health") as r:
             h = json.loads(r.read().decode("utf-8"))
-        assert h["status"] == "ok" and h["m"] == 64 and h["sdk_version"] == "0.8.1"
+        assert h["status"] == "ok" and h["m"] == 64 and h["sdk_version"] == "1.0.0"
 
         req = urllib.request.Request(
             f"http://127.0.0.1:{port}/v1/batch",
@@ -129,3 +129,64 @@ def test_rest_api_and_workbench_roundtrip():
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_v10_torch_physics_invariants():
+    """Verify v1.0.0 exact Detailed Balance (~1e-16), ETD-1 conservation at large dt, and exact SE(3) equivariance."""
+    import pytest
+    torch = pytest.importorskip("torch")
+    from dpsa.bio import DPSAThermoDBModel, GraphDPSAv3Residue, SE3CrossProtFrameFlow, rodrigues_exp
+    from dpsa.polymer_v3 import DPSAPolymerV3
+
+    torch.manual_seed(0)
+    # 1. Exact Detailed Balance + Zero Equilibrium Entropy Production + 100% Real Spectrum
+    tdb = DPSAThermoDBModel(struct_dim=16, m=32, n_basis=4, rank=4, hidden=32).eval()
+    inv = tdb.verify_detailed_balance(torch.randn(2, 16), torch.tensor([0.0, -0.15]))
+    assert inv["db_residual"] < 1e-13
+    assert inv["eq_entropy_prod"] < 1e-24
+    assert inv["max_imag_eig"] < 1e-12
+    assert inv["stationarity_err"] < 1e-13
+
+    # 2. Exact ETD-1 Polymer Mass Conservation even at huge dt = 5.0
+    poly = DPSAPolymerV3(m=16, rank=4, hidden=32, integrator="etd1").eval()
+    p0 = torch.softmax(torch.randn(1, 4, 4, 4, 16), dim=-1)
+    u = torch.randn(1, 48)
+    p1 = poly.coupled_substep(p0, u, torch.tensor([[5.0]]))
+    assert float((p1.sum(dim=-1) - 1.0).abs().max().item()) < 1e-5
+    assert float(p1.min().item()) > 0.0
+
+    # 3. Exact Graph-DPSA-v3 Per-Residue ETD-1 Conservation
+    gd = GraphDPSAv3Residue(rf_dim=30, glob_dim=16, m_loc=16, hidden=32).eval()
+    p_r = torch.softmax(torch.randn(1, 12, 16), dim=-1)
+    h_r = torch.randn(1, 12, 32)
+    adj = torch.eye(12).unsqueeze(0)
+    p_r1 = gd.etd1_substep(p_r, h_r, adj, adj, torch.tensor([0.0]), dt_val=2.5)
+    assert float((p_r1.sum(dim=-1) - 1.0).abs().max().item()) < 1e-5
+
+    # 4. Exact SE(3) Equivariance of SE3CrossProtFrameFlow in float64 (< 1e-12!)
+    se3 = SE3CrossProtFrameFlow(cond_dim=16, dim=32, depth=2, n_heads=2).double().eval()
+    B, L = 1, 10
+    R0 = rodrigues_exp(torch.randn(B, L, 3, dtype=torch.float64) * 0.4)
+    t0 = torch.randn(B, L, 3, dtype=torch.float64) * 5.0
+    Rs = rodrigues_exp(torch.randn(B, L, 3, dtype=torch.float64) * 0.4)
+    ts = t0 + torch.randn(B, L, 3, dtype=torch.float64) * 2.0
+    cond = torch.randn(B, L, 16, dtype=torch.float64)
+    nat = torch.zeros(B, L, L, dtype=torch.float64)
+    msk = torch.ones(B, L, dtype=torch.float64)
+    s_t = torch.tensor([0.5], dtype=torch.float64)
+    Q, _ = torch.linalg.qr(torch.randn(3, 3, dtype=torch.float64))
+    if torch.linalg.det(Q) < 0:
+        Q[:, 0] *= -1.0
+    shift = torch.randn(1, 1, 3, dtype=torch.float64) * 17.0
+    with torch.no_grad():
+        vt1, vw1 = se3(Rs, ts, R0, t0, cond, nat, msk, s_t)
+        vt2, vw2 = se3(
+            torch.einsum("ij,bljk->blik", Q, Rs),
+            torch.einsum("ij,blj->bli", Q, ts) + shift,
+            torch.einsum("ij,bljk->blik", Q, R0),
+            torch.einsum("ij,blj->bli", Q, t0) + shift,
+            cond, nat, msk, s_t,
+        )
+        vt1_rot = torch.einsum("ij,blj->bli", Q, vt1)
+        assert float((vt2 - vt1_rot).abs().max().item()) < 1e-12
+        assert float((vw2 - vw1).abs().max().item()) < 1e-12
