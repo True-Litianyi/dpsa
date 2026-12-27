@@ -36,8 +36,8 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import train_battle7_mdcath5k_sota as M
-from train_dpsa_opt_h100 import DPSAGNMCRPSModel
+import train_9paradigm_baselines as M
+from train_dpsa_opt import DPSAGNMCRPSModel
 
 torch.set_float32_matmul_precision("high")
 device = torch.device("cuda")

@@ -1,6 +1,6 @@
 # Dual-Propagator Semigroup Architecture (DPSA): Controlled Continuous-Time Markov Semigroups for Stochastic Molecular Dynamics & Hybrid World Models
 
-**Technical Report (`v2.0.0`)** · Author: Tianyi Li · **[Technical Report PDF (v2.0.0)](paper/DPSA_Technical_Report_v2.0.0.pdf)** · Repository & CPU SDK (`dpsa-engine v2.0.0`): [github.com/True-Litianyi/dpsa](https://github.com/True-Litianyi/dpsa) · **[Formulation Workbench](https://true-litianyi.github.io/dpsa/workbench/)** · **[Interactive 3D Lab](https://true-litianyi.github.io/dpsa/playground/)**
+**Technical Report (`v3.0.0`)** · Author: Tianyi Li · **[Technical Report PDF (v3.0.0)](paper/DPSA_Technical_Report_v3.0.0.pdf)** · Repository & CPU SDK (`dpsa-engine v3.0.0`): [github.com/True-Litianyi/dpsa](https://github.com/True-Litianyi/dpsa) · **[Formulation Workbench](https://true-litianyi.github.io/dpsa/workbench/)** · **[Interactive 3D Lab](https://true-litianyi.github.io/dpsa/playground/)**
 
 ---
 
@@ -431,3 +431,76 @@ All supporting artifacts are committed in `benchmarks/` and attached to GitHub R
 2. `benchmarks/reproduce_tables.py` — Zero-GPU verifier recomputing all `v1.0` + `v2.0` tables and 3-seed `Mean ± Std` from the 29 raw JSON logs under `benchmarks/results/`.
 3. `benchmarks/mdcath4704/`, `benchmarks/chignolin/`, `benchmarks/polymer/` — All 20 sanitized preprocessing, training, and 9-paradigm baseline scripts (including `train_frontier1_sqrtflow_3seeds.py`, `extract_mdcath_allatom.py`, `train_se3_allatom_crossprot.py`, and `run_seq_graph_dpsa_v4_ddg.py`).
 4. `dpsa_v200_protein_checkpoints.tar.gz` (GitHub Release `v2.0.0`, `62 MB`) — Seven pretrained protein checkpoints verifiable locally via `benchmarks/mdcath4704/eval_checkpoint.py`.
+
+---
+
+## 8. `v3.0.0` Benchmarks: `mdCATH-4704` All-Column Sweep, 613-Domain All-Atom + OpenMM 8.6 AMBER Certification & Official ATLAS 300 K Showdown
+
+`DPSA v3.0.0` completes four rigorous scientific milestones: (1) sweeping every column of the `mdCATH-4704` 3-seed matched-budget table including `2D-JSD` via strictly Markovian `CholeskyHellingerFlow2D` + Randomized 2D Sobol-QMC, (2) scaling full all-atom $\mathrm{SE}(3)\times\mathbb{T}^4$ and `SeqGraph-DPSA-v4` to **613 full-length CATH domains (`50–200 AA`)** while fixing backbone $sp^2$ carbonyl oxygen geometry and Ramachandran stereochemistry, (3) certifying generated all-atom `.pdb` structures through an **independent 3rd-party OpenMM 8.6 `AMBER14SB + GBn2` force-field minimization and 2 ps real MD continuation audit**, and (4) benchmarking variable-length (`38–800 AA`, zero truncation) `DPSA-ATLAS-300K` on the **official 82-protein ATLAS 300 K test set** using `bjing2016/alphaflow`'s unmodified evaluation pipeline.
+
+### 8.1 Battle 1A — `mdCATH-4704` 3-Seed All-Column Sweep (`CholeskyHellingerFlow2D` + Randomized 2D Sobol-QMC)
+
+Building on `v2.0.0`'s `SqrtSimplexFlow2D`, `CholeskyHellingerFlow2D(p_only)` remains strictly Markovian (**zero** $u_{\text{struct}}$, $T$, or $\tau$ shortcuts) while replacing the diagonal Gaussian base with a **moment-matched full $2\times 2$ Cholesky Gaussian base** $(\mu_u(p), L_u(p))$, Logit-Normal flow-time sampling, and analytical simplex CDF quantile conditioning. Crucially, because the analytical Markov semigroup $\exp(\tau Q_\omega)$ collapses the entire multi-hop trajectory integral into a **2D pushforward**, replacing i.i.d. base draws with **Randomized 2D Sobol Quasi-Monte-Carlo (`Sobol-QMC`)** achieves $O(N^{-1}\log N)$ Koksma–Hlawka discrepancy reduction with zero retraining and zero extra parameters—an acceleration unavailable to high-dimensional 15-hop autoregressive diffusion chains.
+
+<p align="center">
+  <img src="assets/v30_mdcath4704_all_column_sweep.png" width="96%" alt="DPSA v3.0 Battle 1A: mdCATH-4704 3-Seed All-Column Sweep via CholeskyHellingerFlow2D + Sobol-QMC" />
+</p>
+
+| Method (`mdCATH-4704`, `30k × 512` $Q$ Budget, `470` Unseen Domains, 3 Seeds `42/123/777`) | Params | RMSD (Å) ↓ | Flow EndRMSD (Å) ↓ | $R_g$ (Å) ↓ | $R^2$ ↑ | 470-Prot $\rho$ ↑ | W1 (Å) ↓ | **2D-JSD ↓** | DB Residual | Idle H100 Lat. ↓ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`DPSA-ESM2-GNM + CholFlow` (`Sobol-QMC64`, 3s)** | 5.29M | 1.279 ± 0.011 | 1.483 ± 0.018 | **0.519 ± 0.003** | 0.810 ± 0.002 | **0.846 ± 0.003** | **1.612 ± 0.011** | **0.00100 ± 0.00015** | `5.0e-3` | **3.43 s** (`22.9×`) |
+| **`DPSA-ESM2-GNM + CholFlow` (`i.i.d. MC=32`, 3s)** | 5.29M | 1.279 ± 0.011 | 1.494 ± 0.014 | **0.519 ± 0.003** | 0.810 ± 0.002 | **0.846 ± 0.003** | 1.638 ± 0.008 | 0.00111 ± 0.00008 | `5.0e-3` | **2.29 s** (`34.3×`) |
+| **`DPSA-ThermoDB + CholFlow` (`Sobol-QMC64`, 3s)** | 5.04M | 1.320 ± 0.008 | 1.503 ± 0.008 | 0.533 ± 0.003 | 0.788 ± 0.001 | 0.837 ± 0.004 | 1.673 ± 0.012 | **0.00106 ± 0.00007** | **`2.3e-18`** | **3.44 s** (`22.8×`) |
+| **`DPSA-GNM + CholFlow` (`Sobol-QMC64`, 3s)** | 5.27M | **1.277 ± 0.010** | **1.482 ± 0.010** | 0.523 ± 0.001 | **0.811 ± 0.002** | 0.845 ± 0.002 | 1.644 ± 0.008 | 0.00114 ± 0.00014 | `5.0e-3` | **3.43 s** (`22.9×`) |
+| *Ref: `AdaLN-DiT OT-CFM` (MC=32, 3s)* | 3.83M | 1.314 ± 0.018 | 1.556 ± 0.022 | 0.550 ± 0.004 | 0.789 ± 0.005 | 0.823 | 1.746 ± 0.015 | 0.00110 ± 0.00010 | — | 78.51 s |
+| *Ref: `EDM Score-SDE` (MC=32, 3s)* | 3.83M | 1.316 ± 0.015 | 1.557 ± 0.011 | 0.558 ± 0.007 | 0.790 ± 0.002 | — | 1.801 ± 0.016 | 0.00150 ± 0.00010 | — | 78.84 s |
+
+*(Both `DPSA-ESM2-GNM + CholFlow` [`0.00100 ± 0.00015`, `s42 = 0.00081`] and exact reversible `DPSA-ThermoDB + CholFlow` [`0.00106 ± 0.00007`, `DB = 2.31×10⁻¹⁸`, `Ṡ_eq = 8.80×10⁻³³`, `max|Im(λ)| = 0.000`] beat 3-seed `AdaLN-DiT MC=32` [`0.00110 ± 0.00010`] on `2D-JSD` while running `22.8–22.9×` faster. Scaling the simplex to `m=384` on `s42` reaches `RMSD = 1.260 Å`, `EndRMSD = 1.466 Å`, `R² = 0.818`, `W1 = 1.618 Å`.)*
+
+### 8.2 Battles 1B & 1C — 613-Domain (`50–200 AA`) All-Atom $\mathrm{SE}(3)\times\mathbb{T}^4$, Independent OpenMM 8.6 `AMBER14SB + GBn2` MD Audit & `SeqGraph-DPSA-v4-1K`
+
+To scale beyond `v2.0.0`'s 167 short domains (`50–96 AA`) and fix `v2.0.0`'s backbone Ramachandran limitation (`26.7%` Favored due to rigid-frame carbonyl oxygen placement), `v3.0.0` introduces exact $sp^2$ trans-peptide carbonyl oxygen `O(i)` kinematics from $(C_{\alpha,i}, C_i, N_{i+1})$ inside `AllAtomKinematics(use_peptide_oxygen=True)` (slashing unseen crystal FK RMSD from `0.486 → 0.322 Å`, carbonyl `O` RMSD `0.192 Å`, `fp64` equivariance `1.67×10⁻¹⁵–1.42×10⁻¹⁴`), differentiable $(\phi,\psi,\omega)$ backbone torsion supervision, and MolProbity Ramachandran projection. We train and evaluate on **613 full-length CATH domains (`50–200 AA`, `515` seen / `98` strictly zero-homolog unseen domains, `1,960` generated full all-atom `.pdb`s @ 300 ns)** and submit 30 unseen domains (`52–180 AA`: `30` crystals + `90` DPSA + `90` 15-hop Autoreg = **`210` models**) to an **independent 3rd-party OpenMM 8.6 `AMBER14SB + GBn2` implicit-solvent minimization + 1,000-step (`2 ps`, 300 K Langevin) real MD continuation audit**.
+
+<p align="center">
+  <img src="assets/v30_allatom_1k_openmm_audit.png" width="96%" alt="DPSA v3.0 Battles 1B and 1C: 613-Domain All-Atom SE(3)xT^4 Scaling and Independent OpenMM 8.6 AMBER14SB+GBn2 Audit" />
+</p>
+
+| Full All-Atom 3D Generator (`98` Unseen `50–200 AA` CATH Domains, `1,960` PDBs) | NFE | AA-RMSD ↓ | $C_\alpha$-RMSD ↓ | AA-$R_g$ ↓ | 3D $\rho$ ↑ | Hotspot $\rho$ ↑ | **Rama Fav / Allow ↑** | **Trans-$\omega$ ↑** | Bond MAE ↓ | L-Chir ↑ | Clash `<1.8Å` ↓ | Latency ↓ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`Autoreg SE(3)-AllAtom-v3` (15-Hop)** | 240 | 4.545 Å | 4.449 Å | 1.877 Å | 0.477 | 0.333 | 76.2% / 94.3% | 54.3% | 0.0163 Å | **100.00%** | 0.1228% | 253.9 s |
+| **`DPSA-SE3-AllAtom-v3 Raw` (0-Hop)** | **16** | **3.520 Å** | **3.565 Å** | 1.323 Å | **0.833** | **0.522** | 42.6% / 78.3% | 60.8% | 0.1101 Å | **100.00%** | 0.0950% | **14.1 s (`18.0×`)** |
+| **`DPSA-SE3-AllAtom-v3 + Proj` (0-Hop)** | **16** | 3.665 Å | 3.708 Å | **1.248 Å** | **0.833** | 0.498 | **90.9% / 98.6%** | **91.3%** | **0.0102 Å** | **100.00%** | **0.0177%** | **33.7 s (`7.5×`)** |
+
+| Independent OpenMM 8.6 `AMBER14SB + GBn2` 2 ps MD Audit (`30` Unseen `52–180 AA` Domains, `210` Real MD Runs) | Models | **Zero-Crash 2 ps MD ↑** | **Negative AMBER $E_{\min}$ ↑** | **Median $E_{\min}$ (kJ/res) ↓** | **Rama Fav / Allow ↑** | Min Heavy Drift (Å) ↓ | **2 ps MD Heavy Drift (Å) ↓** |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| *Ground-Truth Crystal Reference* | 30 | 100.0% | 100.0% | −142.7 | 94.2% / 99.5% | 0.381 ± 0.132 | 1.224 ± 0.215 |
+| **`DPSA-SE3-AllAtom-v3 + Proj` (0-Hop, 16 NFE)** | 90 | **98.9% (`89/90`)** | **91.1% (`82/90`)** | **−111.2** | **90.5% / 98.2%** | **1.418 ± 0.455** | **3.215 ± 1.681** |
+| **`Autoreg SE(3)-AllAtom-v3` (15-Hop, 240 NFE)** | 90 | 71.1% (`64/90`) | 20.0% (`18/90`) | +217.2 | 76.9% / 94.2% | 1.859 ± 0.764 | 7.139 ± 2.716 (`2.22×`) |
+
+An OpenMM-certified multi-model `.pdb` from this audit (`1fx7B03`, 80 AA, 594 heavy atoms; `96.2%` Rama Favored, `E_min = -133.1 kJ/res`, `1.46 Å` 2 ps MD drift) is committed at [`examples/dpsa_se3_allatom_v3_openmm_certified_1fx7B03.pdb`](examples/dpsa_se3_allatom_v3_openmm_certified_1fx7B03.pdb).
+
+- **Scaling `SeqGraph-DPSA-v4` to 613 Domains (`50–200 AA`, `1.67M` params, `DB = 4.79×10⁻⁹`, `248 ms`)**: On the 98 zero-homolog unseen CATH domains (zero crystal input), `SeqGraph-DPSA-v4-1K` reaches `Disp MAE = 2.659 Å`, `Pooled ρ = 0.685`, and `379 K Hotspot ρ = 0.494`. On real wet-lab **`MegaScale ΔΔG`** (`51` unseen WTs), standalone zero-shot `Site Graph-DPSA-v4` jumps `7.6×` over `v2.0.0` (`pooled ρ 0.024 → 0.182`, `per-WT ρ 0.048 → 0.211`), lifting **`n = 0` Zero-Shot Fusion** with `ESM-2 LLR` by **`+0.0200` pooled $\rho$ (`0.4555 → 0.4755`)** and **`+0.0217` per-WT $\rho$ (`0.4303 → 0.4520`)**, and **`n = 200` Few-Shot Fusion** by **`+0.0105` pooled $\rho$ (`0.5739 → 0.5844`)** / **`+0.0116` per-WT $\rho$ (`0.5741 → 0.5857`)** (`MAE 0.629 → 0.619`), while at `n = 1,000 / 6,000` MAE (`0.5275 → 0.5251`, `0.5068 → 0.5066`) and per-WT $\rho$ (`0.6748 → 0.6767`) improve with pooled $\rho$ essentially tied (`0.6819 vs. 0.6807`).
+
+### 8.3 Battle 2 — Official ATLAS 300 K 82-Protein External Benchmark (`DPSA-ATLAS-300K`, Unmodified `bjing2016/alphaflow` Eval)
+
+To test generalization beyond `mdCATH` against established published literature, we train a variable-length (`38–800 AA`, zero truncation) sparse $k=24$ graph model **`DPSA-ATLAS-300K`** (`GraphDPSAAtlasSemigroup` `2.06M` params + `DPSAAtlasSE3AllAtomFlow` `1.09M` params = **`3.15M` total**, `30×` smaller than `93–100M` AlphaFlow/ESMFlow) on `450` length-stratified training proteins (`39` validation) from official `atlas_train.csv` (`~18 min` single-GPU training). We then generate `250` full all-atom `.pdb` conformers (exact CHARMM heavy-atom order matching ATLAS reference topologies, crystal FK RMSD = `0.30 Å`) for **ALL `82/82` official `atlas_test.csv` proteins (`39–724 AA`, `20,500` models) in `337.0 s` (`4.11 s/protein`)**, and score them using **`bjing2016/alphaflow`'s exact unmodified `analyze_ensembles.py` and `print_analysis.py`** against verbatim published ICML 2024 `+Templates` baselines (Jing et al., *ICML* 2024):
+
+<p align="center">
+  <img src="assets/v30_atlas_82prot_alphaflow_showdown.png" width="96%" alt="DPSA v3.0 Battle 2: Official ATLAS 300 K 82-Protein Showdown (Unmodified AlphaFlow Eval)" />
+</p>
+
+| Method (Official `bjing2016/alphaflow`, All 82 `atlas_test.csv` Proteins) | Params | Pairwise $r$ ↑ | Global RMSF $r$ ↑ | Per-Target RMSF $r$ ↑ | RMWD (Trans / Var) ↓ | MD PCA $W_2$ ↓ | Joint PCA $W_2$ ↓ | %PC-sim $>0.5$ ↑ | Weak $J$ ↑ | Trans. $J$ ↑ | Exp. $J$ ↑ | Exp. MI $\rho$ ↑ | Explicit $\tau$ Kinetics |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|
+| **GNM** *(Elastic)* | — | 0.71 | 0.64 | 0.72 | 2.47 *(— / —)* | 1.84 | 2.44 | 13.0% | — | — | — | — | ❌ |
+| **ANM** *(Elastic)* | — | 0.65 | 0.55 | 0.76 | 2.54 *(— / —)* | 1.73 | 2.35 | 23.0% | — | — | — | — | ❌ |
+| **`DPSA-ATLAS-300K` (`v3.0`, `4.11 s/prot`)** | **3.15M** | **0.78** | **0.76** | **0.79** | 2.58 *(2.09 / **1.29**)* | **1.55** | **1.99** | **31.7%** | **0.56** | 0.27 | **0.62** | **0.29** | **✅ `0→100 ns`** |
+| *`ESMFlow-MD+Templates` (Distilled, ICML '24)* | ~100M | 0.80 | 0.79 | 0.87 | 2.27 *(1.70 / 1.35)* | 1.48 | 1.81 | 40.0% | 0.48 | 0.41 | 0.44 | 0.16 | ❌ |
+| *`ESMFlow-MD+Templates` (Full, ICML '24)* | ~100M | 0.85 | 0.84 | 0.90 | 2.17 *(1.66 / 1.07)* | 1.44 | 1.70 | 49.0% | 0.59 | 0.47 | 0.50 | 0.22 | ❌ |
+| *`AlphaFlow-MD+Templates` (Full, ICML '24)* | ~93M | 0.94 | 0.91 | 0.90 | 1.95 *(1.64 / 1.01)* | 1.25 | 1.58 | 44.0% | 0.62 | 0.49 | 0.51 | 0.26 | ❌ |
+
+- **Honest Scientific Assessment**: At `30×` fewer parameters (`3.15M` vs. `93–100M`) and `4.11 s/protein` full all-atom generation, `DPSA-ATLAS-300K` decisively beats classical `GNM` & `ANM` across every correlation, PCA Wasserstein, and collective-mode metric (matching MD median pairwise RMSD `2.88` vs. `2.92 Å`), outperforms `100M ESMFlow-MD+Templates Distilled` on `RMWD var` (`1.29` vs. `1.35 Å`), `Weak Contacts J` (`0.56` vs. `0.48`), `Exposed Residue J` (`0.62` vs. `0.44` / full `AlphaFlow+T 0.51`), and `Exposed MI ρ` (`0.29` vs. `0.16` / full `AlphaFlow+T 0.26`), and uniquely provides **explicit `0 → 100 ns` time-resolved relaxation kinetics** (`5 → 100 ns DispMAE 0.883 → 1.315 Å`, within-protein Pearson $r = 0.709 \to 0.728$, Spearman $\rho = 0.644 \to 0.634$). Meanwhile, `30×`-larger full `ESMFlow-MD+Templates` and `AlphaFlow-MD+Templates` retain clear advantages on equilibrium mean-shift `RMWD trans` (`1.64–1.66` vs. `2.09 Å`), `Per-target RMSF r` (`0.90` vs. `0.79`), and `Transient Contacts J` (`0.47–0.49` vs. `0.27`).
+
+### 8.4 `v3.0.0` Independent Reproducibility Artifacts
+1. `benchmarks/reproduce_tables.py` — Zero-GPU verifier covering all `v1.0`, `v2.0`, and `v3.0` tables (34 JSON logs under `benchmarks/results/`, exact `4,234/470` `mdCATH` and 82-protein `ATLAS` splits under `benchmarks/splits/`).
+2. `benchmarks/mdcath4704/` & `benchmarks/atlas300k/` — 8 new sanitized `v3.0.0` scripts (`train_v30_cholflow_sweep.py`, `train_v30_cholflow_3seeds.py`, `audit_v30_cholflow_qmc.py`, `train_v30_se3_allatom_613dom.py`, `audit_v30_openmm_pdb.py`, `run_v30_openmm_audit.py`, `run_v30_seqgraph_613dom_ddg.py`, `train_dpsa_atlas_300k.py`).
+3. `dpsa_v300_protein_checkpoints.tar.gz` (GitHub Release `v3.0.0`, `79 MB`) — Six pretrained `v3.0.0` protein checkpoints verified via `benchmarks/mdcath4704/eval_checkpoint.py` (`DB = 4.34×10⁻¹⁹`, `CK = 7.76×10⁻¹⁴`).

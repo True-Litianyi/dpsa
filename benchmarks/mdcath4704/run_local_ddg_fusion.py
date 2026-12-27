@@ -21,7 +21,7 @@ from transformers import AutoTokenizer, EsmForMaskedLM
 
 sys.path.insert(0, "./data/mdcath4704")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from train_v10_thermodb_gmm import DPSAThermoDBModel, spearman_tie
+from train_thermodb_gmm import DPSAThermoDBModel, spearman_tie
 from run_v10_esm2_wetlab import compute_md_thermo_features, fit_eval_mlp_regressor
 
 torch.set_float32_matmul_precision("high")

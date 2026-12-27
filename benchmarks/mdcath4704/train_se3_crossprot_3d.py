@@ -37,7 +37,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from train_v10_graph_dpsa_rmsf import GraphDPSAv3Residue, build_residue_features, spearman_tie
+from train_graph_dpsa_rmsf import GraphDPSAv3Residue, build_residue_features, spearman_tie
 
 torch.set_float32_matmul_precision("high")
 device = torch.device("cuda")

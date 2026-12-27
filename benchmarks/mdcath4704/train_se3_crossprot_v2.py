@@ -13,8 +13,8 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from train_v10_graph_dpsa_rmsf import GraphDPSAv3Residue, build_residue_features, spearman_tie
-from train_v10_se3_crossprot_3d import (
+from train_graph_dpsa_rmsf import GraphDPSAv3Residue, build_residue_features, spearman_tie
+from train_se3_crossprot_3d import (
     bb_to_frames, rodrigues_exp, frames_to_bb, backbone_geom_project_gpu,
     SE3CrossProtFrameFlow, kabsch_rmsd_masked, write_backbone_pdb,
 )

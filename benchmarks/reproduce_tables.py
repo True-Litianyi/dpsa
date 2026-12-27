@@ -387,12 +387,114 @@ def verify_v20_frontiers() -> None:
     print("PASS: All 3 DPSA v2.0.0 Grand Frontier assertions verified.")
 
 
+def verify_v30_frontiers() -> None:
+    print("\n" + "=" * 88)
+    print("7. TABLE 6 (v3.0.0): ALL-COLUMN SWEEP, 613-DOM ALL-ATOM + OPENMM 8.6 AUDIT & ATLAS 300K")
+    print("=" * 88)
+    f1 = load_json("v30_frontier1_cholflow_3seeds.json")
+    iid = f1["iid_mc32_3seeds"]
+    qmc_s42 = f1["sobol_qmc_s42_audit"]
+    qmc_rest = f1["sobol_qmc_s123_s777"]
+    for fam, label in [
+        ("DPSA_ESM2_GNM_CholFlow", "DPSA-ESM2-GNM + CholFlow QMC64"),
+        ("DPSA_GNM_CholFlow", "DPSA-GNM + CholFlow QMC64"),
+        ("DPSA_ThermoDB_CholFlow", "DPSA-ThermoDB + CholFlow QMC64"),
+    ]:
+        runs = [iid[f"{fam}_s{s}"] for s in (42, 123, 777)]
+        q64_w1 = [qmc_s42[fam]["sobol_qmc64"]["w1"], qmc_rest[f"{fam}_s123"]["sobol_qmc64"]["unseen_w1_rmsd_A"], qmc_rest[f"{fam}_s777"]["sobol_qmc64"]["unseen_w1_rmsd_A"]]
+        q64_jsd = [qmc_s42[fam]["sobol_qmc64"]["jsd2d"], qmc_rest[f"{fam}_s123"]["sobol_qmc64"]["unseen_2d_jsd"], qmc_rest[f"{fam}_s777"]["sobol_qmc64"]["unseen_2d_jsd"]]
+        q64_end = [qmc_s42[fam]["sobol_qmc64"]["flEnd"], qmc_rest[f"{fam}_s123"]["sobol_qmc64"]["flow_end_rmsd_mae_A"], qmc_rest[f"{fam}_s777"]["sobol_qmc64"]["flow_end_rmsd_mae_A"]]
+        print(
+            f"  {label:32s} | RMSD={fmt_ms([r['unseen_rmsd_mae_A'] for r in runs], 3)}A "
+            f"| End={fmt_ms(q64_end, 3)}A "
+            f"| Rg={fmt_ms([r['unseen_rg_mae_A'] for r in runs], 3)}A "
+            f"| W1={fmt_ms(q64_w1, 3)}A "
+            f"| 2D-JSD={fmt_ms(q64_jsd, 5)}"
+        )
+    esm_q64_jsd = mean_std([qmc_s42["DPSA_ESM2_GNM_CholFlow"]["sobol_qmc64"]["jsd2d"], qmc_rest["DPSA_ESM2_GNM_CholFlow_s123"]["sobol_qmc64"]["unseen_2d_jsd"], qmc_rest["DPSA_ESM2_GNM_CholFlow_s777"]["sobol_qmc64"]["unseen_2d_jsd"]])[0]
+    tdb_q64_jsd = mean_std([qmc_s42["DPSA_ThermoDB_CholFlow"]["sobol_qmc64"]["jsd2d"], qmc_rest["DPSA_ThermoDB_CholFlow_s123"]["sobol_qmc64"]["unseen_2d_jsd"], qmc_rest["DPSA_ThermoDB_CholFlow_s777"]["sobol_qmc64"]["unseen_2d_jsd"]])[0]
+    esm_q64_w1 = mean_std([qmc_s42["DPSA_ESM2_GNM_CholFlow"]["sobol_qmc64"]["w1"], qmc_rest["DPSA_ESM2_GNM_CholFlow_s123"]["sobol_qmc64"]["unseen_w1_rmsd_A"], qmc_rest["DPSA_ESM2_GNM_CholFlow_s777"]["sobol_qmc64"]["unseen_w1_rmsd_A"]])[0]
+    assert esm_q64_jsd < 0.00105, f"Expected ESM2-GNM QMC64 2D-JSD < 0.00105, got {esm_q64_jsd}"
+    assert tdb_q64_jsd < 0.00109, f"Expected ThermoDB QMC64 2D-JSD < 0.00109, got {tdb_q64_jsd}"
+    assert esm_q64_w1 < 1.62, f"Expected ESM2-GNM QMC64 W1 < 1.62, got {esm_q64_w1}"
+    for s in (42, 123, 777):
+        assert iid[f"DPSA_ThermoDB_CholFlow_s{s}"]["db_residual"] < 1e-15
+        assert iid[f"DPSA_ThermoDB_CholFlow_s{s}"]["max_imag_eig"] == 0.0
+
+    # Battle 1B: 613-Domain All-Atom SE(3)xT^4 (98 Unseen Domains, 1,960 PDBs)
+    aa = load_json("v30_se3_allatom_613dom.json")
+    assert aa["n_seen_doms"] == 515 and aa["n_unseen_doms"] == 98 and aa["n_pdbs"] == 1960
+    assert aa["fk_crystal_recon_rmsd_A"] < 0.35 and aa["fp64_atom14_fk_equiv_err"] < 1e-12
+    for k in ("DPSA_SE3_AllAtom_Raw", "DPSA_SE3_AllAtom_Proj", "Autoreg_SE3_AllAtom_15Hop"):
+        r = aa[k]
+        print(
+            f"  [613-dom] {k:26s} | AA-RMSD={r['unseen_allatom_rmsd_mae_A']:.3f}A "
+            f"| AA-Rg={r['unseen_allatom_rg_mae_A']:.3f}A | rho3D={r['unseen_allatom_rmsd_spearman']:.3f} "
+            f"| Rama={r['rama_favored_pct']:.1f}%/{r['rama_allowed_pct']:.1f}% | TransW={r['trans_omega_pct']:.1f}% "
+            f"| Bond={r['allatom_bond_mae_A']:.4f}A | Clash={r['allatom_clash_lt18A_pct']:.4f}% | Lat={r['lat_all_pdbs_ms']/1000.0:.1f}s"
+        )
+    assert aa["DPSA_SE3_AllAtom_Proj"]["rama_favored_pct"] > 90.0
+    assert aa["DPSA_SE3_AllAtom_Proj"]["l_chirality_pct"] == 100.0
+    assert aa["DPSA_SE3_AllAtom_Proj"]["allatom_bond_mae_A"] < 0.015
+    assert aa["DPSA_SE3_AllAtom_Proj"]["unseen_allatom_rmsd_mae_A"] < aa["Autoreg_SE3_AllAtom_15Hop"]["unseen_allatom_rmsd_mae_A"] - 0.8
+
+    # Battle 1C: Independent OpenMM 8.6 AMBER14SB+GBn2 2 ps MD Audit (30 Unseen Domains, 210 Models)
+    omm = load_json("v30_openmm_30dom_audit.json")["summary"]
+    assert omm["n_domains"] == 30 and omm["md_steps"] == 1000
+    for role in ("crystal", "dpsa", "autoreg"):
+        s = omm[role]
+        print(
+            f"  [OpenMM 8.6 AMBER14SB+GBn2] {role:8s} (n={s['n_models']:2d}) | ZeroCrashMD={s['openmm_md_zero_crash_pct']:5.1f}% "
+            f"| NegE={s['negative_amber_energy_pct']:5.1f}% | MedE={s['median_e_min_kJ_per_res']:7.1f} kJ/res "
+            f"| Rama={s['rama_favored_pct']:.1f}%/{s['rama_allowed_pct']:.1f}% | MinDrift={s['mean_min_heavy_drift_A']:.3f}A "
+            f"| MD2psDrift={s['mean_md_2ps_drift_A']:.3f}A"
+        )
+    assert omm["dpsa"]["openmm_md_zero_crash_pct"] > 98.0
+    assert omm["dpsa"]["negative_amber_energy_pct"] > 90.0
+    assert omm["dpsa"]["median_e_min_kJ_per_res"] < -100.0
+    assert omm["autoreg"]["median_e_min_kJ_per_res"] > 100.0
+    assert omm["dpsa"]["mean_md_2ps_drift_A"] < 0.5 * omm["autoreg"]["mean_md_2ps_drift_A"]
+
+    # Battle 1B-Seq: 613-Domain SeqGraph-DPSA-v4 + MegaScale ddG
+    sq3 = load_json("v30_seqgraph_613dom_ddg.json")
+    ms3 = sq3["megascale_site_specific_ddg"]
+    print(
+        f"  [613-dom SeqGraph-v4] Unseen 98 doms: DispMAE={sq3['mdcath1k_seqonly_graph_dpsa_v4']['seqonly_unseen_res_disp_mae_A']:.3f}A "
+        f"| 379K Hotspot rho={sq3['mdcath1k_seqonly_graph_dpsa_v4']['seqonly_379K_hotspot_spearman']:.3f} "
+        f"| MegaScale Zero-Shot rho={ms3['zero_shot']['esm2_llr']['pooled_rho']:.4f}->{ms3['zero_shot']['fusion']['pooled_rho']:.4f} "
+        f"(per-WT {ms3['zero_shot']['esm2_llr']['per_wt_rho']:.4f}->{ms3['zero_shot']['fusion']['per_wt_rho']:.4f})"
+    )
+    assert ms3["zero_shot"]["fusion"]["pooled_rho"] > ms3["zero_shot"]["esm2_llr"]["pooled_rho"] + 0.015
+    assert ms3["scaling"]["200"]["local_esm2_llr_plus_site_dpsa"]["pooled_rho"][0] > ms3["scaling"]["200"]["local_esm2_llr"]["pooled_rho"][0] + 0.008
+
+    # Battle 2: Official ATLAS 300K 82-Protein External Benchmark (if committed)
+    atlas_path = os.path.join(RESULTS_DIR, "v30_atlas_82prot_alphaflow_eval.json")
+    if os.path.exists(atlas_path):
+        at = load_json("v30_atlas_82prot_alphaflow_eval.json")
+        m = at["alphaflow_official_metrics"]
+        print(
+            f"  [ATLAS 300K 82-Prot Official AlphaFlow Eval] Pairwise r={m['pairwise_rmsd_r']:.3f} "
+            f"| Global RMSF r={m['global_rmsf_r']:.3f} | Per-Target RMSF r={m['per_target_rmsf_r']:.3f} "
+            f"| RMWD={m['rmwd']:.3f} (Trans={m['rmwd_trans']:.3f}, Var={m['rmwd_var']:.3f}) "
+            f"| MD PCA W2={m['md_pca_w2']:.3f} | Joint PCA W2={m['joint_pca_w2']:.3f} "
+            f"| PC-sim>0.5={m['pc_sim_gt_05_pct']:.1f}% | Lat={at['mean_time_per_protein_s']:.2f}s/prot"
+        )
+        assert at["n_test_proteins"] == 82 and at["total_allatom_models"] == 20500
+        assert m["pairwise_rmsd_r"] > 0.75 and m["global_rmsf_r"] > 0.74 and m["per_target_rmsf_r"] > 0.78
+        assert m["md_pca_w2"] < 1.60 and m["joint_pca_w2"] < 2.05 and m["pc_sim_gt_05_pct"] > 30.0
+        assert m["rmwd_var"] < 1.35 and m["weak_contacts_j"] > 0.50 and m["exposed_residue_j"] > 0.60
+    else:
+        raise FileNotFoundError(f"Missing required ATLAS v3.0.0 eval JSON: {atlas_path}")
+    print("PASS: All DPSA v3.0.0 assertions verified.")
+
+
 def main() -> int:
     verify_split()
     verify_mdcath4704_main()
     verify_wetlab_and_3d()
     verify_chignolin_and_polymer()
     verify_v20_frontiers()
+    verify_v30_frontiers()
     print("\n" + "=" * 88)
     print("ALL REPRODUCIBILITY CHECKS AND NUMERIC ASSERTIONS PASSED.")
     print("=" * 88)

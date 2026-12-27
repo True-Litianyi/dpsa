@@ -1,4 +1,4 @@
-"""Unit & integration test suite for the DPSA v1.0.1 SDK, CLI, Physics Invariants, Benchmarks, Spec Report & Workbench Server."""
+"""Unit & integration test suite for the DPSA v3.0.0 SDK, CLI, Physics Invariants, Benchmarks, Spec Report & Workbench Server."""
 
 import json
 import os
@@ -109,7 +109,7 @@ def test_rest_api_and_workbench_roundtrip():
 
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/health") as r:
             h = json.loads(r.read().decode("utf-8"))
-        assert h["status"] == "ok" and h["m"] == 64 and h["sdk_version"] == "2.0.0"
+        assert h["status"] == "ok" and h["m"] == 64 and h["sdk_version"] == "3.0.0"
 
         req = urllib.request.Request(
             f"http://127.0.0.1:{port}/v1/batch",
@@ -283,6 +283,101 @@ def test_v20_torch_physics_invariants():
         assert float(traj.min().item()) >= 0.0
         phys, _ = sg.extract_site_physics(esm_tok, mask)
         assert phys.shape == (2, 10, 12) and torch.isfinite(phys).all()
+
+
+def test_v30_torch_physics_invariants():
+    """Verify v3.0 CholeskyHellingerFlow2D (Sobol-QMC), sp2 psi-O AllAtomKinematics, and sparse ATLAS SE(3) invariants."""
+    try:
+        import torch
+    except ImportError:
+        import pytest
+        pytest.skip("torch not installed")
+    from dpsa.bio import (
+        AllAtomKinematics,
+        CholeskyHellingerFlow2D,
+        DPSAAtlasSE3AllAtomFlow,
+        GraphDPSAAtlasSemigroup,
+        backbone_torsions_sc,
+        rodrigues_exp,
+    )
+
+    torch.manual_seed(0)
+    # 1. Strictly Markovian CholeskyHellingerFlow2D + Randomized 2D Sobol-QMC
+    cf = CholeskyHellingerFlow2D(m=32, hidden=48, depth=2).eval()
+    p_sim = torch.softmax(torch.randn(4, 32), dim=-1)
+    proto_u = torch.rand(32, 2) * 0.6 + 0.5
+    loss_v = cf.loss(p_sim, proto_u, torch.rand(4) * 1.2, torch.rand(4) * 0.4 + 0.9)
+    assert torch.isfinite(loss_v)
+    ys_qmc = cf.sample_mc(p_sim, proto_u, mc=16, n_steps=4, qmc=True)
+    assert ys_qmc.shape == (4, 16, 2)
+    assert float(ys_qmc[..., 0].min().item()) >= -1e-6
+    assert float(ys_qmc[..., 1].min().item()) >= 0.4499
+
+    # 2. Exact sp2 trans-peptide carbonyl oxygen O(i) bond length (1.231 A) + fp64 SE(3) equivariance + torsion invariance
+    kin = AllAtomKinematics().double().eval()
+    B, L = 1, 10
+    R = rodrigues_exp(torch.randn(B, L, 3, dtype=torch.float64) * 0.35)
+    t = torch.cumsum(torch.tensor([[[3.8, 0.2, 0.1]]], dtype=torch.float64).expand(B, L, 3), dim=1) + torch.randn(B, L, 3, dtype=torch.float64) * 0.4
+    chi = (torch.rand(B, L, 4, dtype=torch.float64) * 2.0 - 1.0) * 3.14
+    aa_idx = torch.randint(0, 20, (B, L))
+    Q, _ = torch.linalg.qr(torch.randn(3, 3, dtype=torch.float64))
+    if torch.linalg.det(Q) < 0:
+        Q[:, 0] *= -1.0
+    shift = torch.randn(1, 1, 3, dtype=torch.float64) * 17.0
+    with torch.no_grad():
+        a1 = kin(R, t, chi, aa_idx, use_peptide_oxygen=True)
+        d_co = torch.linalg.norm(a1[:, :-1, 3] - a1[:, :-1, 2], dim=-1)
+        assert float((d_co - 1.231).abs().max().item()) < 1e-6
+        R_rot = torch.einsum("ij,bljk->blik", Q, R)
+        t_rot = torch.einsum("ij,blj->bli", Q, t) + shift
+        a2 = kin(R_rot, t_rot, chi, aa_idx, use_peptide_oxygen=True)
+        am = kin.atom_mask[aa_idx].double().unsqueeze(-1)
+        a1_rot = (torch.einsum("ij,blaj->blai", Q, a1) + shift.unsqueeze(2)) * am
+        assert float((a2 - a1_rot).abs().max().item()) < 1e-12
+        (sp1, cp1), (sq1, cq1), (so1, co1) = backbone_torsions_sc(a1[:, :, :4])
+        (sp2, cp2), (sq2, cq2), (so2, co2) = backbone_torsions_sc(a2[:, :, :4])
+        assert float((sp1 - sp2).abs().max().item()) < 1e-12
+        assert float((sq1 - sq2).abs().max().item()) < 1e-12
+        assert float((co1 - co2).abs().max().item()) < 1e-12
+
+    # 3. Variable-length Sparse k-NN GraphDPSAAtlasSemigroup conservation & DPSAAtlasSE3AllAtomFlow fp64 equivariance
+    L_sp, k_nb = 12, 6
+    nbr = torch.randint(0, L_sp, (L_sp, k_nb))
+    s1 = GraphDPSAAtlasSemigroup(phys_dim=16, esm_dim=24, dim=36, depth=2, m_loc=8, k_anm=6, k_gnn_modes=4).eval()
+    with torch.no_grad():
+        R0_s = rodrigues_exp(torch.randn(L_sp, 3) * 0.3)
+        t0_s = torch.randn(L_sp, 3) * 6.0
+        h_s = s1.encode_graph(torch.randn(L_sp, 16), torch.randn(L_sp, 24), R0_s, t0_s, nbr)
+        p0_s = s1.encode_disp(torch.zeros(L_sp))
+        p1_s = s1.etd1_substep(p0_s, h_s, nbr, dt_val=0.5)
+        assert float((p1_s.sum(dim=-1) - 1.0).abs().max().item()) < 1e-5
+        assert float(p1_s.min().item()) >= 0.0
+
+    s2 = DPSAAtlasSE3AllAtomFlow(cond_dim=16, dim=32, depth=2, n_heads=4).double().eval()
+    R0_d = rodrigues_exp(torch.randn(L_sp, 3, dtype=torch.float64) * 0.3)
+    t0_d = torch.randn(L_sp, 3, dtype=torch.float64) * 6.0
+    mu_d = t0_d + torch.randn(L_sp, 3, dtype=torch.float64) * 0.5
+    c0_d = (torch.rand(L_sp, 4, dtype=torch.float64) * 2.0 - 1.0) * 3.14
+    Rs_d = rodrigues_exp(torch.randn(2, L_sp, 3, dtype=torch.float64) * 0.3)
+    ts_d = mu_d.unsqueeze(0) + torch.randn(2, L_sp, 3, dtype=torch.float64) * 1.2
+    cs_d = (torch.rand(2, L_sp, 4, dtype=torch.float64) * 2.0 - 1.0) * 3.14
+    cond_d = torch.randn(L_sp, 16, dtype=torch.float64)
+    sv_d = torch.tensor([0.3, 0.7], dtype=torch.float64)
+    with torch.no_grad():
+        vt1, vw1, vc1 = s2(Rs_d, ts_d, cs_d, R0_d, t0_d, c0_d, mu_d, cond_d, nbr, sv_d)
+        vt2, vw2, vc2 = s2(
+            torch.einsum("ij,bljk->blik", Q, Rs_d),
+            torch.einsum("ij,blj->bli", Q, ts_d) + shift,
+            cs_d,
+            torch.einsum("ij,ljk->lik", Q, R0_d),
+            torch.einsum("ij,lj->li", Q, t0_d) + shift.squeeze(0),
+            c0_d,
+            torch.einsum("ij,lj->li", Q, mu_d) + shift.squeeze(0),
+            cond_d, nbr, sv_d,
+        )
+        assert float((vt2 - torch.einsum("ij,blj->bli", Q, vt1)).abs().max().item()) < 1e-12
+        assert float((vw2 - vw1).abs().max().item()) < 1e-12
+        assert float((vc2 - vc1).abs().max().item()) < 1e-12
 
 
 def test_cli_readme_commands_and_flags(tmp_path, capsys):

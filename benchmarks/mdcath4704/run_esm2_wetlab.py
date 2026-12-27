@@ -29,8 +29,8 @@ from transformers import AutoTokenizer, AutoModel
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import train_battle7_mdcath5k_sota as M
-from train_v10_thermodb_gmm import (
+import train_9paradigm_baselines as M
+from train_thermodb_gmm import (
     DPSAThermoDBModel, Continuous2DGMMHead, compute_empirical_gmm_init,
     eval_v10_model, spearman_tie, detailed_spearman_audit,
 )

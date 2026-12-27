@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Standalone verification & invariant audit script for released DPSA protein checkpoints.
 
-Download the pretrained checkpoint archive from GitHub Releases (v1.0.1+):
-    curl -LO https://github.com/True-Litianyi/dpsa/releases/download/v1.0.1/dpsa_v101_protein_checkpoints.tar.gz
-    tar -xzf dpsa_v101_protein_checkpoints.tar.gz -C checkpoints/
+Download the pretrained checkpoint archive from GitHub Releases (v3.0.0):
+    curl -LO https://github.com/True-Litianyi/dpsa/releases/download/v3.0.0/dpsa_v300_protein_checkpoints.tar.gz
+    tar -xzf dpsa_v300_protein_checkpoints.tar.gz -C checkpoints/
 
 Run structural physics-invariant verification (CPU or GPU, no external dataset required):
-    python3 benchmarks/mdcath4704/eval_checkpoint.py --ckpt checkpoints/ckpt_DPSA_ThermoDB_GMM_30k_s42.pt
+    python3 benchmarks/mdcath4704/eval_checkpoint.py --ckpt checkpoints/ckpt_DPSA_ThermoDB_CholFlow_s42.pt
 """
 from __future__ import annotations
 
@@ -23,13 +23,25 @@ sys.path.insert(0, SCRIPT_DIR)
 
 def verify_checkpoint(ckpt_path: str, device: torch.device) -> None:
     ck = torch.load(ckpt_path, map_location=device, weights_only=False)
-    state_dict = ck.get("model_state") or ck.get("model") or ck.get("state_dict")
+    state_dict = (
+        ck.get("model_state")
+        or ck.get("model")
+        or ck.get("state_dict")
+        or ck.get("s1")
+        or ck.get("s1_state")
+        or ck.get("dpsa_flow")
+    )
     if state_dict is None:
         raise KeyError(f"Unrecognized checkpoint keys: {sorted(ck.keys())}")
 
+    total_params = sum(
+        sum(v.numel() for v in sub.values() if isinstance(v, torch.Tensor))
+        for k, sub in ck.items()
+        if isinstance(sub, dict) and sub and all(isinstance(v, torch.Tensor) for v in sub.values())
+    )
     print(f"Loaded checkpoint: {os.path.basename(ckpt_path)}")
     print(f"  Archive keys : {sorted(ck.keys())}")
-    print(f"  Param count  : {sum(v.numel() for v in state_dict.values()):,}")
+    print(f"  Param count  : {total_params:,}")
 
     # Detect Detailed-Balance ThermoDB generator checkpoint
     if "thermo_head.weight" in state_dict and "centers" in ck:

@@ -1137,6 +1137,161 @@ def wrap_angle(angle):
     return torch.atan2(torch.sin(angle), torch.cos(angle))
 
 
+def dihedral_sin_cos(p0, p1, p2, p3, eps=1e-7):
+    """Exact differentiable (sin, cos) of dihedral angle (p0-p1-p2-p3) matching IUPAC/MolProbity sign."""
+    b0 = p0 - p1
+    b1 = p2 - p1
+    b2 = p3 - p2
+    b1u = b1 / torch.sqrt((b1 * b1).sum(-1, keepdim=True) + eps)
+    v = b0 - (b0 * b1u).sum(-1, keepdim=True) * b1u
+    w = b2 - (b2 * b1u).sum(-1, keepdim=True) * b1u
+    vn = torch.sqrt((v * v).sum(-1) + eps)
+    wn = torch.sqrt((w * w).sum(-1) + eps)
+    cos_a = ((v * w).sum(-1) / (vn * wn)).clamp(-1.0, 1.0)
+    sin_a = ((torch.linalg.cross(b1u, v, dim=-1) * w).sum(-1) / (vn * wn)).clamp(-1.0, 1.0)
+    return sin_a, cos_a
+
+
+def backbone_torsions_sc(bb):
+    """Compute differentiable backbone (phi, psi, omega) (sin, cos) from bb (B, L, >=3, 3) [N, CA, C, ...]."""
+    N_p, CA_p, C_p = bb[..., 0, :], bb[..., 1, :], bb[..., 2, :]
+    s_phi, c_phi = dihedral_sin_cos(C_p[:, :-1], N_p[:, 1:], CA_p[:, 1:], C_p[:, 1:])
+    s_psi, c_psi = dihedral_sin_cos(N_p[:, :-1], CA_p[:, :-1], C_p[:, :-1], N_p[:, 1:])
+    s_om, c_om = dihedral_sin_cos(CA_p[:, :-1], C_p[:, :-1], N_p[:, 1:], CA_p[:, 1:])
+    return (s_phi, c_phi), (s_psi, c_psi), (s_om, c_om)
+
+
+class CholeskyHellingerFlow2D(nn.Module):
+    """
+    DPSA v3.0 Strictly Markovian Cholesky-Hellinger 2D OT-Flow Readout with Randomized 2D Sobol-QMC:
+      Conditioned SOLELY on the analytical Markov semigroup density p(tau) = phi(x_0) exp(tau Q)
+      (ZERO structural descriptor u, ZERO temperature T, ZERO lag tau shortcuts).
+      Uses an exact 2x2 Cholesky-correlated base N(mu(p), (1.15 L(p))(1.15 L(p))^T), Logit-Normal
+      flow-time sampling, exact analytical CDF quantiles, Hellinger map sqrt(p), and optional
+      randomized 2D Sobol Quasi-Monte-Carlo (`qmc=True`) exploiting the 2D pushforward collapsed by
+      the analytical semigroup for O(N^-1 log N) variance reduction.
+    """
+
+    def __init__(self, m=256, hidden=384, depth=6):
+        super().__init__()
+        self.m = m
+        self.log_m = math.log(float(m))
+        self.p_enc = nn.Sequential(
+            nn.Linear(3 * m + 1, 256), nn.LayerNorm(256), nn.SiLU(),
+            nn.Linear(256, 160), nn.LayerNorm(160), nn.SiLU(),
+        )
+        in_d = 2 + 17 + 160 + 24
+        self.in_lin = nn.Sequential(nn.Linear(in_d, hidden), nn.LayerNorm(hidden), nn.SiLU())
+        self.blocks = nn.ModuleList([
+            nn.Sequential(
+                nn.Linear(hidden, hidden), nn.LayerNorm(hidden), nn.SiLU(),
+                nn.Linear(hidden, hidden), nn.LayerNorm(hidden),
+            )
+            for _ in range(depth)
+        ])
+        self.out_lin = nn.Linear(hidden, 2)
+        nn.init.zeros_(self.out_lin.weight)
+        nn.init.zeros_(self.out_lin.bias)
+        self.register_buffer("freqs", torch.exp(torch.linspace(0.0, math.log(48.0), 12)))
+        self.register_buffer("q_levels", torch.tensor([0.10, 0.25, 0.50, 0.75, 0.90]))
+
+    def _te(self, s):
+        a = s.unsqueeze(-1) * self.freqs.unsqueeze(0) * math.pi
+        return torch.cat([torch.sin(a), torch.cos(a)], dim=-1)
+
+    def _stats_and_chol(self, p_sim, proto_u, ord0, ord1):
+        mu = p_sim @ proto_u
+        diff = proto_u.unsqueeze(0) - mu.unsqueeze(1)
+        v00 = (p_sim * diff[..., 0] * diff[..., 0]).sum(1).clamp(min=1.6e-3, max=2.25)
+        v11 = (p_sim * diff[..., 1] * diff[..., 1]).sum(1).clamp(min=1.6e-3, max=2.25)
+        v01 = (p_sim * diff[..., 0] * diff[..., 1]).sum(1)
+        max_cov = 0.96 * torch.sqrt(v00 * v11)
+        v01 = torch.clamp(v01, -max_cov, max_cov)
+        l00 = torch.sqrt(v00) * 1.15
+        l10 = (v01 / torch.sqrt(v00).clamp(min=1e-4)) * 1.15
+        l11 = torch.sqrt((v11 - (v01 * v01) / v00.clamp(min=1e-6)).clamp(min=1.0e-3)) * 1.15
+        L = torch.zeros(p_sim.shape[0], 2, 2, device=p_sim.device, dtype=p_sim.dtype)
+        L[:, 0, 0] = l00
+        L[:, 1, 0] = l10
+        L[:, 1, 1] = l11
+        s0 = ((p_sim * (diff[..., 0] ** 3)).sum(1) / (v00 ** 1.5).clamp(min=1e-5)).clamp(-4.0, 4.0)
+        s1 = ((p_sim * (diff[..., 1] ** 3)).sum(1) / (v11 ** 1.5).clamp(min=1e-5)).clamp(-4.0, 4.0)
+
+        def get_q(ord_idx, vals_sorted):
+            cdf = torch.cumsum(p_sim[:, ord_idx], dim=1).contiguous()
+            qv = self.q_levels.unsqueeze(0).expand(p_sim.shape[0], -1).contiguous()
+            idx = torch.searchsorted(cdf, qv).clamp(0, self.m - 1)
+            return vals_sorted[idx]
+
+        q0 = get_q(ord0, proto_u[ord0, 0])
+        q1 = get_q(ord1, proto_u[ord1, 1])
+        stats = torch.cat([mu, l00.unsqueeze(-1), l10.unsqueeze(-1), l11.unsqueeze(-1), s0.unsqueeze(-1), s1.unsqueeze(-1), q0, q1], dim=-1)
+        return mu, L, stats
+
+    def make_cond(self, p_sim, proto_u, ord0=None, ord1=None):
+        if ord0 is None:
+            ord0 = torch.argsort(proto_u[:, 0])
+        if ord1 is None:
+            ord1 = torch.argsort(proto_u[:, 1])
+        p_c = p_sim.clamp(min=1e-8)
+        mu, L, stats = self._stats_and_chol(p_sim, proto_u, ord0, ord1)
+        ent = -(p_c * torch.log(p_c)).sum(-1, keepdim=True) / self.log_m
+        lp = (torch.log(p_c) + 8.0) / 8.0
+        p_feat = torch.cat([p_sim, torch.sqrt(p_c), lp, ent], dim=-1)
+        return torch.cat([stats, self.p_enc(p_feat)], dim=-1), mu, L
+
+    def _whiten(self, du, L):
+        z0 = du[..., 0] / L[..., 0, 0].clamp(min=1e-4)
+        z1 = (du[..., 1] - L[..., 1, 0] * z0) / L[..., 1, 1].clamp(min=1e-4)
+        return torch.stack([z0, z1], dim=-1)
+
+    def forward_vel(self, u_s, s, cond, mu, L):
+        z = self._whiten(u_s - mu, L)
+        h = self.in_lin(torch.cat([z, cond, self._te(s)], dim=-1))
+        for blk in self.blocks:
+            h = F.silu(h + blk(h))
+        return self.out_lin(h)
+
+    def loss(self, p_sim, proto_u, r_tgt, g_tgt, ord0=None, ord1=None):
+        u_tgt = to_sqrt_obs2d(r_tgt, g_tgt)
+        cond, mu, L = self.make_cond(p_sim, proto_u, ord0, ord1)
+        eps = torch.randn_like(u_tgt)
+        u0 = mu + torch.einsum("bij,bj->bi", L, eps)
+        s = torch.sigmoid(torch.randn(len(u_tgt), device=u_tgt.device) * 0.95)
+        s2 = s.unsqueeze(-1)
+        u_s = (1.0 - s2) * u0 + s2 * u_tgt
+        v_tgt = self._whiten(u_tgt - u0, L)
+        return F.mse_loss(self.forward_vel(u_s, s, cond, mu, L), v_tgt)
+
+    @torch.no_grad()
+    def sample_mc(self, p_sim, proto_u, mc=64, n_steps=24, qmc=True, qmc_seed=42, ord0=None, ord1=None):
+        B = p_sim.shape[0]
+        cond, mu, L = self.make_cond(p_sim, proto_u, ord0, ord1)
+        cond_r = cond.unsqueeze(1).expand(B, mc, -1).reshape(B * mc, -1)
+        mu_r = mu.unsqueeze(1).expand(B, mc, -1).reshape(B * mc, 2)
+        L_r = L.unsqueeze(1).expand(B, mc, 2, 2).reshape(B * mc, 2, 2)
+        if qmc:
+            eng = torch.quasirandom.SobolEngine(dimension=2, scramble=True, seed=qmc_seed)
+            u_q = eng.draw(mc).clamp(1e-4, 1.0 - 1e-4).to(p_sim.device, p_sim.dtype)
+            # Exact inverse standard normal via torch.erfinv (zero scipy runtime dependency!)
+            z_q = math.sqrt(2.0) * torch.erfinv(2.0 * u_q - 1.0)
+            ang = torch.rand(B, device=p_sim.device, dtype=p_sim.dtype) * (2.0 * math.pi)
+            ca, sa = torch.cos(ang), torch.sin(ang)
+            R2 = torch.stack([torch.stack([ca, -sa], -1), torch.stack([sa, ca], -1)], -2)
+            eps = torch.einsum("bij,mj->bmi", R2, z_q).reshape(B * mc, 2)
+        else:
+            eps = torch.randn(B * mc, 2, device=p_sim.device, dtype=p_sim.dtype)
+        u = mu_r + torch.einsum("bij,bj->bi", L_r, eps)
+        dt = 1.0 / float(n_steps)
+        for k in range(n_steps):
+            s0 = torch.full((B * mc,), k * dt, device=p_sim.device, dtype=p_sim.dtype)
+            sm = torch.full((B * mc,), (k + 0.5) * dt, device=p_sim.device, dtype=p_sim.dtype)
+            v0 = torch.einsum("bij,bj->bi", L_r, self.forward_vel(u, s0, cond_r, mu_r, L_r))
+            vm = torch.einsum("bij,bj->bi", L_r, self.forward_vel(u + 0.5 * dt * v0, sm, cond_r, mu_r, L_r))
+            u = u + dt * vm
+        return from_sqrt_obs2d(u).view(B, mc, 2)
+
+
 class AllAtomKinematics(nn.Module):
     """
     DPSA v2.0 Exact Differentiable SE(3) x T^4 -> atom14 Forward Kinematics for all 20 standard amino acids.
@@ -1174,7 +1329,7 @@ class AllAtomKinematics(nn.Module):
         self.register_buffer("group_R_base", torch.as_tensor(group_R_base, dtype=torch.float32))
         self.register_buffer("group_t_base", torch.as_tensor(group_t_base, dtype=torch.float32))
 
-    def forward(self, R_bb, t_bb, chi, aa_idx):
+    def forward(self, R_bb, t_bb, chi, aa_idx, rmask=None, use_peptide_oxygen=True):
         B, L, _ = t_bb.shape
         aa_c = aa_idx.long().clamp(0, 20)
         gR = self.group_R_base[aa_c].to(R_bb.dtype)
@@ -1201,6 +1356,26 @@ class AllAtomKinematics(nn.Module):
         R_at = torch.gather(R_stack, 2, idx_R)
         t_at = torch.gather(t_stack, 2, idx_t)
         a14 = t_at + torch.einsum("blaij,blaj->blai", R_at, lp)
+
+        # DPSA v3.0: exact sp2 trans-peptide carbonyl oxygen O(i) from (CA_i, C_i, N_{i+1}) (strictly SE(3) equivariant!)
+        if use_peptide_oxygen and L >= 2:
+            CA_i = a14[:, :-1, 1]
+            C_i = a14[:, :-1, 2]
+            N_nxt = a14[:, 1:, 0]
+            u1 = CA_i - C_i
+            u1 = u1 / torch.sqrt((u1 * u1).sum(-1, keepdim=True) + 1e-10)
+            u2 = N_nxt - C_i
+            u2 = u2 / torch.sqrt((u2 * u2).sum(-1, keepdim=True) + 1e-10)
+            vo = -(0.83867 * u1 + 0.85896 * u2)
+            vo = vo / torch.sqrt((vo * vo).sum(-1, keepdim=True) + 1e-10)
+            O_exact = C_i + 1.231 * vo
+            if rmask is not None:
+                m_int = (rmask[:, :-1].to(R_bb.dtype) * rmask[:, 1:].to(R_bb.dtype)).unsqueeze(-1)
+                O_new = m_int * O_exact + (1.0 - m_int) * a14[:, :-1, 3]
+            else:
+                O_new = O_exact
+            a14 = torch.cat([a14[:, :, :3], torch.cat([O_new, a14[:, -1:, 3]], dim=1).unsqueeze(2), a14[:, :, 4:]], dim=2)
+
         return a14 * am.unsqueeze(-1)
 
 
@@ -1392,4 +1567,245 @@ class SeqGraphDPSAv4(nn.Module):
                 dG_k = -torch.log((1.0 - pf) / pf)
                 feats.extend([dG_k, dH_k, dS_k])
         return torch.stack(feats, dim=-1), attn_w
+
+
+def build_sparse_edge_feats(R, t, R0, t0, nbr_idx):
+    """Strictly SE(3)-invariant edge features (L, k, 14) on a sparse k-NN residue graph (arbitrary length L)."""
+    L, k = nbr_idx.shape
+    diff = t[nbr_idx] - t.unsqueeze(1)
+    dist = torch.sqrt((diff * diff).sum(-1) + 1e-6)
+    diff_loc = torch.einsum("lij,lkj->lki", R.transpose(-1, -2), diff) / 10.0
+    rot_sim = torch.einsum("lid,lkid->lkd", R, R[nbr_idx])
+    diff0 = t0[nbr_idx] - t0.unsqueeze(1)
+    dist0 = torch.sqrt((diff0 * diff0).sum(-1) + 1e-6)
+    idx_i = torch.arange(L, device=t.device).unsqueeze(1).expand(L, k)
+    seq_d = (nbr_idx - idx_i).to(t.dtype)
+    return torch.cat([
+        torch.log1p(dist).unsqueeze(-1) / 3.0,
+        torch.exp(-dist / 8.0).unsqueeze(-1),
+        torch.log1p(dist0).unsqueeze(-1) / 3.0,
+        ((dist - dist0) / 5.0).clamp(-3.0, 3.0).unsqueeze(-1),
+        diff_loc.clamp(-3.0, 3.0),
+        rot_sim,
+        (seq_d.abs() == 1).to(t.dtype).unsqueeze(-1),
+        (seq_d.abs() <= 4).to(t.dtype).unsqueeze(-1),
+        (seq_d / 20.0).clamp(-2.0, 2.0).unsqueeze(-1),
+        (dist0 < 8.0).to(t.dtype).unsqueeze(-1),
+    ], dim=-1), diff, dist
+
+
+class SparseGraphLayer(nn.Module):
+    """Strictly SE(3)-invariant sparse k-NN residue graph attention layer with linear O(L * k) memory."""
+
+    def __init__(self, dim=192, edge_dim=14, n_heads=6):
+        super().__init__()
+        self.dim = dim
+        self.n_heads = n_heads
+        self.hd = dim // n_heads
+        self.norm1 = nn.LayerNorm(dim)
+        self.q_proj = nn.Linear(dim, dim)
+        self.k_proj = nn.Linear(dim, dim)
+        self.v_proj = nn.Linear(dim, dim)
+        self.edge_mlp = nn.Sequential(nn.Linear(edge_dim, 64), nn.SiLU(), nn.Linear(64, n_heads + dim))
+        self.out_proj = nn.Linear(dim, dim)
+        self.norm2 = nn.LayerNorm(dim)
+        self.ffn = nn.Sequential(nn.Linear(dim, dim * 2), nn.SiLU(), nn.Linear(dim * 2, dim))
+
+    def forward(self, h, edge_feat, nbr_idx):
+        L, k = nbr_idx.shape
+        hn = self.norm1(h)
+        q = self.q_proj(hn).view(L, self.n_heads, self.hd)
+        h_nb = hn[nbr_idx]
+        k_t = self.k_proj(h_nb).view(L, k, self.n_heads, self.hd)
+        v_t = self.v_proj(h_nb).view(L, k, self.n_heads, self.hd)
+        ef = self.edge_mlp(edge_feat)
+        e_bias = ef[..., : self.n_heads]
+        e_val = ef[..., self.n_heads :].view(L, k, self.n_heads, self.hd)
+        logits = (q.unsqueeze(1) * k_t).sum(-1) / math.sqrt(self.hd) + e_bias
+        attn = F.softmax(logits, dim=1)
+        msg = (attn.unsqueeze(-1) * (v_t + e_val)).sum(1).reshape(L, self.dim)
+        h = h + self.out_proj(msg)
+        return h + self.ffn(self.norm2(h))
+
+
+class SparseSE3AllAtomBlock(nn.Module):
+    """DPSA v3.0 Strictly SE(3)-Equivariant Sparse k-NN IPA-Style Frame Update Block (arbitrary length L)."""
+
+    def __init__(self, dim=160, n_heads=4):
+        super().__init__()
+        self.dim = dim
+        self.n_heads = n_heads
+        self.hd = dim // n_heads
+        self.norm1 = nn.LayerNorm(dim)
+        self.q_proj = nn.Linear(dim, dim)
+        self.k_proj = nn.Linear(dim, dim)
+        self.v_proj = nn.Linear(dim, dim)
+        self.edge_mlp = nn.Sequential(nn.Linear(14, 64), nn.SiLU(), nn.Linear(64, n_heads + 1))
+        self.out_proj = nn.Linear(dim, dim)
+        self.norm2 = nn.LayerNorm(dim)
+        self.ffn = nn.Sequential(nn.Linear(dim, dim * 2), nn.SiLU(), nn.Linear(dim * 2, dim))
+        self.loc_t = nn.Linear(dim, 3)
+        self.loc_w = nn.Linear(dim, 3)
+        nn.init.normal_(self.loc_t.weight, std=0.008)
+        nn.init.zeros_(self.loc_t.bias)
+        nn.init.normal_(self.loc_w.weight, std=0.008)
+        nn.init.zeros_(self.loc_w.bias)
+
+    def forward(self, h, R, t, R0, t0, nbr_idx):
+        B, L, D = h.shape
+        k = nbr_idx.shape[1]
+        t_nb = t[:, nbr_idx]
+        diff = t_nb - t.unsqueeze(2)
+        dist = torch.sqrt((diff * diff).sum(-1) + 1e-6)
+        unit = diff / dist.unsqueeze(-1).clamp(min=1e-4)
+        diff_loc = torch.einsum("blij,blkj->blki", R.transpose(-1, -2), diff) / 10.0
+        R_nb = R[:, nbr_idx]
+        rot_sim = torch.einsum("blid,blkid->blkd", R, R_nb)
+        diff0 = t0[nbr_idx] - t0.unsqueeze(1)
+        dist0 = torch.sqrt((diff0 * diff0).sum(-1) + 1e-6)
+        idx_i = torch.arange(L, device=h.device).unsqueeze(1).expand(L, k)
+        seq_d = (nbr_idx - idx_i).to(h.dtype)
+        dist0_b = dist0.unsqueeze(0).expand(B, L, k)
+        e_static = torch.stack([
+            torch.log1p(dist0) / 3.0,
+            (seq_d.abs() == 1).to(h.dtype),
+            (seq_d.abs() <= 4).to(h.dtype),
+            (seq_d / 20.0).clamp(-2.0, 2.0),
+            (dist0 < 8.0).to(h.dtype),
+        ], dim=-1).unsqueeze(0).expand(B, L, k, 5)
+        edge_f = torch.cat([
+            torch.log1p(dist).unsqueeze(-1) / 3.0,
+            torch.exp(-dist / 8.0).unsqueeze(-1),
+            ((dist - dist0_b) / 5.0).clamp(-3.0, 3.0).unsqueeze(-1),
+            diff_loc.clamp(-3.0, 3.0),
+            rot_sim,
+            e_static,
+        ], dim=-1)
+        eo = self.edge_mlp(edge_f)
+        bias = eo[..., : self.n_heads]
+        v_gate = torch.tanh(eo[..., self.n_heads])
+        hn = self.norm1(h)
+        q = self.q_proj(hn).view(B, L, self.n_heads, self.hd)
+        h_nb = hn[:, nbr_idx]
+        k_t = self.k_proj(h_nb).view(B, L, k, self.n_heads, self.hd)
+        v_t = self.v_proj(h_nb).view(B, L, k, self.n_heads, self.hd)
+        logits = (q.unsqueeze(2) * k_t).sum(-1) / math.sqrt(self.hd) + bias
+        attn = F.softmax(logits, dim=2)
+        msg = (attn.unsqueeze(-1) * v_t).sum(2).reshape(B, L, D)
+        h = h + self.out_proj(msg)
+        h = h + self.ffn(self.norm2(h))
+        v_rad = torch.einsum("blk,blki->bli", attn.mean(dim=-1) * v_gate, unit)
+        v_loc = torch.einsum("blij,blj->bli", R, self.loc_t(h))
+        return h, v_loc + v_rad, self.loc_w(h)
+
+
+class GraphDPSAAtlasSemigroup(nn.Module):
+    """
+    DPSA v3.0 Variable-Length Sparse k-NN Continuous-Time Semigroup (`Graph-DPSA-ATLAS`, 0 -> 100 ns at 300 K):
+      Evolves per-residue displacement simplexes p_r(t) in Delta^{m-1} via exact mass-conserving ETD-1
+      substeps and predicts strictly SE(3)-equivariant aqueous mean shift + collective ANM/GNN covariance
+      for arbitrary protein lengths L (38..1144+ AA, zero truncation).
+    """
+
+    def __init__(self, centers_1d=None, sigma_1d=0.25, phys_dim=40, esm_dim=640, dim=192, depth=5, m_loc=16, k_anm=24, k_gnn_modes=8):
+        super().__init__()
+        self.m = m_loc
+        self.k_anm = k_anm
+        self.k_gnn = k_gnn_modes
+        if centers_1d is None:
+            centers_1d = torch.linspace(0.1, 2.5, m_loc)
+        self.register_buffer("centers", centers_1d.float())
+        self.register_buffer("inv_2s2", torch.tensor(1.0 / (2.0 * float(sigma_1d) ** 2), dtype=torch.float32))
+        self.register_buffer("off_mask", 1.0 - torch.eye(m_loc))
+        cdist = torch.abs(centers_1d.float().unsqueeze(1) - centers_1d.float().unsqueeze(0))
+        self.q_base = nn.Parameter((-2.2 - 1.3 * cdist).float())
+        self.phys_in = nn.Sequential(nn.Linear(phys_dim, dim), nn.LayerNorm(dim), nn.SiLU())
+        self.esm_in = nn.Sequential(nn.Linear(esm_dim, dim), nn.LayerNorm(dim), nn.SiLU())
+        self.layers = nn.ModuleList([SparseGraphLayer(dim=dim, edge_dim=14, n_heads=6) for _ in range(depth)])
+        self.norm_out = nn.LayerNorm(dim)
+        self.q_net = nn.Sequential(nn.Linear(dim + 2 * m_loc, dim), nn.LayerNorm(dim), nn.SiLU())
+        self.ex_head = nn.Linear(dim, m_loc)
+        self.ds_head = nn.Linear(dim, m_loc)
+        self.u_head = nn.Linear(dim, m_loc * 6)
+        self.v_head = nn.Linear(dim, m_loc * 6)
+        self.mean_shift_head = nn.Sequential(nn.Linear(dim + m_loc, dim), nn.SiLU(), nn.Linear(dim, 3))
+        self.loc_std_head = nn.Sequential(nn.Linear(dim + m_loc, dim), nn.SiLU(), nn.Linear(dim, 3))
+        self.mode_gain_head = nn.Sequential(nn.Linear(dim + m_loc, dim), nn.SiLU(), nn.Linear(dim, 1))
+        self.gnn_mode_head = nn.Sequential(nn.Linear(dim + m_loc, dim), nn.SiLU(), nn.Linear(dim, k_gnn_modes * 3))
+        self.anm_mode_mlp = nn.Sequential(nn.Linear(dim + 3, 128), nn.LayerNorm(128), nn.SiLU(), nn.Linear(128, 1))
+        self.anm_mix_head = nn.Sequential(nn.Linear(dim, 128), nn.SiLU(), nn.Linear(128, k_anm * k_anm))
+
+    def encode_disp(self, disp_A):
+        x = torch.log1p(disp_A.clamp(min=0.0))
+        d2 = (x.unsqueeze(-1) - self.centers) ** 2
+        return F.softmax(-d2 * self.inv_2s2, dim=-1)
+
+    def encode_graph(self, node_phys, esm_tok, R0, t0, nbr_idx):
+        ef, _, _ = build_sparse_edge_feats(R0, t0, R0, t0, nbr_idx)
+        h = self.phys_in(node_phys) + self.esm_in(esm_tok)
+        for lay in self.layers:
+            h = lay(h, ef, nbr_idx)
+        return self.norm_out(h)
+
+    def etd1_substep(self, p, h_res, nbr_idx, dt_val):
+        L, m = p.shape
+        p_nbr = p[nbr_idx].mean(dim=1)
+        qh = self.q_net(torch.cat([h_res, p, p_nbr], dim=-1))
+        ex = torch.exp(2.8 * torch.tanh(self.ex_head(qh) / 2.8))
+        ds = torch.exp(2.8 * torch.tanh(self.ds_head(qh) / 2.8))
+        U = torch.exp(2.4 * torch.tanh(self.u_head(qh).view(L, m, 6) / 2.4) - 2.0) / 6.0
+        V = F.softmax(self.v_head(qh).view(L, m, 6), dim=-2)
+        B_loc = (F.softplus(self.q_base) / float(m)) * self.off_mask
+        Q_off = ex.unsqueeze(-1) * B_loc.unsqueeze(0) * ds.unsqueeze(-2) + torch.einsum("lir,ljr->lij", U, V) * self.off_mask.unsqueeze(0)
+        exit_r = Q_off.sum(dim=-1).clamp(min=0.0)
+        dt_e = float(dt_val) * exit_r
+        surv = torch.exp(-dt_e)
+        phi1 = torch.where(dt_e > 1e-5, -torch.expm1(-dt_e) / dt_e.clamp(min=1e-8), 1.0 - 0.5 * dt_e + (dt_e * dt_e) / 6.0)
+        p_eff = p * (float(dt_val) * phi1)
+        inflow = torch.einsum("li,lij->lj", p_eff, Q_off)
+        p_new = (p * surv + inflow).clamp(min=1e-9)
+        return p_new / p_new.sum(dim=-1, keepdim=True)
+
+
+class DPSAAtlasSE3AllAtomFlow(nn.Module):
+    """DPSA v3.0 Variable-Length Sparse k-NN Single-Shot 16-NFE SE(3) x T^4 All-Atom Flow for ATLAS 300 K."""
+
+    def __init__(self, cond_dim=61, dim=160, depth=5, n_heads=4):
+        super().__init__()
+        self.in_proj = nn.Sequential(nn.Linear(cond_dim + 27, dim), nn.LayerNorm(dim), nn.SiLU())
+        self.blocks = nn.ModuleList([SparseSE3AllAtomBlock(dim=dim, n_heads=n_heads) for _ in range(depth)])
+        self.pull = nn.Linear(dim, 1)
+        nn.init.zeros_(self.pull.weight)
+        nn.init.zeros_(self.pull.bias)
+        self.chi_head = nn.Sequential(nn.LayerNorm(dim), nn.Linear(dim, dim), nn.SiLU(), nn.Linear(dim, 4))
+        nn.init.zeros_(self.chi_head[-1].weight)
+        nn.init.zeros_(self.chi_head[-1].bias)
+
+    def forward(self, R_s, t_s, chi_s, R0, t0, chi0, mu_ca, cond_res, nbr_idx, s_flow):
+        B, L, _ = t_s.shape
+        R0_b = R0.unsqueeze(0).expand(B, L, 3, 3)
+        t0_b = t0.unsqueeze(0).expand(B, L, 3)
+        mu_b = mu_ca.unsqueeze(0).expand(B, L, 3)
+        c0_b = chi0.unsqueeze(0).expand(B, L, 4)
+        dt_loc = torch.einsum("blji,blj->bli", R0_b, t_s - mu_b) / 5.0
+        d0_norm = torch.sqrt(((t_s - t0_b) ** 2).sum(-1, keepdim=True) + 1e-6) / 5.0
+        c_s = t_s.mean(1, keepdim=True)
+        c_0 = t0_b.mean(1, keepdim=True)
+        r_cs = torch.sqrt(((t_s - c_s) ** 2).sum(-1, keepdim=True) + 1e-6) / 10.0
+        r_c0 = torch.sqrt(((t0_b - c_0) ** 2).sum(-1, keepdim=True) + 1e-6) / 10.0
+        rot_d = torch.einsum("blkd,blkd->bld", R0_b, R_s)
+        sv = s_flow.view(B, 1, 1).expand(B, L, 1).to(t_s.dtype)
+        dchi = chi_s - c0_b
+        chi_f = torch.cat([torch.sin(chi_s), torch.cos(chi_s), torch.sin(dchi), torch.cos(dchi)], dim=-1)
+        inv_f = torch.cat([dt_loc.clamp(-4, 4), d0_norm.clamp(0, 5), r_cs.clamp(0, 5), r_c0.clamp(0, 5), rot_d, sv, torch.sin(sv * math.pi), chi_f], dim=-1)
+        h = self.in_proj(torch.cat([cond_res.unsqueeze(0).expand(B, L, -1), inv_f], dim=-1))
+        vt_acc = torch.zeros_like(t_s)
+        vw_acc = torch.zeros_like(t_s)
+        for blk in self.blocks:
+            h, dt_v, dw_v = blk(h, R_s, t_s, R0, t0, nbr_idx)
+            vt_acc = vt_acc + dt_v
+            vw_acc = vw_acc + dw_v
+        alpha = 1.5 * torch.tanh(self.pull(h))
+        vt_acc = vt_acc + alpha * (mu_b - t_s) / 5.0
+        return vt_acc, vw_acc, self.chi_head(h)
 
