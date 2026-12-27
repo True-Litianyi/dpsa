@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
-DPSA v4.0 Scaling — 36M-Parameter Multi-Scale SE(3)-Equivariant IPA Semigroup + Flow Model
-Jointly Pretrained on ALL ~1,266 Official ATLAS 300 K Proteins + 514 Zero-Leakage mdCATH
-Multi-Temperature (320-450 K) Domains (~1,780 Proteins, >270,000 Full All-Atom MD Conformers)!
+DPSA v4.0 Scaling — 49.22M-Trainable-Parameter Multi-Scale SE(3)-Equivariant IPA Semigroup + Flow Model
+(23.62M Stage-1 Semigroup + 25.60M Stage-2 IPA Flow; + 148.90M frozen ESM-2 150M embeddings = 198.12M total)
+Jointly Pretrained on 1,112 Official ATLAS 300 K Proteins + 514 Zero-Leakage mdCATH
+Multi-Temperature (320-379 K) Domains (1,542 trajectories; 2,654 total trajectories).
 
-Key Architectural Upgrades over v3.0 (3.15M -> ~36M params, 11.4x scaling):
+Key Architectural Upgrades over v3.0 (3.15M -> 49.22M trainable params, 15.6x scaling):
   1. Multi-Scale Sparse Protein Graph (k = 32: 24 local spatial/covalent + 8 global/ANM-hub long-range edges)
      enabling whole-protein inter-domain communication in 1-2 hops with O(L*k) linear memory up to 1,000+ AA.
-  2. Stage 1 (`GraphDPSAAtlasSemigroupLarge`, ~14.5M params):
+  2. Stage 1 (`GraphDPSAAtlasSemigroupLarge`, 23.62M params):
      - 9-layer Edge-Updating Geometric Pair-Biased Transformer (dim=384, 8 heads, edge_dim=64) with AdaLN-Zero
        temperature + forcefield conditioning (inv_T = 380/T - 1, is_atlas).
      - Exact continuous-time mass-conserving ETD-1 Metzler semigroup for explicit 0 -> 100 ns kinetics.
@@ -17,7 +18,7 @@ Key Architectural Upgrades over v3.0 (3.15M -> ~36M params, 11.4x scaling):
        supervised with Huber + log-RMSF + within-protein Pearson loss + global pairwise RMSD calibration +
        exact closed-form O(L*48*8) Frobenius covariance & top-8 MD Principal Component alignment!
      - 96D deep Stage-1 feature bridge passed directly into Stage 2.
-  3. Stage 2 (`DPSAAtlasSE3AllAtomFlowLarge`, ~21.5M params):
+  3. Stage 2 (`DPSAAtlasSE3AllAtomFlowLarge`, 25.60M params):
      - 10-layer Sparse SE(3)-Equivariant Invariant Point Attention (IPA) Flow (dim=384, 8 heads, 4 3D points/head)
        with AdaLN-Zero flow-time & temperature conditioning + Logit-Normal flow-time sampling + Mini-Batch OT.
      - Directly supervises: (a) (t, R, chi1..chi4) OT flow velocities, (b) ensemble mean-position anchoring,
@@ -597,7 +598,7 @@ class SparseSE3IPABlockLarge(nn.Module):
 
 
 class DPSAAtlasSE3AllAtomFlowLarge(nn.Module):
-    """Stage 2 (~21.5M params): 10-Layer Sparse SE(3)-IPA Single-Shot All-Atom Flow on SE(3) x T^4."""
+    """Stage 2 (25.60M params): 10-Layer Sparse SE(3)-IPA Single-Shot All-Atom Flow on SE(3) x T^4."""
 
     def __init__(self, cond_dim: int = 160, dim: int = 384, depth: int = 10, n_heads: int = 8, n_pts: int = 4):
         super().__init__()
@@ -1300,10 +1301,11 @@ def stage2_step_loss(
 
 
 def main():
-    ap = argparse.ArgumentParser(description="DPSA v4.0 Scaling (36M Params, Full 1,266 ATLAS + 514 mdCATH)")
+    ap = argparse.ArgumentParser(description="DPSA v4.0 Scaling (49.22M Trainable Params, 1,112 ATLAS + 514 mdCATH)")
     ap.add_argument("--out-dir", default=os.path.join(DATA_ROOT, "dpsa_v40", "atlas_large_49m"))
     ap.add_argument("--pdb-out-dir", default=os.path.join(DATA_ROOT, "dpsa_v40", "atlas_large_pdbs"))
     ap.add_argument("--phase", choices=["s1", "s2", "gen", "all"], default="all")
+    ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--s1-joint-epochs", type=int, default=35)
     ap.add_argument("--s1-ft-epochs", type=int, default=25)
     ap.add_argument("--s2-joint-steps", type=int, default=22000)
@@ -1336,17 +1338,22 @@ def main():
     if world_size > 1:
         dist.barrier()
 
-    # Load existing kin geometry from v3.0 (exact CHARMM36m crystal forward kinematics!)
-    v3_ck = torch.load(os.path.join(DATA_ROOT, "dpsa_v30", "atlas_dpsa", "ckpt_dpsa_atlas_300k.pt"), map_location="cpu", weights_only=False)
+    # Load canonical kin geometry & 1D log-displacement grid (falls back to built-in ideal geometry if v3 ckpt absent)
+    v3_ck_path = os.path.join(DATA_ROOT, "dpsa_v30", "atlas_dpsa", "ckpt_dpsa_atlas_300k.pt")
     kin = AllAtomKinematics().to(device).eval()
-    kin.load_state_dict(v3_ck["kin"], strict=True)
-    centers_1d = torch.as_tensor(v3_ck["centers_1d"], dtype=torch.float32)
-    sigma_1d = float(v3_ck["sigma_1d"])
+    if os.path.exists(v3_ck_path):
+        v3_ck = torch.load(v3_ck_path, map_location="cpu", weights_only=False)
+        kin.load_state_dict(v3_ck["kin"], strict=True)
+        centers_1d = torch.as_tensor(v3_ck["centers_1d"], dtype=torch.float32)
+        sigma_1d = float(v3_ck["sigma_1d"])
+    else:
+        centers_1d = torch.linspace(0.0, math.log1p(12.0), 16, dtype=torch.float32)
+        sigma_1d = float((centers_1d[1] - centers_1d[0]).item() * 0.85)
     w_1d_A = torch.expm1(centers_1d.to(device))
     D_1d = torch.abs(w_1d_A.unsqueeze(1) - w_1d_A.unsqueeze(0))
 
-    # Build ~36M models
-    torch.manual_seed(42 + local_rank); np.random.seed(42 + local_rank)
+    # Build 49.22M trainable models (23.62M Stage 1 + 25.60M Stage 2)
+    torch.manual_seed(args.seed + local_rank); np.random.seed(args.seed + local_rank)
     s1 = GraphDPSAAtlasSemigroupLarge(
         centers_1d=centers_1d, sigma_1d=sigma_1d,
         phys_dim=40, esm_dim=640, dim=384, edge_dim=64, depth=9, n_heads=8, m_loc=16, k_anm=K_ANM, k_gnn_modes=24, bridge_dim=96,
@@ -1388,7 +1395,7 @@ def main():
         print(f"[Data Ready in {time.time()-t_ld:.1f}s] ATLAS train={len(atlas_tr)} | val={len(atlas_va)} | test={len(atlas_te)} | mdCATH joint (320-379K)={len(mdcath_tr)} trajectories!", flush=True)
 
     s1_ckpt_path = os.path.join(args.out_dir, "ckpt_s1_large.pt")
-    full_ckpt_path = os.path.join(args.out_dir, "ckpt_dpsa_v40_atlas_large_36m.pt")
+    full_ckpt_path = os.path.join(args.out_dir, "ckpt_dpsa_v40_atlas_large_49m.pt")
 
     # =========================================================================
     # STAGE 1: JOINT PRETRAINING (ATLAS + mdCATH) -> ATLAS 300 K FINE-TUNING
@@ -1503,7 +1510,7 @@ def main():
     s1.eval()
 
     # =========================================================================
-    # STAGE 2: 21.5M SPARSE SE(3)-IPA ALL-ATOM FLOW (2x H100 DDP READY!)
+    # STAGE 2: 25.60M SPARSE SE(3)-IPA ALL-ATOM FLOW (2x H100 DDP READY!)
     # =========================================================================
     if args.phase in ("s2", "all"):
         # Precompute & attach Stage-1 priors cleanly

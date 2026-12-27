@@ -868,11 +868,11 @@ class DPSALabEngine:
         self.atlas_esm_cache_dir = os.path.join(self.v30_dir, "atlas_esm2_cache")
         self.atlas_npz_dir = npz_dir
 
-        # Load DPSA v4.0 (49.22M Scaling) if available!
+        # Load DPSA v4.0 (49.22M Trainable + 148.90M Frozen ESM-2) if available
         self.atlas_v40_ready = False
         v40_ckpt = os.environ.get(
             "DPSA_V40_CKPT",
-            os.path.join(self.v40_dir, "atlas_large_49m_final", "ckpt_dpsa_v40_atlas_large_36m.pt"),
+            os.path.join(self.v40_dir, "atlas_large_49m_final", "ckpt_dpsa_v40_atlas_large_49m.pt"),
         )
         if os.path.exists(v40_ckpt):
             ck4 = torch.load(v40_ckpt, map_location=self.device, weights_only=False)

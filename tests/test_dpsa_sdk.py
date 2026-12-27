@@ -1,4 +1,4 @@
-"""Unit & integration test suite for the DPSA v3.0.0 SDK, CLI, Physics Invariants, Benchmarks, Spec Report & Workbench Server."""
+"""Unit & integration test suite for the DPSA v4.1.0 SDK, CLI, Physics Invariants, Benchmarks, Spec Report & Workbench Server."""
 
 import json
 import os
@@ -109,7 +109,7 @@ def test_rest_api_and_workbench_roundtrip():
 
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/health") as r:
             h = json.loads(r.read().decode("utf-8"))
-        assert h["status"] == "ok" and h["m"] == 64 and h["sdk_version"] == "3.0.0"
+        assert h["status"] == "ok" and h["m"] == 64 and h["sdk_version"] == "4.1.0"
 
         req = urllib.request.Request(
             f"http://127.0.0.1:{port}/v1/batch",
@@ -497,4 +497,22 @@ def test_benchmarks_reproduce_tables_verifier():
     proc = subprocess.run([sys.executable, script], capture_output=True, text=True, check=False)
     assert proc.returncode == 0, f"reproduce_tables.py failed:\n{proc.stdout}\n{proc.stderr}"
     assert "ALL REPRODUCIBILITY CHECKS AND NUMERIC ASSERTIONS PASSED." in proc.stdout
+
+
+def test_v41_leakage_and_stats_audits():
+    """Verify v4.1 offline split/6-mer data-leakage audit and automated 10/13 win-loss + bootstrap stats audit."""
+    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    leak_script = os.path.join(repo_root, "benchmarks", "atlas300k", "verify_v40_leakage.py")
+    proc_l = subprocess.run([sys.executable, leak_script], capture_output=True, text=True, check=False)
+    assert proc_l.returncode == 0, f"verify_v40_leakage.py failed:\n{proc_l.stdout}\n{proc_l.stderr}"
+    assert "PASS: No detected overlap" in proc_l.stdout
+
+    stats_path = os.path.join(repo_root, "benchmarks", "results", "v41_stats_failure_audit.json")
+    assert os.path.exists(stats_path)
+    with open(stats_path, "r", encoding="utf-8") as f:
+        st = json.load(f)
+    assert st["atlas_82_official_win_loss"]["ESMFlow_MD_Templates_Distilled"]["n_wins"] == 10
+    assert st["atlas_82_official_win_loss"]["ESMFlow_MD_Templates_Distilled"]["n_losses"] == 3
+    assert st["atlas_82_official_win_loss"]["DPSA_v30_3.15M"]["n_wins"] == 13
+
 

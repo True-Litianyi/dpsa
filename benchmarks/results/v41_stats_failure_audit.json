@@ -1,0 +1,737 @@
+{
+  "version": "v4.1.0",
+  "atlas_82_official_win_loss": {
+    "GNM": {
+      "n_compared": 7,
+      "n_wins": 7,
+      "n_losses": 0,
+      "n_ties": 0,
+      "wins": [
+        "pairwise_rmsd_r",
+        "global_rmsf_r",
+        "per_target_rmsf_r",
+        "rmwd",
+        "md_pca_w2",
+        "joint_pca_w2",
+        "pc_sim_gt_05_pct"
+      ],
+      "losses": []
+    },
+    "ANM": {
+      "n_compared": 7,
+      "n_wins": 7,
+      "n_losses": 0,
+      "n_ties": 0,
+      "wins": [
+        "pairwise_rmsd_r",
+        "global_rmsf_r",
+        "per_target_rmsf_r",
+        "rmwd",
+        "md_pca_w2",
+        "joint_pca_w2",
+        "pc_sim_gt_05_pct"
+      ],
+      "losses": []
+    },
+    "ESMFlow_MD_Templates_Distilled": {
+      "n_compared": 13,
+      "n_wins": 10,
+      "n_losses": 3,
+      "n_ties": 0,
+      "wins": [
+        "pairwise_rmsd_r",
+        "global_rmsf_r",
+        "per_target_rmsf_r",
+        "rmwd_var",
+        "md_pca_w2",
+        "joint_pca_w2",
+        "pc_sim_gt_05_pct",
+        "weak_contacts_j",
+        "exposed_residue_j",
+        "exposed_mi_rho"
+      ],
+      "losses": [
+        "rmwd",
+        "rmwd_trans",
+        "transient_contacts_j"
+      ]
+    },
+    "ESMFlow_MD_Templates": {
+      "n_compared": 13,
+      "n_wins": 4,
+      "n_losses": 9,
+      "n_ties": 0,
+      "wins": [
+        "md_pca_w2",
+        "weak_contacts_j",
+        "exposed_residue_j",
+        "exposed_mi_rho"
+      ],
+      "losses": [
+        "pairwise_rmsd_r",
+        "global_rmsf_r",
+        "per_target_rmsf_r",
+        "rmwd",
+        "rmwd_trans",
+        "rmwd_var",
+        "joint_pca_w2",
+        "pc_sim_gt_05_pct",
+        "transient_contacts_j"
+      ]
+    },
+    "AlphaFlow_MD_Templates": {
+      "n_compared": 13,
+      "n_wins": 3,
+      "n_losses": 10,
+      "n_ties": 0,
+      "wins": [
+        "pc_sim_gt_05_pct",
+        "exposed_residue_j",
+        "exposed_mi_rho"
+      ],
+      "losses": [
+        "pairwise_rmsd_r",
+        "global_rmsf_r",
+        "per_target_rmsf_r",
+        "rmwd",
+        "rmwd_trans",
+        "rmwd_var",
+        "md_pca_w2",
+        "joint_pca_w2",
+        "weak_contacts_j",
+        "transient_contacts_j"
+      ]
+    },
+    "DPSA_v30_3.15M": {
+      "n_compared": 13,
+      "n_wins": 13,
+      "n_losses": 0,
+      "n_ties": 0,
+      "wins": [
+        "pairwise_rmsd_r",
+        "global_rmsf_r",
+        "per_target_rmsf_r",
+        "rmwd",
+        "rmwd_trans",
+        "rmwd_var",
+        "md_pca_w2",
+        "joint_pca_w2",
+        "pc_sim_gt_05_pct",
+        "weak_contacts_j",
+        "transient_contacts_j",
+        "exposed_residue_j",
+        "exposed_mi_rho"
+      ],
+      "losses": []
+    }
+  },
+  "atlas_82_paired_v40_vs_v30_n10000_bootstrap": [
+    {
+      "metric": "rmsf_pearson",
+      "label": "Per-Target RMSF Pearson r",
+      "aggregation": "median",
+      "higher_is_better": true,
+      "n_valid": 82,
+      "v40_point": 0.8871,
+      "v40_ci95": [
+        0.8656,
+        0.9023
+      ],
+      "v30_point": 0.7901,
+      "v30_ci95": [
+        0.7739,
+        0.8267
+      ],
+      "delta_point": 0.0971,
+      "delta_ci95": [
+        0.0672,
+        0.1105
+      ],
+      "win_rate_v40_over_v30_pct": 86.6,
+      "cohen_dz_improvement": 0.852,
+      "wilcoxon_p_raw": 5.586864769300686e-10,
+      "wilcoxon_p_holm": 3.3521188615804114e-09,
+      "significant_holm_005": true
+    },
+    {
+      "metric": "rmsf_spearman",
+      "label": "Per-Target RMSF Spearman rho",
+      "aggregation": "median",
+      "higher_is_better": true,
+      "n_valid": 82,
+      "v40_point": 0.8556,
+      "v40_ci95": [
+        0.8454,
+        0.8812
+      ],
+      "v30_point": 0.7823,
+      "v30_ci95": [
+        0.761,
+        0.7928
+      ],
+      "delta_point": 0.0733,
+      "delta_ci95": [
+        0.0602,
+        0.0989
+      ],
+      "win_rate_v40_over_v30_pct": 90.2,
+      "cohen_dz_improvement": 1.315,
+      "wilcoxon_p_raw": 3.732025103871726e-13,
+      "wilcoxon_p_holm": 4.105227614258899e-12,
+      "significant_holm_005": true
+    },
+    {
+      "metric": "rmwd",
+      "label": "RMWD (A)",
+      "aggregation": "mean",
+      "higher_is_better": false,
+      "n_valid": 82,
+      "v40_point": 2.635,
+      "v40_ci95": [
+        2.3344,
+        2.9597
+      ],
+      "v30_point": 3.0226,
+      "v30_ci95": [
+        2.7108,
+        3.3565
+      ],
+      "delta_point": -0.3876,
+      "delta_ci95": [
+        -0.4775,
+        -0.3023
+      ],
+      "win_rate_v40_over_v30_pct": 90.2,
+      "cohen_dz_improvement": 0.95,
+      "wilcoxon_p_raw": 2.6185537571836607e-12,
+      "wilcoxon_p_holm": 2.6185537571836605e-11,
+      "significant_holm_005": true
+    },
+    {
+      "metric": "emd_mean",
+      "label": "RMWD Translation (A)",
+      "aggregation": "mean",
+      "higher_is_better": false,
+      "n_valid": 82,
+      "v40_point": 2.233,
+      "v40_ci95": [
+        1.9716,
+        2.5121
+      ],
+      "v30_point": 2.5284,
+      "v30_ci95": [
+        2.2466,
+        2.8294
+      ],
+      "delta_point": -0.2954,
+      "delta_ci95": [
+        -0.3795,
+        -0.2185
+      ],
+      "win_rate_v40_over_v30_pct": 90.2,
+      "cohen_dz_improvement": 0.8,
+      "wilcoxon_p_raw": 8.200065060329586e-12,
+      "wilcoxon_p_holm": 7.380058554296628e-11,
+      "significant_holm_005": true
+    },
+    {
+      "metric": "emd_var",
+      "label": "RMWD Variance (A)",
+      "aggregation": "mean",
+      "higher_is_better": false,
+      "n_valid": 82,
+      "v40_point": 1.3424,
+      "v40_ci95": [
+        1.1786,
+        1.5318
+      ],
+      "v30_point": 1.5907,
+      "v30_ci95": [
+        1.4256,
+        1.779
+      ],
+      "delta_point": -0.2483,
+      "delta_ci95": [
+        -0.3248,
+        -0.1704
+      ],
+      "win_rate_v40_over_v30_pct": 82.9,
+      "cohen_dz_improvement": 0.695,
+      "wilcoxon_p_raw": 1.5872650144510512e-09,
+      "wilcoxon_p_holm": 7.936325072255256e-09,
+      "significant_holm_005": true
+    },
+    {
+      "metric": "refemd",
+      "label": "MD PCA W2 (A)",
+      "aggregation": "mean",
+      "higher_is_better": false,
+      "n_valid": 82,
+      "v40_point": 1.7818,
+      "v40_ci95": [
+        1.503,
+        2.0829
+      ],
+      "v30_point": 1.9049,
+      "v30_ci95": [
+        1.6291,
+        2.2065
+      ],
+      "delta_point": -0.1231,
+      "delta_ci95": [
+        -0.1972,
+        -0.0482
+      ],
+      "win_rate_v40_over_v30_pct": 67.1,
+      "cohen_dz_improvement": 0.352,
+      "wilcoxon_p_raw": 0.0005304505703293401,
+      "wilcoxon_p_holm": 0.0011286625539269908,
+      "significant_holm_005": true
+    },
+    {
+      "metric": "jointemd",
+      "label": "Joint PCA W2 (A)",
+      "aggregation": "mean",
+      "higher_is_better": false,
+      "n_valid": 82,
+      "v40_point": 2.228,
+      "v40_ci95": [
+        1.9023,
+        2.5824
+      ],
+      "v30_point": 2.5085,
+      "v30_ci95": [
+        2.1769,
+        2.8659
+      ],
+      "delta_point": -0.2805,
+      "delta_ci95": [
+        -0.3881,
+        -0.1784
+      ],
+      "win_rate_v40_over_v30_pct": 74.4,
+      "cohen_dz_improvement": 0.576,
+      "wilcoxon_p_raw": 3.454711487054546e-07,
+      "wilcoxon_p_holm": 1.3818845948218183e-06,
+      "significant_holm_005": true
+    },
+    {
+      "metric": "cosine_sim",
+      "label": "Top-PC |Cosine Sim|",
+      "aggregation": "mean",
+      "higher_is_better": true,
+      "n_valid": 82,
+      "v40_point": 0.4179,
+      "v40_ci95": [
+        0.3601,
+        0.4776
+      ],
+      "v30_point": 0.3734,
+      "v30_ci95": [
+        0.3191,
+        0.4315
+      ],
+      "delta_point": 0.0445,
+      "delta_ci95": [
+        -0.0069,
+        0.0968
+      ],
+      "win_rate_v40_over_v30_pct": 53.7,
+      "cohen_dz_improvement": 0.182,
+      "wilcoxon_p_raw": 0.3327924050925901,
+      "wilcoxon_p_holm": 0.3327924050925901,
+      "significant_holm_005": false
+    },
+    {
+      "metric": "weak_contacts_iou",
+      "label": "Weak Contacts Jaccard",
+      "aggregation": "mean",
+      "higher_is_better": true,
+      "n_valid": 82,
+      "v40_point": 0.6082,
+      "v40_ci95": [
+        0.5919,
+        0.6236
+      ],
+      "v30_point": 0.5342,
+      "v30_ci95": [
+        0.5119,
+        0.5546
+      ],
+      "delta_point": 0.074,
+      "delta_ci95": [
+        0.055,
+        0.0947
+      ],
+      "win_rate_v40_over_v30_pct": 86.6,
+      "cohen_dz_improvement": 0.799,
+      "wilcoxon_p_raw": 5.8162324196457024e-11,
+      "wilcoxon_p_holm": 4.071362693751992e-10,
+      "significant_holm_005": true
+    },
+    {
+      "metric": "transient_contacts_iou",
+      "label": "Transient Contacts Jaccard",
+      "aggregation": "mean",
+      "higher_is_better": true,
+      "n_valid": 82,
+      "v40_point": 0.3739,
+      "v40_ci95": [
+        0.3614,
+        0.3856
+      ],
+      "v30_point": 0.2506,
+      "v30_ci95": [
+        0.2348,
+        0.2656
+      ],
+      "delta_point": 0.1234,
+      "delta_ci95": [
+        0.1099,
+        0.1378
+      ],
+      "win_rate_v40_over_v30_pct": 100.0,
+      "cohen_dz_improvement": 1.912,
+      "wilcoxon_p_raw": 3.663890942678321e-15,
+      "wilcoxon_p_holm": 4.396669131213985e-14,
+      "significant_holm_005": true
+    },
+    {
+      "metric": "sasa_iou",
+      "label": "Exposed Residue SASA Jaccard",
+      "aggregation": "mean",
+      "higher_is_better": true,
+      "n_valid": 81,
+      "v40_point": 0.6637,
+      "v40_ci95": [
+        0.637,
+        0.691
+      ],
+      "v30_point": 0.6224,
+      "v30_ci95": [
+        0.592,
+        0.653
+      ],
+      "delta_point": 0.0412,
+      "delta_ci95": [
+        0.0201,
+        0.0632
+      ],
+      "win_rate_v40_over_v30_pct": 59.3,
+      "cohen_dz_improvement": 0.415,
+      "wilcoxon_p_raw": 0.0003762208513089969,
+      "wilcoxon_p_holm": 0.0011286625539269908,
+      "significant_holm_005": true
+    },
+    {
+      "metric": "exposon_mi_spearman",
+      "label": "Exposed Residue MI Spearman",
+      "aggregation": "mean",
+      "higher_is_better": true,
+      "n_valid": 82,
+      "v40_point": 0.345,
+      "v40_ci95": [
+        0.3247,
+        0.3643
+      ],
+      "v30_point": 0.273,
+      "v30_ci95": [
+        0.251,
+        0.2934
+      ],
+      "delta_point": 0.072,
+      "delta_ci95": [
+        0.0564,
+        0.0882
+      ],
+      "win_rate_v40_over_v30_pct": 87.8,
+      "cohen_dz_improvement": 0.97,
+      "wilcoxon_p_raw": 1.9437323630244656e-11,
+      "wilcoxon_p_holm": 1.5549858904195725e-10,
+      "significant_holm_005": true
+    }
+  ],
+  "atlas_82_global_bootstrap_ci95": {
+    "pairwise_rmsd_r": {
+      "v40_point": 0.8206,
+      "v40_ci95": [
+        0.7188,
+        0.9048
+      ],
+      "v30_point": 0.7763,
+      "v30_ci95": [
+        0.629,
+        0.8788
+      ],
+      "delta_ci95": [
+        -0.0543,
+        0.1504
+      ]
+    },
+    "pc_sim_gt_05_pct": {
+      "v40_point": 45.122,
+      "v40_ci95": [
+        34.1463,
+        56.0976
+      ],
+      "v30_point": 31.7073,
+      "v30_ci95": [
+        21.9512,
+        42.6829
+      ],
+      "delta_point": 13.4146,
+      "delta_ci95": [
+        2.439,
+        24.3902
+      ]
+    }
+  },
+  "atlas_82_failure_case_analysis": {
+    "worst_5_by_rmwd": [
+      {
+        "name": "6p5x_B",
+        "L": 457,
+        "md_pairwise_A": 10.032,
+        "dpsa_pairwise_A": 4.813,
+        "rmwd_A": 8.746,
+        "rmwd_trans_A": 7.007,
+        "rmwd_var_A": 5.233,
+        "rmsf_pearson": 0.735,
+        "transient_contacts_j": 0.347,
+        "pc_cos_abs": 0.496
+      },
+      {
+        "name": "7c45_A",
+        "L": 302,
+        "md_pairwise_A": 9.625,
+        "dpsa_pairwise_A": 4.551,
+        "rmwd_A": 7.374,
+        "rmwd_trans_A": 5.657,
+        "rmwd_var_A": 4.73,
+        "rmsf_pearson": 0.887,
+        "transient_contacts_j": 0.367,
+        "pc_cos_abs": 0.693
+      },
+      {
+        "name": "6tgk_C",
+        "L": 105,
+        "md_pairwise_A": 8.31,
+        "dpsa_pairwise_A": 7.813,
+        "rmwd_A": 5.929,
+        "rmwd_trans_A": 5.042,
+        "rmwd_var_A": 3.12,
+        "rmsf_pearson": 0.752,
+        "transient_contacts_j": 0.306,
+        "pc_cos_abs": 0.164
+      },
+      {
+        "name": "6xrx_A",
+        "L": 554,
+        "md_pairwise_A": 5.327,
+        "dpsa_pairwise_A": 3.697,
+        "rmwd_A": 5.624,
+        "rmwd_trans_A": 5.29,
+        "rmwd_var_A": 1.91,
+        "rmsf_pearson": 0.774,
+        "transient_contacts_j": 0.358,
+        "pc_cos_abs": 0.03
+      },
+      {
+        "name": "6lus_A",
+        "L": 133,
+        "md_pairwise_A": 4.494,
+        "dpsa_pairwise_A": 5.587,
+        "rmwd_A": 5.582,
+        "rmwd_trans_A": 5.398,
+        "rmwd_var_A": 1.422,
+        "rmsf_pearson": 0.968,
+        "transient_contacts_j": 0.29,
+        "pc_cos_abs": 0.664
+      }
+    ],
+    "worst_5_by_rmsf_pearson": [
+      {
+        "name": "6q9c_A",
+        "L": 155,
+        "md_pairwise_A": 4.699,
+        "dpsa_pairwise_A": 2.375,
+        "rmwd_A": 2.773,
+        "rmwd_trans_A": 1.04,
+        "rmwd_var_A": 2.571,
+        "rmsf_pearson": 0.542,
+        "transient_contacts_j": 0.378,
+        "pc_cos_abs": 0.563
+      },
+      {
+        "name": "6vjg_A",
+        "L": 110,
+        "md_pairwise_A": 2.979,
+        "dpsa_pairwise_A": 2.87,
+        "rmwd_A": 2.887,
+        "rmwd_trans_A": 2.3,
+        "rmwd_var_A": 1.745,
+        "rmsf_pearson": 0.607,
+        "transient_contacts_j": 0.397,
+        "pc_cos_abs": 0.24
+      },
+      {
+        "name": "7wab_A",
+        "L": 484,
+        "md_pairwise_A": 2.443,
+        "dpsa_pairwise_A": 2.596,
+        "rmwd_A": 2.3,
+        "rmwd_trans_A": 2.013,
+        "rmwd_var_A": 1.114,
+        "rmsf_pearson": 0.636,
+        "transient_contacts_j": 0.356,
+        "pc_cos_abs": 0.264
+      },
+      {
+        "name": "7ead_A",
+        "L": 135,
+        "md_pairwise_A": 2.46,
+        "dpsa_pairwise_A": 2.66,
+        "rmwd_A": 2.63,
+        "rmwd_trans_A": 2.326,
+        "rmwd_var_A": 1.228,
+        "rmsf_pearson": 0.666,
+        "transient_contacts_j": 0.361,
+        "pc_cos_abs": 0.045
+      },
+      {
+        "name": "6xb3_H",
+        "L": 241,
+        "md_pairwise_A": 2.487,
+        "dpsa_pairwise_A": 2.197,
+        "rmwd_A": 2.368,
+        "rmwd_trans_A": 2.02,
+        "rmwd_var_A": 1.236,
+        "rmsf_pearson": 0.694,
+        "transient_contacts_j": 0.376,
+        "pc_cos_abs": 0.076
+      }
+    ],
+    "worst_5_by_transient_contacts": [
+      {
+        "name": "6in7_A",
+        "L": 81,
+        "md_pairwise_A": 8.532,
+        "dpsa_pairwise_A": 6.752,
+        "rmwd_A": 5.095,
+        "rmwd_trans_A": 4.239,
+        "rmwd_var_A": 2.825,
+        "rmsf_pearson": 0.916,
+        "transient_contacts_j": 0.204,
+        "pc_cos_abs": 0.452
+      },
+      {
+        "name": "7bwf_B",
+        "L": 92,
+        "md_pairwise_A": 7.919,
+        "dpsa_pairwise_A": 7.527,
+        "rmwd_A": 4.483,
+        "rmwd_trans_A": 4.02,
+        "rmwd_var_A": 1.984,
+        "rmsf_pearson": 0.895,
+        "transient_contacts_j": 0.218,
+        "pc_cos_abs": 0.517
+      },
+      {
+        "name": "7a66_B",
+        "L": 86,
+        "md_pairwise_A": 2.076,
+        "dpsa_pairwise_A": 1.52,
+        "rmwd_A": 2.07,
+        "rmwd_trans_A": 1.904,
+        "rmwd_var_A": 0.811,
+        "rmsf_pearson": 0.877,
+        "transient_contacts_j": 0.25,
+        "pc_cos_abs": 0.013
+      },
+      {
+        "name": "6tly_A",
+        "L": 99,
+        "md_pairwise_A": 4.968,
+        "dpsa_pairwise_A": 5.305,
+        "rmwd_A": 4.581,
+        "rmwd_trans_A": 4.287,
+        "rmwd_var_A": 1.613,
+        "rmsf_pearson": 0.894,
+        "transient_contacts_j": 0.266,
+        "pc_cos_abs": 0.467
+      },
+      {
+        "name": "7la6_A",
+        "L": 221,
+        "md_pairwise_A": 7.004,
+        "dpsa_pairwise_A": 5.204,
+        "rmwd_A": 4.323,
+        "rmwd_trans_A": 2.983,
+        "rmwd_var_A": 3.13,
+        "rmsf_pearson": 0.975,
+        "transient_contacts_j": 0.28,
+        "pc_cos_abs": 0.89
+      }
+    ],
+    "error_correlations_spearman": {
+      "rmwd_vs_length_L": 0.139,
+      "rmwd_vs_md_flexibility": 0.802,
+      "rmwd_trans_vs_md_flexibility": 0.713,
+      "rmsf_r_vs_length_L": -0.341,
+      "transient_j_vs_md_flexibility": -0.463
+    },
+    "length_stratified": {
+      "short_le_150": {
+        "n_proteins": 33,
+        "mean_rmwd_A": 2.614,
+        "mean_rmwd_trans_A": 2.25,
+        "median_rmsf_r": 0.894,
+        "mean_transient_j": 0.363,
+        "mean_md_pairwise_A": 3.684
+      },
+      "medium_151_350": {
+        "n_proteins": 22,
+        "mean_rmwd_A": 2.552,
+        "mean_rmwd_trans_A": 2.066,
+        "median_rmsf_r": 0.913,
+        "mean_transient_j": 0.392,
+        "mean_md_pairwise_A": 3.875
+      },
+      "long_gt_350": {
+        "n_proteins": 27,
+        "mean_rmwd_A": 2.728,
+        "mean_rmwd_trans_A": 2.348,
+        "median_rmsf_r": 0.828,
+        "mean_transient_j": 0.372,
+        "mean_md_pairwise_A": 3.207
+      }
+    }
+  },
+  "mdcath_4704_3seed_statistical_audit": {
+    "n_seeds": 3,
+    "2d_jsd": {
+      "dpsa_mean_std": [
+        0.001,
+        0.00015
+      ],
+      "dit_mean_std": [
+        0.0011,
+        0.0001
+      ],
+      "welch_p_3seed": 0.4858,
+      "interpretation": "Means differ by 0.00010 but 1-sigma intervals overlap (p > 0.05 on n=3 seeds); report as statistically comparable / within noise on 2D-JSD rather than statistically superior."
+    },
+    "w1_rmsd_A": {
+      "dpsa_mean_std": [
+        1.6123,
+        0.0114
+      ],
+      "dit_mean_std": [
+        1.7456,
+        0.0148
+      ],
+      "welch_p_3seed": 0.0007,
+      "interpretation": "Clear non-overlapping improvement (-0.134 A, Welch p < 0.01) alongside 22.9x inference speedup."
+    }
+  }
+}
