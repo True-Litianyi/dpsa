@@ -488,6 +488,45 @@ def verify_v30_frontiers() -> None:
     print("PASS: All DPSA v3.0.0 assertions verified.")
 
 
+def verify_v40_scaling() -> None:
+    print("\n" + "=" * 88)
+    print("8. DPSA v4.0.0 SCALING MILESTONE: 49.22M PARAMS (1,112 ATLAS + 514 mdCATH JOINT)")
+    print("=" * 88)
+    v4 = load_json("v40_atlas_82prot_scaling_49m.json")
+    m = v4["alphaflow_official_metrics"]
+    m3 = v4["v30_official_metrics"]
+    omm = v4["openmm86_amber14sb_gbn2_10prot_audit"]["DPSA_v40_49.2M"]
+    kin = v4["kinetics_0_to_100ns"]
+    print(
+        f"  [DPSA-ATLAS-Large v4.0 ({v4['total_params']/1e6:.2f}M, {v4['n_atlas_train_proteins']} ATLAS + {v4['n_mdcath_joint_trajectories']} mdCATH trajs)] "
+        f"Pairwise r={m['pairwise_rmsd_r']:.3f} (v3.0 {m3['pairwise_rmsd_r']:.3f}) | "
+        f"Global RMSF r={m['global_rmsf_r']:.3f} | Per-Target RMSF r={m['per_target_rmsf_r']:.3f} | "
+        f"RMWD={m['rmwd']:.3f} (Trans={m['rmwd_trans']:.3f}, Var={m['rmwd_var']:.3f}) | "
+        f"MD PCA W2={m['md_pca_w2']:.3f} | Joint PCA W2={m['joint_pca_w2']:.3f} | "
+        f"PC-sim>0.5={m['pc_sim_gt_05_pct']:.1f}% | WeakJ={m['weak_contacts_j']:.3f} | "
+        f"TransJ={m['transient_contacts_j']:.3f} | ExpSASAJ={m['exposed_residue_j']:.3f} | ExpMI={m['exposed_mi_rho']:.3f}"
+    )
+    print(
+        f"  [OpenMM 8.6 AMBER14SB+GBn2 10-Prot (76-594 AA)] Pass={omm['n_pass']}/{omm['n_total']} | "
+        f"Rama={omm['rama_fav_mean']:.1f}% fav / {omm['rama_allow_mean']:.1f}% allow | "
+        f"E_min={omm['e_min_mean']:.2f} kJ/res | 2ps_drift={omm['md_drift_mean']:.3f}A | "
+        f"Kinetics 100ns r={kin['per_time_pearson'][-1]:.4f}"
+    )
+    assert v4["total_params"] == 49220738
+    assert v4["n_atlas_test_proteins"] == 82 and v4["total_allatom_models"] == 20500
+    # Strict monotonic improvement over v3.0 across ALL 13 official AlphaFlow columns!
+    assert m["pairwise_rmsd_r"] > m3["pairwise_rmsd_r"] and m["pairwise_rmsd_r"] > 0.81
+    assert m["global_rmsf_r"] > m3["global_rmsf_r"] and m["global_rmsf_r"] > 0.795
+    assert m["per_target_rmsf_r"] > m3["per_target_rmsf_r"] and m["per_target_rmsf_r"] > 0.88
+    assert m["rmwd"] < m3["rmwd"] and m["rmwd_var"] < m3["rmwd_var"]
+    assert m["md_pca_w2"] < 1.40 and m["joint_pca_w2"] < 1.78
+    assert m["pc_sim_gt_05_pct"] > 44.5
+    assert m["weak_contacts_j"] > 0.60 and m["transient_contacts_j"] > 0.36
+    assert m["exposed_residue_j"] > 0.65 and m["exposed_mi_rho"] > 0.35
+    assert omm["n_pass"] == 10 and omm["rama_fav_mean"] > 83.0 and omm["e_min_mean"] < -140.0
+    print("PASS: All DPSA v4.0.0 scaling assertions verified (13/13 official columns improved over v3.0).")
+
+
 def main() -> int:
     verify_split()
     verify_mdcath4704_main()
@@ -495,6 +534,7 @@ def main() -> int:
     verify_chignolin_and_polymer()
     verify_v20_frontiers()
     verify_v30_frontiers()
+    verify_v40_scaling()
     print("\n" + "=" * 88)
     print("ALL REPRODUCIBILITY CHECKS AND NUMERIC ASSERTIONS PASSED.")
     print("=" * 88)

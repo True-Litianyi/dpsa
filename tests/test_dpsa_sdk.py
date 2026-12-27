@@ -138,6 +138,7 @@ def test_rest_api_and_workbench_roundtrip():
 def test_v10_torch_physics_invariants():
     """Verify v1.0.0 exact Detailed Balance (~1e-16), ETD-1 conservation at large dt, and exact SE(3) equivariance."""
     try:
+        import numpy as np
         import torch
     except ImportError:
         import pytest
@@ -202,6 +203,7 @@ def test_v10_torch_physics_invariants():
 def test_v20_torch_physics_invariants():
     """Verify v2.0 Hellinger SqrtSimplexFlow2D, fp64 All-Atom SE(3)xT^4 equivariance, and SeqGraphDPSAv4 invariants."""
     try:
+        import numpy as np
         import torch
     except ImportError:
         import pytest
@@ -288,6 +290,7 @@ def test_v20_torch_physics_invariants():
 def test_v30_torch_physics_invariants():
     """Verify v3.0 CholeskyHellingerFlow2D (Sobol-QMC), sp2 psi-O AllAtomKinematics, and sparse ATLAS SE(3) invariants."""
     try:
+        import numpy as np
         import torch
     except ImportError:
         import pytest
@@ -378,6 +381,79 @@ def test_v30_torch_physics_invariants():
         assert float((vt2 - torch.einsum("ij,blj->bli", Q, vt1)).abs().max().item()) < 1e-12
         assert float((vw2 - vw1).abs().max().item()) < 1e-12
         assert float((vc2 - vc1).abs().max().item()) < 1e-12
+
+
+def test_v40_scaling_se3_invariants():
+    """Verify v4.0 Scaling (49.22M arch) multi-scale k=32 graph, ETD-1 probability conservation, and strict fp64 SE(3)-IPA equivariance."""
+    try:
+        import numpy as np
+        import torch
+    except ImportError:
+        import pytest
+        pytest.skip("torch not installed")
+    from dpsa.bio import (
+        DPSAAtlasSE3AllAtomFlowLarge,
+        GraphDPSAAtlasSemigroupLarge,
+        build_multiscale_graph_v40,
+        rodrigues_exp,
+    )
+
+    torch.manual_seed(7)
+    L_sp = 36
+    ca_np = np.cumsum(np.random.randn(L_sp, 3).astype(np.float32) * 1.5, axis=0)
+    gnm_np = np.abs(np.random.randn(L_sp).astype(np.float32)) + 0.1
+    nbr_np = build_multiscale_graph_v40(ca_np, gnm_np)
+    assert nbr_np.shape == (L_sp, 32)
+    nbr = torch.from_numpy(nbr_np)
+
+    centers = torch.linspace(0.1, 2.5, 8)
+    s1 = GraphDPSAAtlasSemigroupLarge(
+        centers_1d=centers, sigma_1d=0.25,
+        phys_dim=16, esm_dim=24, dim=32, edge_dim=16, depth=2, n_heads=4, m_loc=8, k_anm=6, k_gnn_modes=4, bridge_dim=16,
+    ).double().eval()
+    s2 = DPSAAtlasSE3AllAtomFlowLarge(cond_dim=20, dim=32, depth=2, n_heads=4, n_pts=2).double().eval()
+
+    Q, _ = torch.linalg.qr(torch.randn(3, 3, dtype=torch.float64))
+    if torch.linalg.det(Q) < 0:
+        Q[:, 0] *= -1.0
+    shift = torch.randn(1, 3, dtype=torch.float64) * 13.0
+
+    R0 = rodrigues_exp(torch.randn(L_sp, 3, dtype=torch.float64) * 0.3)
+    t0 = torch.randn(L_sp, 3, dtype=torch.float64) * 6.0
+    mu = t0 + torch.randn(L_sp, 3, dtype=torch.float64) * 0.5
+    c_env = torch.tensor([0.267, 0.071, 1.0], dtype=torch.float64)
+    np_f = torch.randn(L_sp, 16, dtype=torch.float64)
+    esm_f = torch.randn(L_sp, 24, dtype=torch.float64)
+
+    with torch.no_grad():
+        h1 = s1.encode_graph(np_f, esm_f, R0, t0, nbr, c_env)
+        h2 = s1.encode_graph(np_f, esm_f, torch.einsum("ij,ljk->lik", Q, R0), torch.einsum("ij,lj->li", Q, t0) + shift, nbr, c_env)
+        assert float((h1 - h2).abs().max().item()) < 1e-10
+        p0 = s1.encode_disp(torch.zeros(L_sp, dtype=torch.float64))
+        p1 = s1.etd1_substep(p0, h1, nbr, c_env, dt_val=0.5)
+        assert float((p1.sum(dim=-1) - 1.0).abs().max().item()) < 1e-12
+        assert float(p1.min().item()) >= 0.0
+
+        c0 = (torch.rand(L_sp, 4, dtype=torch.float64) * 2.0 - 1.0) * 3.14
+        Rs = rodrigues_exp(torch.randn(2, L_sp, 3, dtype=torch.float64) * 0.3)
+        ts = mu.unsqueeze(0) + torch.randn(2, L_sp, 3, dtype=torch.float64) * 1.2
+        cs = (torch.rand(2, L_sp, 4, dtype=torch.float64) * 2.0 - 1.0) * 3.14
+        cond = torch.randn(L_sp, 20, dtype=torch.float64)
+        sv = torch.tensor([0.25, 0.75], dtype=torch.float64)
+        vt1, vw1, vc1 = s2(Rs, ts, cs, R0, t0, c0, mu, cond, c_env, nbr, sv)
+        vt2, vw2, vc2 = s2(
+            torch.einsum("ij,bljk->blik", Q, Rs),
+            torch.einsum("ij,blj->bli", Q, ts) + shift.unsqueeze(0),
+            cs,
+            torch.einsum("ij,ljk->lik", Q, R0),
+            torch.einsum("ij,lj->li", Q, t0) + shift,
+            c0,
+            torch.einsum("ij,lj->li", Q, mu) + shift,
+            cond, c_env, nbr, sv,
+        )
+        assert float((vt2 - torch.einsum("ij,blj->bli", Q, vt1)).abs().max().item()) < 1e-10
+        assert float((vw2 - vw1).abs().max().item()) < 1e-10
+        assert float((vc2 - vc1).abs().max().item()) < 1e-10
 
 
 def test_cli_readme_commands_and_flags(tmp_path, capsys):

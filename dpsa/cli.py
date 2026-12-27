@@ -66,6 +66,11 @@ def main(argv=None):
     p_srv.add_argument("--host", default="127.0.0.1")
     p_srv.add_argument("--port", type=int, default=8080)
 
+    p_lab = sub.add_parser("lab", help="Start unified 4-tab DPSA Simulator Lab (Proteins + Polymers + GT Arena)")
+    p_lab.add_argument("--host", default="127.0.0.1")
+    p_lab.add_argument("--port", type=int, default=8501)
+    p_lab.add_argument("--device", default="cuda")
+
     args = parser.parse_args(argv)
     if args.cmd == "analyze":
         an = analyze_graph_rpa(_build_topo(args))
@@ -75,6 +80,16 @@ def main(argv=None):
     if args.cmd == "serve":
         srv = create_server(args.host, args.port)
         print(f"DPSA Formulation Workbench & REST API listening on http://{args.host}:{args.port} (Ctrl+C to stop)")
+        try:
+            srv.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        return
+
+    if args.cmd == "lab":
+        from .lab_server import create_lab_server
+        srv = create_lab_server(host=args.host, port=args.port, device=args.device)
+        print(f"DPSA Simulator Lab listening on http://{args.host}:{args.port} (Ctrl+C to stop)")
         try:
             srv.serve_forever()
         except KeyboardInterrupt:

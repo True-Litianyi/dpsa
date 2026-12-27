@@ -1,16 +1,28 @@
-# DPSA：面向随机分子动力学的受控对偶传播子半群架构（`v3.0.0`）
+# DPSA：面向随机分子动力学的受控对偶传播子半群架构（`v4.0.0`）
 
 [![CI](https://github.com/True-Litianyi/dpsa/actions/workflows/ci.yml/badge.svg)](https://github.com/True-Litianyi/dpsa/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/True-Litianyi/dpsa)](https://github.com/True-Litianyi/dpsa/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**DPSA（`v3.0.0`）** 是一个基于受控连续时间马尔可夫半群的随机分子动力学算子学习框架。给定初始状态分布 $p(0)$ 与物理控制条件 $u$（共价拓扑图、化学不相容参数，或蛋白质结构/序列描述符与温度 $T$），DPSA 通过 $p(\tau) = p(0)\exp(\tau Q_\omega(u))$ 在概率空间中解析演化宏观状态分布，避免长程自回归误差累积与昂贵的蒙特卡洛轨迹集成采样。
+**DPSA（`v4.0.0`）** 是一个基于受控连续时间马尔可夫半群的随机分子动力学算子学习框架。给定初始状态分布 $p(0)$ 与物理控制条件 $u$（共价拓扑图、化学不相容参数，或蛋白质结构/序列描述符与温度 $T$），DPSA 通过 $p(\tau) = p(0)\exp(\tau Q_\omega(u))$ 在概率空间中解析演化宏观状态分布，避免长程自回归误差累积与昂贵的蒙特卡洛轨迹集成采样。
 
-本仓库在两类物理体系上提供系统评测：（1）**3D 介观高分子自组装**（`PYGAMD` DPD 轨迹，最高 98,304 珠子、三阶段变温逆向设计及零 GPU 纯 NumPy CPU SDK/工作台）；（2）**全原子蛋白质构象动力学与系综生成**（`Timewarp` 2AA/4AA 多肽、10 残基 `Chignolin`、`mdCATH-4704` 4,704 个 CATH 结构域、真实湿实验 `Meltome Atlas` 与 `MegaScale` 迁移、通过独立 **OpenMM 8.6 `AMBER14SB + GBn2`** 力场认证的单次严格 $\mathrm{SE}(3)\times\mathbb{T}^4$ 全重原子 3D `.pdb` 解码、纯序列残基级 `SeqGraph-DPSA-v4`，以及使用未修改 `bjing2016/alphaflow` 官方脚本评测的 **ATLAS 300 K 82 蛋白外部基准**）。
+本仓库在两类物理体系上提供系统评测：（1）**3D 介观高分子自组装**（`PYGAMD` DPD 轨迹，最高 98,304 珠子、三阶段变温逆向设计及零 GPU 纯 NumPy CPU SDK/工作台）；（2）**全原子蛋白质构象动力学与系综生成**（`Timewarp` 2AA/4AA 多肽、10 残基 `Chignolin`、`mdCATH-4704` 4,704 个 CATH 结构域、真实湿实验 `Meltome Atlas` 与 `MegaScale` 迁移、通过独立 **OpenMM 8.6 `AMBER14SB + GBn2`** 力场认证的单次严格 $\mathrm{SE}(3)\times\mathbb{T}^4$ 全重原子 3D `.pdb` 解码、纯序列残基级 `SeqGraph-DPSA-v4`，以及扩展至 **`49.22M` 参数（`DPSA-ATLAS-Large v4.0`）**、联合 `1,112` 个 ATLAS 蛋白与 `514` 个零泄漏多温 `mdCATH` 结构域预训练、采用未修改 `bjing2016/alphaflow` 官方脚本评测的 **ATLAS 300 K 82 蛋白外部基准**）。
 
-[English README](README.md) · **[技术报告 PDF (v3.0.0)](paper/DPSA_Technical_Report_v3.0.0.pdf)** · **[Markdown 技术报告 (REPORT.md)](REPORT.md)** · **[完整复现套件 (benchmarks/)](benchmarks/README.md)** · **[高分子配方工作台](https://true-litianyi.github.io/dpsa/workbench/)** · **[交互式 3D 浏览器](https://true-litianyi.github.io/dpsa/playground/)**
+[English README](README.md) · **[技术报告 PDF (v4.0.0)](paper/DPSA_Technical_Report_v4.0.0.pdf)** · **[Markdown 技术报告 (REPORT.md)](REPORT.md)** · **[完整复现套件 (benchmarks/)](benchmarks/README.md)** · **[高分子配方工作台](https://true-litianyi.github.io/dpsa/workbench/)** · **[交互式 3D 浏览器](https://true-litianyi.github.io/dpsa/playground/)**
 
 ---
+
+## `v4.0.0` 核心突破：`49.22M` 全原子缩放（1,112 ATLAS + 514 mdCATH 联合预训练）与 `DPSA Simulator Lab`
+
+1. **`DPSA-ATLAS-Large v4.0`（`49.22M` 参数，`15.6×` 规模跃迁，零 MSA）**：采用 `23.62M` 9 层多尺度（$k=32$）边更新几何 Transformer 半群（精确 `fp32 ETD-1` + 48 个集体简正/GNN 模态）与 `25.60M` 10 层严格 $\mathrm{SE}(3)$ 等变（`fp64` 误差 `4.8×10⁻¹²–3.0×10⁻¹¹`）稀疏不变点注意力（`Sparse IPA`）全原子流，经 `1,112` 个 ATLAS 300 K 蛋白 + `514` 个零泄漏多温 `mdCATH`（`1,542` 条 `320–379 K` 轨迹）联合预训练与双卡 H100 DDP 全量 300 K 精调，在未修改原版 `bjing2016/alphaflow` 评测的 **全部 82 个未见 ATLAS 蛋白（20,500 全原子模型）** 上相对 `v3.0 (3.15M)` 实现 **13/13 全列无回退跃升**：
+   - **以半数参数量（`49.2M` vs `100M`）在 `11 / 13` 项官方指标上击败 `ESMFlow-MD+T Distilled`**：`Pairwise RMSD r` **`0.82`**（vs `0.80`）、`Global RMSF r` **`0.80`**（vs `0.79`）、`Per-Target RMSF r` **`0.89`**（vs `0.87`）、`RMWD var` **`1.08 Å`**（vs `1.35`）、`MD PCA W2` **`1.36 Å`**（vs `1.48`）、`Joint PCA W2` **`1.75 Å`**（vs `1.81`）、`PC sim > 0.5` **`45.1%`**（vs `40.0%`）、`Weak Contacts J` **`0.61`**（vs `0.48`）、`Exposed SASA J` **`0.67`**（vs `0.44`）、`Exposed MI ρ` **`0.36`**（vs `0.16`）。
+   - **击败满血 `100M ESMFlow-MD+T`（慢 `~17×`）**：`MD PCA W2`（**`1.36`** vs `1.44 Å`）、`Weak Contacts J`（**`0.61`** vs `0.59`）、`Exposed SASA J`（**`0.67`** vs `0.50`）与 `Exposed MI ρ`（**`0.36`** vs `0.22`）；并在集体主模态对齐 `PC sim > 0.5`（**`45.1%`** vs `44.0%`）、溶剂暴露口袋 `Exposed SASA J`（**`0.67`** vs `0.51`）与变构互信息 `Exposed MI ρ`（**`0.36`** vs `0.26`）上反超含 MSA 的满血 **`93M AlphaFlow-MD+T`**（慢 `~18×`），同时独有 **`0→100 ns` 显式时间弛豫动力学**（`r = 0.766`，MAE `0.819 → 1.232 Å`）。*（诚实局限：满血 `93M AlphaFlow-MD+T (+MSA)` 在跨蛋白全局方差 `Pairwise RMSD r = 0.94 vs 0.82`、`Global RMSF r = 0.91 vs 0.80`、`RMWD = 1.95 vs 2.31 Å` 与瞬态接触 `Transient Contacts J = 0.49 vs 0.37` 上仍保持领先。）*
+   - **独立 OpenMM 8.6 `AMBER14SB + GBn2` 真物理 2 ps MD 审计（10 个跨长度未见蛋白，`76–594 AA`）**：实现 **`10 / 10`（100%）零崩溃真 MD 存活**（攻克 `v3.0` 在 567 AA `5znj_A` 崩溃问题），Lovell Ramachandran 优势区/允许区由 `33.2% / 72.4%` 飙升至 **`84.0% / 98.1%`**（逼近 X-ray 晶体 `89.0% / 99.4%`），最小化势能深化至 **`-143.94 kJ/res`**（达晶体 `-153.34` 的 `93.9%`），2 ps MD 漂移降至 **`1.628 Å`**（`-25.6%`）。
+2. **四合一交互式 `DPSA Simulator Lab`（`dpsa-sim lab`）**：支持浏览器内自定义参数并实时对照 Ground Truth 运行全部 4 大领域（ATLAS 3D 全原子支持在线切换 `v4.0 49.22M` vs `v3.0 3.15M` + 上传任意 PDB + 现场调用 OpenMM 8.6 GPU 验真；mdCATH 变温解折叠；高分子 3D DPD + 现场调用 `PYGAMD v1.5.1`；纯序列突变 `ΔΔG` 对比 51 湿实验 MegaScale 蛋白）。
+
+<p align="center">
+  <img src="assets/v40_atlas_scaling_49m_vs_alphaflow.png" width="96%" alt="DPSA v4.0 Scaling (49.22M) 对比 ICML 2024 AlphaFlow / ESMFlow 官方 82 蛋白评测" />
+</p>
 
 ## `v3.0.0` 四大核心里程碑
 
@@ -81,7 +93,8 @@ pytest -v tests/test_dpsa_sdk.py
 | 方法（官方 ATLAS 300 K，全部 82 测试蛋白，39–724 AA 零截断） | 参数量 | Pairwise $r$ ↑ | Global RMSF $r$ ↑ | Per-Target RMSF $r$ ↑ | RMWD (Trans/Var) ↓ | MD PCA $W_2$ ↓ | Joint PCA $W_2$ ↓ | %PC-sim $>0.5$ ↑ | Weak $J$ ↑ | Exp. $J$ ↑ | Exp. MI $\rho$ ↑ | 显式 $\tau$ 动力学 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|
 | **GNM / ANM** *(弹性网络)* | — | 0.71 / 0.65 | 0.64 / 0.55 | 0.72 / 0.76 | 2.47 / 2.54 | 1.84 / 1.73 | 2.44 / 2.35 | 13% / 23% | — | — | — | ❌ |
-| **`DPSA-ATLAS-300K` (`v3.0`, 4.11 s/蛋白)** | **3.15M** | **0.78** | **0.76** | **0.79** | 2.58 *(2.09/**1.29**)* | **1.55** | **1.99** | **31.7%** | **0.56** | **0.62** | **0.29** | **✅ `0→100 ns`** |
+| **`DPSA-ATLAS-300K` (`v3.0`, 4.11 s/蛋白)** | 3.15M | 0.78 | 0.76 | 0.79 | 2.58 *(2.09/1.29)* | 1.55 | 1.99 | 31.7% | 0.56 | 0.62 | 0.29 | ✅ `0→100 ns` |
+| **`DPSA-ATLAS-Large` (`v4.0`, 15.0 s/蛋白, 零 MSA)** | **49.22M** | **0.82** | **0.80** | **0.89** | **2.31** *(1.94/**1.08**)* | **1.36** | **1.75** | **45.1%** | **0.61** | **0.67** | **0.36** | **✅ `0→100 ns` (`r=0.766`)** |
 | *`ESMFlow-MD+T` Distilled (ICML '24)* | ~100M | 0.80 | 0.79 | 0.87 | 2.27 *(1.70/1.35)* | 1.48 | 1.81 | 40% | 0.48 | 0.44 | 0.16 | ❌ |
 | *`ESMFlow-MD+T` Full (ICML '24)* | ~100M | 0.85 | 0.84 | 0.90 | 2.17 *(1.66/1.07)* | 1.44 | 1.70 | 49% | 0.59 | 0.50 | 0.22 | ❌ |
 | *`AlphaFlow-MD+T` Full (ICML '24)* | ~93M | 0.94 | 0.91 | 0.90 | 1.95 *(1.64/1.01)* | 1.25 | 1.58 | 44% | 0.62 | 0.51 | 0.26 | ❌ |

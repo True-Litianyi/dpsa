@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DPSA Simulator Lab — Live Physics &amp; Ground-Truth Arena</title>
+<script src="https://3Dmol.org/build/3Dmol-min.js" onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/3Dmol/2.1.0/3Dmol-min.js';document.head.appendChild(s);"></script>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --ink2: #334155;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --line2: #cbd5e1;
+    --dpsa: #0284c7;
+    --dpsa-lt: #e0f2fe;
+    --gt: #059669;
+    --gt-lt: #d1fae5;
+    --warn: #d97706;
+    --warn-lt: #fef3c7;
+    --rose: #e11d48;
+    --rose-lt: #ffe4e6;
+    --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 13.5px; line-height: 1.5; }
+
+  /* Header & Tabs */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    padding: 0 20px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand h1 { margin: 0; font-size: 15px; font-weight: 750; letter-spacing: -0.02em; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 9px; border-radius: 99px; font-size: 11px; font-weight: 650;
+    font-family: var(--mono); background: var(--dpsa-lt); color: var(--dpsa);
+  }
+  .badge.ok { background: var(--gt-lt); color: var(--gt); }
+  .badge.warn { background: var(--warn-lt); color: var(--warn); }
+  .badge.rose { background: var(--rose-lt); color: var(--rose); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+  .tabs { display: flex; gap: 4px; height: 100%; align-items: stretch; }
+  .tab-btn {
+    border: none; background: none; padding: 0 14px; cursor: pointer;
+    font-family: var(--sans); font-size: 13px; font-weight: 600; color: var(--muted);
+    border-bottom: 2.5px solid transparent; transition: color .15s, border-color .15s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .tab-btn:hover { color: var(--ink); }
+  .tab-btn.active { color: var(--dpsa); border-bottom-color: var(--dpsa); }
+
+  /* Layout */
+  .workspace {
+    display: grid;
+    grid-template-columns: 325px 1fr;
+    height: calc(100vh - 52px);
+    overflow: hidden;
+  }
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--line);
+    padding: 16px 16px 28px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .stage {
+    padding: 16px 20px 32px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Controls */
+  .sec-title {
+    font-size: 11px; font-weight: 750; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--muted); margin: 2px 0 6px;
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+  .field label {
+    font-size: 12px; font-weight: 600; color: var(--ink2);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .field label span.val { font-family: var(--mono); color: var(--dpsa); font-weight: 700; }
+  select, input[type=text], input[type=number], textarea {
+    width: 100%; padding: 6px 9px; border: 1px solid var(--line2); border-radius: 6px;
+    font-size: 12.5px; font-family: var(--sans); color: var(--ink); background: #fff;
+  }
+  textarea { font-family: var(--mono); font-size: 11px; resize: vertical; }
+  input[type=range] { width: 100%; accent-color: var(--dpsa); margin: 2px 0; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+  .chip {
+    border: 1px solid var(--line2); background: #fff; color: var(--ink2);
+    border-radius: 5px; padding: 3px 8px; font-size: 11.5px; font-family: var(--mono);
+    cursor: pointer; transition: all .12s;
+  }
+  .chip:hover { border-color: var(--dpsa); color: var(--dpsa); }
+  .chip.active { background: var(--dpsa); border-color: var(--dpsa); color: #fff; }
+
+  .btn {
+    border: 1px solid transparent; border-radius: 7px; padding: 8px 12px;
+    font-size: 12.5px; font-weight: 650; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: all .14s; width: 100%;
+  }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-primary { background: var(--dpsa); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: #0369a1; }
+  .btn-gt { background: var(--gt); color: #fff; }
+  .btn-gt:hover:not(:disabled) { background: #047857; }
+  .btn-outline { background: #fff; border-color: var(--line2); color: var(--ink2); }
+  .btn-outline:hover:not(:disabled) { border-color: var(--dpsa); color: var(--dpsa); }
+  .btn-sm { padding: 4px 10px; font-size: 11.5px; width: auto; }
+
+  .divider { border: none; border-top: 1px solid var(--line); margin: 4px 0; }
+  .hint { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+
+  /* KPI Strip */
+  .kpi-bar {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+  }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+    padding: 9px 12px;
+  }
+  .kpi .k { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .kpi .v { font-size: 16px; font-weight: 750; font-family: var(--mono); color: var(--ink); margin-top: 2px; }
+  .kpi .s { font-size: 11px; font-family: var(--mono); color: var(--muted); margin-top: 1px; }
+  .kpi.dpsa { border-left: 3px solid var(--dpsa); }
+  .kpi.gt { border-left: 3px solid var(--gt); }
+  .kpi.warn { border-left: 3px solid var(--warn); }
+
+  /* Panels */
+  .panel {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 9px;
+    padding: 13px 15px;
+  }
+  .panel-hd {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px; gap: 10px; flex-wrap: wrap;
+  }
+  .panel-hd h3 { margin: 0; font-size: 13.5px; font-weight: 700; color: var(--ink); }
+  .legend { display: inline-flex; align-items: center; gap: 12px; font-size: 11.5px; color: var(--ink2); }
+  .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+  .swatch { width: 11px; height: 3px; border-radius: 2px; display: inline-block; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+
+  /* 3D Viewports */
+  .mol-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .mol-box {
+    border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
+    background: #fcfdff; position: relative;
+  }
+  .mol-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 10px; background: #f8fafc; border-bottom: 1px solid var(--line);
+    font-size: 11.5px; font-weight: 650;
+  }
+  .mol-canvas { width: 100%; height: 330px; position: relative; }
+
+  canvas.chart { width: 100%; display: block; border-radius: 4px; }
+
+  /* Sequence strip */
+  .seq-strip {
+    display: flex; flex-wrap: wrap; gap: 2px; padding: 8px;
+    background: #f8fafc; border: 1px solid var(--line); border-radius: 7px;
+    max-height: 115px; overflow-y: auto; font-family: var(--mono);
+  }
+  .seq-res {
+    width: 22px; height: 24px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; border-radius: 4px;
+    cursor: pointer; font-size: 11.5px; font-weight: 700; border: 1px solid transparent;
+    transition: all .1s; user-select: none;
+  }
+  .seq-res:hover { border-color: var(--dpsa); background: var(--dpsa-lt); }
+  .seq-res.sel { background: var(--rose); color: #fff; border-color: var(--rose); }
+  .seq-res.hasgt { background: #ecfdf5; color: #065f46; }
+  .seq-res.hasgt.sel { background: var(--rose); color: #fff; }
+
+  /* Job Status Banner */
+  .job-banner {
+    display: none; align-items: center; justify-content: space-between;
+    padding: 10px 14px; border-radius: 8px; background: var(--warn-lt);
+    border: 1px solid #fcd34d; color: #92400e; font-size: 12.5px; font-weight: 600;
+  }
+  .job-banner.show { display: flex; }
+  .job-banner.done { background: var(--gt-lt); border-color: #6ee7b7; color: #065f46; }
+  .job-banner.err { background: var(--rose-lt); border-color: #fda4af; color: #9f1239; }
+
+  .tab-pane { display: none; }
+  .tab-pane.active { display: contents; }
+
+  .toast {
+    position: fixed; bottom: 18px; right: 20px; z-index: 90;
+    background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 8px;
+    font-size: 12.5px; display: none; max-width: 420px;
+  }
+  .toast.show { display: block; }
+
+  .mini-tbl { width: 100%; border-collapse: collapse; font-size: 12px; font-family: var(--mono); }
+  .mini-tbl th, .mini-tbl td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; }
+  .mini-tbl th:first-child, .mini-tbl td:first-child { text-align: left; font-family: var(--sans); font-weight: 600; }
+  .mini-tbl th { background: #f8fafc; color: var(--muted); font-size: 11px; }
+
+  @media (max-width: 1060px) {
+    .workspace { grid-template-columns: 1fr; height: auto; overflow: visible; }
+    .mol-grid, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>DPSA Simulator Lab</h1>
+    <span class="badge ok" id="hwBadge"><span class="dot"></span>Connecting…</span>
+    <span class="badge" id="gtBadge">v4.0.0 · 49.2M Scaling + Live GT Arena</span>
+  </div>
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="atlas">1 · 蛋白 3D 全原子</button>
+    <button class="tab-btn" data-tab="mdcath">2 · 变温热解折叠</button>
+    <button class="tab-btn" data-tab="polymer">3 · 高分子 3D DPD</button>
+    <button class="tab-btn" data-tab="seqmut">4 · 序列突变 ΔΔG</button>
+  </nav>
+</header>
+
+<div class="workspace">
+
+<!-- ======================================================================= -->
+<!-- TAB 1: ATLAS 3D ALL-ATOM PROTEIN SIMULATOR                              -->
+<!-- ======================================================================= -->
+<div class="tab-pane active" id="pane-atlas">
+  <aside class="sidebar">
+    <div>
+      <div class="sec-title">1. 目标蛋白选择（38–800 AA 零截断）</div>
+      <div class="field">
+        <label>官方 ATLAS 82 个未见测试蛋白（含 100 ns 真 MD GT）</label>
+        <select id="atProtSelect"></select>
+      </div>
+      <div class="field">
+        <label>或上传 / 粘贴任意新 PDB（实时 ESM-2 + ANM 提取）</label>
+        <input type="file" id="atPdbFile" accept=".pdb,.ent,.txt" style="font-size:11.5px;padding:4px;" />
+        <textarea id="atCustomPdb" rows="3" placeholder="留空则使用上方选中的 ATLAS 蛋白；也可直接粘贴 ATOM 行…"></textarea>
+      </div>
+    </div>
+
+    <hr class="divider" />
+    <div>
+      <div class="sec-title">2. 仿真条件设置</div>
+      <div class="field">
+        <label>模型版本（支持实时同台切换对比）</label>
+        <select id="atModelVer">
+          <option value="v40" selected>DPSA v4.0 Large (49.22M · 1,112 ATLAS + 514 mdCATH)</option>
+          <option value="v30">DPSA v3.0 Base (3.15M · 450 ATLAS)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>时间演化窗口 τ (ns) <span class="val" id="atTauVal">100 ns</span></label>
+        <input type="range" id="atTau" min="5" max="100" step="5" value="100" />
+      </div>
+      <div class="field">
+        <label>生成全原子系综帧数 N <span class="val" id="atNVal">20</span></label>
+        <input type="range" id="atN" min="6" max="60" step="2" value="20" />
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>随机种子</label>
+          <input type="number" id="atSeed" value="42" min="0" max="9999" />
+        </div>
+        <div class="field">
+          <label>拉氏图几何投影</label>
+          <select id="atPolish">
+            <option value="1" selected>开启 (18步精修)</option>
+            <option value="0">关闭 (Raw SE3)</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="atRunBtn">▶ 运行 DPSA 全原子 3D 仿真</button>
+    </div>
+
+    <hr class="divider" />
+    <div>
+      <div class="sec-title">3. 真实物理引擎盲测（OpenMM 8.6 GPU）</div>
+      <p class="hint" style="margin:0 0 8px;">直接把上面 DPSA 生成的全原子 PDB 扔进第三方 OpenMM <code>AMBER14SB + GBn2</code> 做能量最小化 + 真实 Langevin MD，并与晶体参考对比。</p>
+      <div class="row2">
+        <div class="field">
+          <label>MD 时长 (ps)</label>
+          <select id="atOmmSteps">
+            <option value="500">1.0 ps (500 步)</option>
+            <option value="1000" selected>2.0 ps (1000 步)</option>
+            <option value="2000">4.0 ps (2000 步)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>温度 (K)</label>
+          <input type="number" id="atOmmTemp" value="300" min="260" max="450" />
+        </div>
+      </div>
+      <button class="btn btn-gt" id="atOmmBtn" disabled>⚗️ 现场跑 OpenMM 真实力场验证</button>
+    </div>
+
+    <hr class="divider" />
+    <div>
+      <div class="sec-title">4. 3D 视口控制</div>
+      <div class="chips" id="atStyleChips">
+        <button class="chip active" data-style="cartoon_bf">卡通·RMSF着色</button>
+        <button class="chip" data-style="sticks">全原子棒状</button>
+        <button class="chip" data-style="cartoon_ss">二级结构</button>
+      </div>
+      <div style="display:flex;gap:6px;margin-top:8px;">
+        <button class="btn btn-outline btn-sm" id="atPlayBtn" style="flex:1;">▶ 播放系综动画</button>
+        <button class="btn btn-outline btn-sm" id="atDlBtn" style="flex:1;">⬇ 下载 .pdb</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div class="kpi-bar" id="atKpis">
+      <div class="kpi dpsa"><div class="k">DPSA 推理耗时</div><div class="v" id="atKLat">—</div><div class="s">H100 0-Hop 16 NFE</div></div>
+      <div class="kpi gt"><div class="k">RMSF 相关系数 r / ρ</div><div class="v" id="atKRmsfR">—</div><div class="s" id="atKRmsfMae">MAE —</div></div>
+      <div class="kpi"><div class="k">Pairwise RMSD (DPSA vs GT)</div><div class="v" id="atKPw">—</div><div class="s">系综构象离散度</div></div>
+      <div class="kpi"><div class="k">0→τ ns 动力学相关 r</div><div class="v" id="atKKin">—</div><div class="s" id="atKKinMae">显式时间轴</div></div>
+      <div class="kpi"><div class="k">Ramachandran 优势/允许</div><div class="v" id="atKRama">—</div><div class="s" id="atKRamaGt">GT —</div></div>
+    </div>
+
+    <div class="job-banner" id="atOmmBanner">
+      <span id="atOmmMsg">OpenMM 8.6 运行中…</span>
+      <button class="btn btn-outline btn-sm" id="atViewOmmBtn" style="display:none;">在右侧 3D 视口查看 OpenMM 跑完的结构</button>
+    </div>
+
+    <div class="panel">
+      <div class="panel-hd">
+        <h3>全原子 3D 构象系综左右对照（鼠标拖拽旋转 · 滚轮缩放 · 颜色=残基热柔度 RMSF）</h3>
+        <div class="legend">
+          <span class="leg-item"><span class="swatch" style="background:#2563eb;height:8px;width:8px;border-radius:50%;"></span>刚性核心 (低 RMSF)</span>
+          <span class="leg-item"><span class="swatch" style="background:#ef4444;height:8px;width:8px;border-radius:50%;"></span>柔性环/口袋 (高 RMSF)</span>
+        </div>
+      </div>
+      <div class="mol-grid">
+        <div class="mol-box">
+          <div class="mol-bar">
+            <span style="color:var(--dpsa);" id="atLeftLabel">DPSA-ATLAS-300K 生成系综</span>
+            <span id="atFrameLabel" style="font-family:var(--mono);color:var(--muted);">Frame 1</span>
+          </div>
+          <div id="molLeft" class="mol-canvas"></div>
+        </div>
+        <div class="mol-box">
+          <div class="mol-bar">
+            <span style="color:var(--gt);" id="atRightLabel">Ground Truth: 真实 100 ns GROMACS MD</span>
+            <span id="atGtNote" style="font-family:var(--mono);color:var(--muted);">Unseen Test</span>
+          </div>
+          <div id="molRight" class="mol-canvas"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="panel">
+        <div class="panel-hd">
+          <h3>残基热柔度 RMSF 曲线</h3>
+          <div class="legend">
+            <span class="leg-item"><span class="swatch" style="background:var(--dpsa);"></span>DPSA</span>
+            <span class="leg-item"><span class="swatch" style="background:var(--gt);"></span>MD GT</span>
+          </div>
+        </div>
+        <canvas id="atRmsfCanvas" class="chart" height="210"></canvas>
+      </div>
+      <div class="panel">
+        <div class="panel-hd">
+          <h3>0 → 100 ns 时间演化动力学</h3>
+          <div class="legend">
+            <span class="leg-item"><span class="swatch" style="background:var(--dpsa);"></span>DPSA 半群</span>
+            <span class="leg-item"><span class="swatch" style="background:var(--gt);"></span>MD 3-Rep</span>
+          </div>
+        </div>
+        <canvas id="atKinCanvas" class="chart" height="210"></canvas>
+      </div>
+      <div class="panel">
+        <div class="panel-hd">
+          <h3>Ramachandran (φ, ψ) 立体化学</h3>
+          <div class="legend">
+            <span class="leg-item"><span class="swatch" style="background:var(--dpsa);"></span>DPSA</span>
+            <span class="leg-item"><span class="swatch" style="background:var(--gt);"></span>GT</span>
+          </div>
+        </div>
+        <canvas id="atRamaCanvas" class="chart" height="210"></canvas>
+      </div>
+    </div>
+
+    <div class="panel" id="atOmmPanel" style="display:none;">
+      <div class="panel-hd">
+        <h3>OpenMM 8.6 AMBER14SB + GBn2 独立真力场实测结果</h3>
+        <span class="badge ok" id="atOmmPlat">OpenCL GPU</span>
+      </div>
+      <table class="mini-tbl">
+        <thead>
+          <tr><th>结构来源</th><th>2 ps MD 零崩溃</th><th>最小化后势能 E_min (kJ/res)</th><th>MD 后势能 E_md (kJ/res)</th><th>最小化重原子漂移 (Å)</th><th>真 MD 漂移 (Å)</th><th>Rama 优势/允许</th><th>OpenMM 耗时</th></tr>
+        </thead>
+        <tbody id="atOmmTbody"></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<!-- ======================================================================= -->
+<!-- TAB 2: mdCATH-4704 THERMAL UNFOLDING SIMULATOR                          -->
+<!-- ======================================================================= -->
+<div class="tab-pane" id="pane-mdcath">
+  <aside class="sidebar">
+    <div>
+      <div class="sec-title">1. 选择零同源未见蛋白（470 CATH Domains）</div>
+      <div class="field">
+        <label>搜索过滤（CATH ID / 折叠类）</label>
+        <input type="text" id="mcFilter" placeholder="输入 ID 或长度筛选，如 1b35 / 3.40…" />
+      </div>
+      <div class="field">
+        <select id="mcDomSelect" size="6" style="font-family:var(--mono);font-size:11.5px;"></select>
+      </div>
+    </div>
+
+    <hr class="divider" />
+    <div>
+      <div class="sec-title">2. 物理环境与模型配置</div>
+      <div class="field">
+        <label>任意连续温度 T <span class="val" id="mcTempVal">379 K</span></label>
+        <input type="range" id="mcTemp" min="300" max="460" step="1" value="379" />
+        <div class="chips" id="mcTempChips">
+          <button class="chip" data-t="320">320 K</button>
+          <button class="chip" data-t="348">348 K</button>
+          <button class="chip active" data-t="379">379 K</button>
+          <button class="chip" data-t="413">413 K</button>
+          <button class="chip" data-t="450">450 K</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>模拟时长 τ (ns) <span class="val" id="mcHorVal">300 ns</span></label>
+        <input type="range" id="mcHor" min="30" max="315" step="5" value="300" />
+      </div>
+      <div class="field">
+        <label>DPSA v3.0 模型变体</label>
+        <select id="mcModelSelect"></select>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>分布采样器</label>
+          <select id="mcSampler">
+            <option value="sobol_qmc64" selected>Sobol-QMC 64</option>
+            <option value="sobol_qmc32">Sobol-QMC 32</option>
+            <option value="iid_mc32">i.i.d. MC 32</option>
+            <option value="iid_mc128">i.i.d. MC 128</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>随机种子</label>
+          <input type="number" id="mcSeed" value="42" min="0" max="9999" />
+        </div>
+      </div>
+      <button class="btn btn-primary" id="mcRunBtn">▶ 运行变温热解折叠仿真</button>
+      <p class="hint" style="margin:6px 0 0;">提示：切换至 <code>ThermoDB</code> 可实时验证 <code>10⁻¹⁸</code> 精确细致平衡与自由能 ΔG(T)；拖动温度至非标准点（如 395 K）将连续插值并标出最近真实 MD 温度。</p>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div class="kpi-bar">
+      <div class="kpi dpsa"><div class="k">推理耗时</div><div class="v" id="mcKLat">—</div><div class="s" id="mcKMod">CholFlow</div></div>
+      <div class="kpi gt"><div class="k">RMSD MAE / End MAE</div><div class="v" id="mcKRmsd">—</div><div class="s" id="mcKGtT">GT —</div></div>
+      <div class="kpi"><div class="k">Rg MAE / W1 距离</div><div class="v" id="mcKW1">—</div><div class="s">Wasserstein-1 (Å)</div></div>
+      <div class="kpi"><div class="k">2D-JSD 分布散度</div><div class="v" id="mcKJsd">—</div><div class="s">越低越贴合真实分布</div></div>
+      <div class="kpi"><div class="k">CK 半群 / DB 细致平衡</div><div class="v" id="mcKInv">—</div><div class="s" id="mcKDb">fp64 严格检验</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-hd">
+          <h3>DPSA 预测 2D 相空间联合分布 (RMSD, Rg)</h3>
+          <span class="badge" id="mcDpsa2dBadge">Sobol-QMC64</span>
+        </div>
+        <canvas id="mcHeatPred" class="chart" height="260"></canvas>
+      </div>
+      <div class="panel">
+        <div class="panel-hd">
+          <h3>Ground Truth 真实 MD 2D 相空间分布</h3>
+          <span class="badge ok" id="mcGt2dBadge">5 Replicates</span>
+        </div>
+        <canvas id="mcHeatGt" class="chart" height="260"></canvas>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="panel">
+        <div class="panel-hd">
+          <h3>RMSD(t) 演化曲线 vs. 5 条真实 MD</h3>
+          <div class="legend">
+            <span class="leg-item"><span class="swatch" style="background:var(--dpsa);"></span>DPSA (10–90%)</span>
+            <span class="leg-item"><span class="swatch" style="background:var(--gt);"></span>MD GT</span>
+          </div>
+        </div>
+        <canvas id="mcRmsdTraj" class="chart" height="215"></canvas>
+      </div>
+      <div class="panel">
+        <div class="panel-hd">
+          <h3>回转半径 Rg(t) 演化曲线 vs. 真实 MD</h3>
+          <div class="legend">
+            <span class="leg-item"><span class="swatch" style="background:var(--dpsa);"></span>DPSA</span>
+            <span class="leg-item"><span class="swatch" style="background:var(--gt);"></span>MD GT</span>
+          </div>
+        </div>
+        <canvas id="mcRgTraj" class="chart" height="215"></canvas>
+      </div>
+      <div class="panel">
+        <div class="panel-hd">
+          <h3>320 → 450 K 全温区熔解相变曲线</h3>
+          <div class="legend">
+            <span class="leg-item"><span class="swatch" style="background:var(--dpsa);"></span>DPSA</span>
+            <span class="leg-item"><span class="swatch" style="background:var(--gt);"></span>MD GT</span>
+          </div>
+        </div>
+        <canvas id="mcMeltCanvas" class="chart" height="215"></canvas>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ======================================================================= -->
+<!-- TAB 3: POLYMER 3D SELF-ASSEMBLY & LIVE PYGAMD 3D DPD GT                 -->
+<!-- ======================================================================= -->
+<div class="tab-pane" id="pane-polymer">
+  <aside class="sidebar">
+    <div>
+      <div class="sec-title">1. 高分子拓扑结构与快速 OOD GT 预设</div>
+      <div class="field">
+        <label>即时 OOD 真实 PyGAMD GT 套件（零等待对照）</label>
+        <select id="plOodSelect">
+          <option value="">— 自定义任意拓扑与工艺 —</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>自定义拓扑架构</label>
+        <select id="plTopo">
+          <option value="ring" selected>Ring 环状共聚物 (OOD)</option>
+          <option value="linear">Linear 线性二嵌段 AB</option>
+          <option value="triblock_aba">Triblock ABA 三嵌段</option>
+          <option value="triblock_abc">Triblock ABC 三组分</option>
+          <option value="pentablock">Pentablock ABABA 五嵌段</option>
+          <option value="star3">Star-3 三臂星型</option>
+          <option value="star4">Star-4 四臂星型 (OOD)</option>
+          <option value="star5">Star-5 五臂星型 (OOD)</option>
+          <option value="comb">Comb 梳状接枝</option>
+          <option value="dendrimer">Dendrimer 树枝状 (OOD)</option>
+          <option value="blend">Blend 共混体系 (OOD)</option>
+        </select>
+      </div>
+      <div class="row3">
+        <div class="field"><label>n_A</label><input type="number" id="plNa" value="6" min="2" max="14" /></div>
+        <div class="field"><label>n_B</label><input type="number" id="plNb" value="6" min="2" max="14" /></div>
+        <div class="field"><label>n_C</label><input type="number" id="plNc" value="4" min="1" max="10" /></div>
+      </div>
+    </div>
+
+    <hr class="divider" />
+    <div>
+      <div class="sec-title">2. 模式：正向仿真 vs. 逆向工艺求解</div>
+      <div class="chips" id="plModeChips">
+        <button class="chip active" data-mode="forward">正向仿真 (设 α → 测相分离)</button>
+        <button class="chip" data-mode="inverse">逆向设计 (设目标 S* → 求最优 α*)</button>
+      </div>
+
+      <div id="plFwdBox" style="margin-top:8px;">
+        <div class="field"><label>Stage 1 斥力 α₁ (0–7k 步) <span class="val" id="plA1V">64</span></label><input type="range" id="plA1" min="25" max="88" step="1" value="64" /></div>
+        <div class="field"><label>Stage 2 退火 α₂ (7–12k 步) <span class="val" id="plA2V">30</span></label><input type="range" id="plA2" min="25" max="88" step="1" value="30" /></div>
+        <div class="field"><label>Stage 3 锁定 α₃ (12–20k 步) <span class="val" id="plA3V">52</span></label><input type="range" id="plA3" min="25" max="88" step="1" value="52" /></div>
+      </div>
+
+      <div id="plInvBox" style="display:none;margin-top:8px;">
+        <div class="row3">
+          <div class="field"><label>S₁*</label><input type="number" id="plS1" value="0.22" step="0.01" min="0.02" max="0.55" /></div>
+          <div class="field"><label>S₂*</label><input type="number" id="plS2" value="0.08" step="0.01" min="0.02" max="0.55" /></div>
+          <div class="field"><label>S₃*</label><input type="number" id="plS3" value="0.18" step="0.01" min="0.02" max="0.55" /></div>
+        </div>
+        <div class="field"><label>链拉伸应力惩罚权重 <span class="val" id="plSwV">0.0</span></label><input type="range" id="plSw" min="0" max="2" step="0.1" value="0" /></div>
+      </div>
+
+      <button class="btn btn-primary" id="plRunBtn">▶ 运行 DPSA 高分子仿真 (~15 ms)</button>
+    </div>
+
+    <hr class="divider" />
+    <div>
+      <div class="sec-title">3. 现场启动真实 3D PyGAMD DPD 引擎</div>
+      <p class="hint" style="margin:0 0 8px;">对当前任意自定义拓扑和 [α₁, α₂, α₃] 在 H100 上真正跑完 20,000 步 3D 粒子动力学，把真实 GT 曲线和 3D 微相结构直接叠画对比！</p>
+      <div class="field">
+        <label>3D 模拟盒尺寸 L</label>
+        <select id="plBoxL">
+          <option value="12" selected>L=12 (5,184 珠子 · 快速 ~35s)</option>
+          <option value="16">L=16 (12,288 珠子 · 论文全尺寸 ~95s)</option>
+        </select>
+      </div>
+      <button class="btn btn-gt" id="plPyGamdBtn">🔥 现场跑真实 PyGAMD 3D DPD GT</button>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div class="kpi-bar">
+      <div class="kpi dpsa"><div class="k">DPSA 仿真耗时</div><div class="v" id="plKLat">—</div><div class="s" id="plKSpeedup">20,000 步等效</div></div>
+      <div class="kpi"><div class="k">Graph-RPA N_eff / Rouse g</div><div class="v" id="plKRpa">—</div><div class="s" id="plKOdt">ODT α_c —</div></div>
+      <div class="kpi"><div class="k">终态相分离 S₃ / 特征周期 L₀</div><div class="v" id="plKSeg">—</div><div class="s" id="plKStress">应力 &lt;r²&gt; —</div></div>
+      <div class="kpi gt"><div class="k">vs. 真实 DPD GT 误差</div><div class="v" id="plKGtMae">—</div><div class="s" id="plKGtSrc">等待 GT 对比</div></div>
+    </div>
+
+    <div class="job-banner" id="plJobBanner"><span id="plJobMsg">PyGAMD 3D DPD 运行中…</span></div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-hd">
+          <h3>三阶段微相分离演化曲线 S(t)（DPSA vs. 真实 3D DPD GT）</h3>
+          <div class="legend">
+            <span class="leg-item"><span class="swatch" style="background:var(--dpsa);"></span>DPSA (15 ms)</span>
+            <span class="leg-item"><span class="swatch" style="background:var(--gt);"></span>PyGAMD 3D GT</span>
+          </div>
+        </div>
+        <canvas id="plSegCanvas" class="chart" height="240"></canvas>
+      </div>
+      <div class="panel">
+        <div class="panel-hd">
+          <h3>链拉伸内部应力 &lt;r²&gt;(t) 零训练对偶读出 vs. GT</h3>
+          <div class="legend">
+            <span class="leg-item"><span class="swatch" style="background:var(--dpsa);"></span>DPSA 读出</span>
+            <span class="leg-item"><span class="swatch" style="background:var(--gt);"></span>PyGAMD GT</span>
+          </div>
+        </div>
+        <canvas id="plBsCanvas" class="chart" height="240"></canvas>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-hd">
+          <h3>有序-无序相变曲线 ODT (α_AB 扫描)</h3>
+          <span class="badge" id="plAlphasBadge">α = [64, 30, 52]</span>
+        </div>
+        <canvas id="plOdtCanvas" class="chart" height="250"></canvas>
+      </div>
+      <div class="panel">
+        <div class="panel-hd">
+          <h3>3D 微相自组装形貌视口（鼠标拖拽旋转 · 真实 PyGAMD 3D 浓度场）</h3>
+          <span class="badge ok" id="pl3dBadge">选择 OOD 预设或运行 PyGAMD</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1.35fr 0.65fr;gap:10px;align-items:center;">
+          <canvas id="pl3dCanvas" class="chart" height="250" style="cursor:grab;background:#0f172a;border-radius:7px;"></canvas>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div style="font-size:11px;font-weight:650;color:var(--muted);">中截面 XY 浓度场 φ_A</div>
+            <canvas id="plSliceCanvas" class="chart" height="165" style="border:1px solid var(--line);"></canvas>
+            <div class="hint" id="pl3dHint">蓝=A 富集区 · 橙=B 富集区 · 绿=C 组分</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ======================================================================= -->
+<!-- TAB 4: ZERO-CRYSTAL SEQUENCE MUTATION STABILITY LAB (MEGASCALE GT)      -->
+<!-- ======================================================================= -->
+<div class="tab-pane" id="pane-seqmut">
+  <aside class="sidebar">
+    <div>
+      <div class="sec-title">1. 目标序列（零晶体结构输入）</div>
+      <div class="field">
+        <label>51 个严格未见湿实验 MegaScale 蛋白（含真 ΔΔG GT）</label>
+        <select id="smProtSelect"></select>
+      </div>
+      <div class="field">
+        <label>或粘贴任意自定义序列（≤200 AA）</label>
+        <textarea id="smCustomSeq" rows="3" placeholder="留空则使用上方选中的 MegaScale 湿实验蛋白…"></textarea>
+      </div>
+    </div>
+
+    <hr class="divider" />
+    <div>
+      <div class="sec-title">2. 点突变配置</div>
+      <div class="row2">
+        <div class="field">
+          <label>位点 Pos (1-based)</label>
+          <input type="number" id="smPos" value="10" min="1" max="200" />
+        </div>
+        <div class="field">
+          <label>突变为氨基酸</label>
+          <select id="smMutAa"></select>
+        </div>
+      </div>
+      <div class="field">
+        <label>热柔度剖面温度 T <span class="val" id="smTempVal">379 K</span></label>
+        <input type="range" id="smTemp" min="320" max="450" step="1" value="379" />
+      </div>
+      <button class="btn btn-primary" id="smRunBtn">▶ 运行点突变 + 19 氨基酸饱和扫描</button>
+    </div>
+
+    <hr class="divider" />
+    <div>
+      <div class="sec-title">3. 整蛋白湿实验盲测对照</div>
+      <p class="hint" style="margin:0 0 8px;">一键在 H100 上批量推理该未见蛋白的最多 200 个真实 MegaScale 湿实验突变，直接对照实验测得的 <code>ddG_ML</code> 散点与 Spearman ρ。</p>
+      <button class="btn btn-gt" id="smBenchBtn">📊 评测该蛋白全部湿实验突变 GT</button>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div class="kpi-bar">
+      <div class="kpi dpsa"><div class="k">预测融合 ΔΔG (kcal/mol)</div><div class="v" id="smKPred">—</div><div class="s" id="smKLat">DPSA + ESM-2</div></div>
+      <div class="kpi gt"><div class="k">真实湿实验 MegaScale GT</div><div class="v" id="smKGt">—</div><div class="s" id="smKErr">绝对误差 —</div></div>
+      <div class="kpi"><div class="k">DPSA 物理项 / ESM-2 LLR</div><div class="v" id="smKComp">—</div><div class="s">纯序列无晶体</div></div>
+      <div class="kpi"><div class="k">该位点 19-AA 饱和 Spearman ρ</div><div class="v" id="smKSiteRho">—</div><div class="s" id="smKSiteN">实测点数 —</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-hd">
+        <h3>交互式序列条（点击任意位点立即扫描该位点 19 种突变 · 绿底=含湿实验 GT · 红底=当前选中位点）</h3>
+        <span class="badge" id="smMutBadge">—</span>
+      </div>
+      <div class="seq-strip" id="smSeqStrip"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-hd">
+          <h3>残基热柔度剖面（野生型 WT vs. 突变体 Mutant · 显示变构远端漂移）</h3>
+          <div class="legend">
+            <span class="leg-item"><span class="swatch" style="background:var(--dpsa);"></span>WT 柔度</span>
+            <span class="leg-item"><span class="swatch" style="background:var(--rose);"></span>Mutant 柔度</span>
+          </div>
+        </div>
+        <canvas id="smFlexCanvas" class="chart" height="230"></canvas>
+      </div>
+      <div class="panel">
+        <div class="panel-hd">
+          <h3 id="smBarTitle">当前位点 19 种氨基酸饱和突变 ΔΔG（预测 vs. 湿实验 GT）</h3>
+          <div class="legend">
+            <span class="leg-item"><span class="swatch" style="background:var(--dpsa);"></span>DPSA+ESM2 预测</span>
+            <span class="leg-item"><span class="swatch" style="background:var(--gt);"></span>MegaScale 湿实验 GT</span>
+          </div>
+        </div>
+        <canvas id="smBarCanvas" class="chart" height="230"></canvas>
+      </div>
+    </div>
+
+    <div class="panel" id="smBenchPanel" style="display:none;">
+      <div class="panel-hd">
+        <h3 id="smBenchTitle">整蛋白湿实验盲测散点图（Predicted ΔΔG vs. Real MegaScale ddG_ML）</h3>
+        <div class="legend" id="smBenchStats"></div>
+      </div>
+      <canvas id="smScatterCanvas" class="chart" height="260"></canvas>
+    </div>
+  </main>
+</div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const AA1 = "ARNDCQEGHILKMFPSTWYV".split("");
+let STATE = {
+  catalogs: null,
+  atlasLast: null,
+  atlasViewerL: null,
+  atlasViewerR: null,
+  atlasAnimating: false,
+  atlasStyle: "cartoon_bf",
+  atlasOmmRes: null,
+  mdcathAllDoms: [],
+  polyMode: "forward",
+  polyLast: null,
+  polyGt: null,
+  poly3dRot: { ax: 0.45, ay: 0.65, dragging: false, lx: 0, ly: 0 },
+  seqLast: null,
+  seqBench: null,
+  initedTabs: {},
+};
+
+function showToast(msg, ms = 3200) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove("show"), ms);
+}
+
+async function api(url, body = null) {
+  const opt = body === null
+    ? { method: "GET" }
+    : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const r = await fetch(url, opt);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+  return j;
+}
+
+function prepCanvas(canvas) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth || 420;
+  const h = canvas.getAttribute("height") ? parseInt(canvas.getAttribute("height"), 10) : 220;
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+
+function drawAxes(ctx, w, h, pad, xLabel, yLabel, xMin, xMax, yMin, yMax, nXT = 5, nYT = 4) {
+  pad = { l: Math.max(pad.l || 54, 54), r: Math.max(pad.r || 20, 20), t: Math.max(pad.t || 12, 12), b: Math.max(pad.b || 38, 38) };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1;
+  ctx.fillStyle = "#64748b"; ctx.font = "10.5px SF Mono, Menlo, monospace";
+  for (let i = 0; i <= nYT; i++) {
+    const f = i / nYT, y = pad.t + ph * (1 - f), val = yMin + (yMax - yMin) * f;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.fillText(val.toFixed(Math.abs(yMax - yMin) < 1.5 ? 2 : 1), pad.l - 6, y);
+  }
+  for (let i = 0; i <= nXT; i++) {
+    const f = i / nXT, x = pad.l + pw * f, val = xMin + (xMax - xMin) * f;
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, h - pad.b); ctx.stroke();
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillText(Math.abs(xMax - xMin) >= 20 ? Math.round(val) : val.toFixed(1), x, h - pad.b + 5);
+  }
+  ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, h - pad.b); ctx.lineTo(w - pad.r, h - pad.b);
+  ctx.stroke();
+  ctx.fillStyle = "#475569"; ctx.font = "600 11px -apple-system, sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+  ctx.fillText(xLabel, pad.l + pw / 2, h - 3);
+  ctx.save(); ctx.translate(12, pad.t + ph / 2); ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(yLabel, 0, 0); ctx.restore();
+  return {
+    sx: v => pad.l + ((v - xMin) / Math.max(xMax - xMin, 1e-8)) * pw,
+    sy: v => pad.t + ph * (1 - (v - yMin) / Math.max(yMax - yMin, 1e-8)),
+  };
+}
+
+function drawLine(ctx, xs, ys, sx, sy, color, lw = 2, dash = []) {
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.setLineDash(dash);
+  ctx.beginPath();
+  let started = false;
+  for (let i = 0; i < xs.length; i++) {
+    if (ys[i] === null || ys[i] === undefined || !isFinite(ys[i])) continue;
+    const x = sx(xs[i]), y = sy(ys[i]);
+    if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+  }
+  ctx.stroke(); ctx.restore();
+}
+
+function drawBand(ctx, xs, lo, hi, sx, sy, fill) {
+  ctx.save(); ctx.fillStyle = fill; ctx.beginPath();
+  for (let i = 0; i < xs.length; i++) {
+    const x = sx(xs[i]), y = sy(hi[i]);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  for (let i = xs.length - 1; i >= 0; i--) ctx.lineTo(sx(xs[i]), sy(lo[i]));
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+
+// =========================================================================
+// TAB SWITCHING & INITIALIZATION
+// =========================================================================
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const t = btn.dataset.tab;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+    document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.id === `pane-${t}`));
+    if (!STATE.initedTabs[t]) {
+      STATE.initedTabs[t] = true;
+      if (t === "atlas") runAtlas();
+      else if (t === "mdcath") runMdCATH();
+      else if (t === "polymer") runPolymer();
+      else if (t === "seqmut") runSeqMut("mutate");
+    } else if (t === "atlas") {
+      if (STATE.atlasViewerL) STATE.atlasViewerL.resize();
+      if (STATE.atlasViewerR) STATE.atlasViewerR.resize();
+    }
+  });
+});
+
+async function bootstrap() {
+  try {
+    const st = await api("/api/status");
+    STATE.catalogs = st.catalogs;
+    const hw = document.getElementById("hwBadge");
+    hw.innerHTML = `<span class="dot"></span>${st.gpu_name} · Ready`;
+    const gtb = document.getElementById("gtBadge");
+    gtb.textContent = `ATLAS ${st.catalogs.atlas_proteins.length} · mdCATH ${st.catalogs.mdcath_domains.length} · MegaScale ${st.catalogs.megascale_proteins.length} · OpenMM & PyGAMD Live`;
+
+    // Populate Tab 1 ATLAS select (pick ~95-115 AA fast nice protein as default!)
+    const atSel = document.getElementById("atProtSelect");
+    st.catalogs.atlas_proteins.forEach(p => {
+      const o = document.createElement("option");
+      o.value = p.id;
+      o.textContent = `${p.id}  (${p.L} AA · Rg ${p.rg0_A}Å · GT RMSF ${p.gt_rmsf_mean_A}Å)`;
+      atSel.appendChild(o);
+    });
+    const defAt = st.catalogs.atlas_proteins.find(p => p.id === "6d7y_A") || st.catalogs.atlas_proteins[5] || st.catalogs.atlas_proteins[0];
+    if (defAt) atSel.value = defAt.id;
+
+    // Populate Tab 2 mdCATH domains & models
+    STATE.mdcathAllDoms = st.catalogs.mdcath_domains;
+    renderMdCATHDomList("");
+    const mcMod = document.getElementById("mcModelSelect");
+    st.catalogs.mdcath_models.forEach(m => {
+      const o = document.createElement("option"); o.value = m.key; o.textContent = m.label;
+      mcMod.appendChild(o);
+    });
+
+    // Populate Tab 3 Polymer OOD presets
+    const plOod = document.getElementById("plOodSelect");
+    st.catalogs.polymer_ood_presets.forEach(p => {
+      const o = document.createElement("option");
+      o.value = p.id;
+      o.textContent = `OOD GT: ${p.id} (L=${p.L}, α=[${p.alphas_ab.join(",")}])`;
+      plOod.appendChild(o);
+    });
+    if (st.catalogs.polymer_ood_presets.length > 0) {
+      plOod.value = st.catalogs.polymer_ood_presets[0].id;
+    }
+
+    // Populate Tab 4 MegaScale proteins & AA select
+    const smSel = document.getElementById("smProtSelect");
+    st.catalogs.megascale_proteins.forEach(p => {
+      const o = document.createElement("option");
+      o.value = p.wt_name;
+      o.textContent = `${p.wt_name}  (${p.L} AA · ${p.n_mutants} wet-lab mutants)`;
+      smSel.appendChild(o);
+    });
+    const aaSel = document.getElementById("smMutAa");
+    AA1.forEach(a => { const o = document.createElement("option"); o.value = a; o.textContent = a; aaSel.appendChild(o); });
+    aaSel.value = "A";
+
+    STATE.initedTabs["atlas"] = true;
+    runAtlas();
+  } catch (e) {
+    document.getElementById("hwBadge").className = "badge rose";
+    document.getElementById("hwBadge").textContent = "Backend Error";
+    showToast("连接后端失败: " + e.message, 6000);
+  }
+}
+
+// =========================================================================
+// TAB 1: ATLAS 3D ALL-ATOM PROTEIN SIMULATOR
+// =========================================================================
+document.getElementById("atTau").oninput = e => document.getElementById("atTauVal").textContent = `${e.target.value} ns`;
+document.getElementById("atN").oninput = e => document.getElementById("atNVal").textContent = e.target.value;
+document.getElementById("atPdbFile").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { document.getElementById("atCustomPdb").value = r.result; showToast(`已加载本地 PDB: ${f.name}`); };
+  r.readAsText(f);
+};
+document.querySelectorAll("#atStyleChips .chip").forEach(c => {
+  c.onclick = () => {
+    document.querySelectorAll("#atStyleChips .chip").forEach(x => x.classList.toggle("active", x === c));
+    STATE.atlasStyle = c.dataset.style;
+    apply3DStyle(STATE.atlasViewerL);
+    apply3DStyle(STATE.atlasViewerR);
+  };
+});
+
+function apply3DStyle(viewer) {
+  if (!viewer) return;
+  viewer.setStyle({}, {});
+  if (STATE.atlasStyle === "sticks") {
+    viewer.setStyle({}, { stick: { radius: 0.16, colorscheme: "Jmol" } });
+  } else if (STATE.atlasStyle === "cartoon_ss") {
+    viewer.setStyle({}, { cartoon: { color: "spectrum" } });
+  } else {
+    viewer.setStyle({}, {
+      cartoon: { colorscheme: { prop: "b", gradient: "bwr", min: 0.4, max: 3.4 } },
+      stick: { radius: 0.08, opacity: 0.45, colorscheme: { prop: "b", gradient: "bwr", min: 0.4, max: 3.4 } },
+    });
+  }
+  viewer.render();
+}
+
+function render3DViewer(divId, pdbStr, existing) {
+  if (typeof $3Dmol === "undefined") {
+    document.getElementById(divId).innerHTML = `<div style="padding:20px;color:#64748b;">3Dmol.js 加载中（请检查网络）…</div>`;
+    return null;
+  }
+  const el = document.getElementById(divId);
+  let v = existing;
+  if (!v) {
+    el.innerHTML = "";
+    v = $3Dmol.createViewer(el, { backgroundColor: "#fcfdff" });
+  } else {
+    v.stopAnimate();
+    v.removeAllModels();
+  }
+  v.addModelsAsFrames(pdbStr, "pdb");
+  apply3DStyle(v);
+  v.zoomTo();
+  v.render();
+  return v;
+}
+
+document.getElementById("atPlayBtn").onclick = () => {
+  STATE.atlasAnimating = !STATE.atlasAnimating;
+  const b = document.getElementById("atPlayBtn");
+  if (STATE.atlasAnimating) {
+    b.textContent = "⏸ 暂停动画";
+    if (STATE.atlasViewerL) STATE.atlasViewerL.animate({ loop: "forward", reps: 0, interval: 140 });
+    if (STATE.atlasViewerR) STATE.atlasViewerR.animate({ loop: "forward", reps: 0, interval: 140 });
+  } else {
+    b.textContent = "▶ 播放系综动画";
+    if (STATE.atlasViewerL) STATE.atlasViewerL.stopAnimate();
+    if (STATE.atlasViewerR) STATE.atlasViewerR.stopAnimate();
+  }
+};
+
+document.getElementById("atDlBtn").onclick = () => {
+  if (!STATE.atlasLast) return;
+  const blob = new Blob([STATE.atlasLast.pred_pdb], { type: "chemical/x-pdb" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `dpsa_${STATE.atlasLast.protein_id}_tau${STATE.atlasLast.tau_ns}ns.pdb`;
+  a.click();
+};
+
+function drawAtlasCharts(res) {
+  // 1. RMSF Curve
+  const c1 = prepCanvas(document.getElementById("atRmsfCanvas"));
+  const xs = res.pred_rmsf.map((_, i) => i + 1);
+  const allY = res.pred_rmsf.concat(res.gt_rmsf || []);
+  const yMax = Math.max(2.5, Math.max(...allY) * 1.15);
+  const ax1 = drawAxes(c1.ctx, c1.w, c1.h, { l: 42, r: 12, t: 10, b: 30 }, "Residue Index", "RMSF (Å)", 1, res.L, 0, yMax);
+  if (res.gt_rmsf) drawLine(c1.ctx, xs, res.gt_rmsf, ax1.sx, ax1.sy, "#059669", 2.1);
+  drawLine(c1.ctx, xs, res.pred_rmsf, ax1.sx, ax1.sy, "#0284c7", 2.0);
+
+  // 2. 0 -> 100 ns Kinetics
+  const c2 = prepCanvas(document.getElementById("atKinCanvas"));
+  const kt = res.kin_times_ns;
+  const ky = res.pred_kin_mean_A.concat(res.gt_kin_mean_A || []);
+  const kMax = Math.max(2.0, Math.max(...ky) * 1.18);
+  const ax2 = drawAxes(c2.ctx, c2.w, c2.h, { l: 42, r: 12, t: 10, b: 30 }, "Time τ (ns)", "Mean CA Disp (Å)", 0, 100, 0, kMax);
+  // Highlight selected tau
+  const tx = ax2.sx(res.tau_ns);
+  c2.ctx.save(); c2.ctx.strokeStyle = "#d97706"; c2.ctx.setLineDash([4, 3]);
+  c2.ctx.beginPath(); c2.ctx.moveTo(tx, 10); c2.ctx.lineTo(tx, c2.h - 30); c2.ctx.stroke(); c2.ctx.restore();
+  if (res.gt_kin_mean_A) drawLine(c2.ctx, kt, res.gt_kin_mean_A, ax2.sx, ax2.sy, "#059669", 2.2);
+  drawLine(c2.ctx, kt, res.pred_kin_mean_A, ax2.sx, ax2.sy, "#0284c7", 2.2);
+
+  // 3. Ramachandran Plot
+  const c3 = prepCanvas(document.getElementById("atRamaCanvas"));
+  const ax3 = drawAxes(c3.ctx, c3.w, c3.h, { l: 42, r: 12, t: 10, b: 30 }, "φ (deg)", "ψ (deg)", -180, 180, -180, 180, 4, 4);
+  // Subtle Lovell favored zones
+  const boxes = [[-160, 95, -45, 175], [-105, -65, -35, 5], [40, 15, 75, 65]];
+  c3.ctx.fillStyle = "rgba(148,163,184,0.16)";
+  boxes.forEach(([x0, y0, x1, y1]) => {
+    const px = ax3.sx(x0), py = ax3.sy(y1), pw = ax3.sx(x1) - px, ph = ax3.sy(y0) - py;
+    c3.ctx.fillRect(px, py, pw, ph);
+  });
+  if (res.gt_rama_pts) {
+    c3.ctx.fillStyle = "rgba(5,150,105,0.38)";
+    res.gt_rama_pts.forEach(([ph, ps]) => { c3.ctx.fillRect(ax3.sx(ph) - 1.5, ax3.sy(ps) - 1.5, 3, 3); });
+  }
+  c3.ctx.fillStyle = "rgba(2,132,199,0.55)";
+  res.pred_rama_pts.forEach(([ph, ps]) => { c3.ctx.fillRect(ax3.sx(ph) - 1.5, ax3.sy(ps) - 1.5, 3, 3); });
+}
+
+async function runAtlas() {
+  const btn = document.getElementById("atRunBtn");
+  btn.disabled = true; btn.textContent = "⏳ H100 生成全原子系综中…";
+  document.getElementById("atOmmPanel").style.display = "none";
+  document.getElementById("atOmmBanner").className = "job-banner";
+  try {
+    const custom = document.getElementById("atCustomPdb").value.trim();
+    const res = await api("/api/atlas/simulate", {
+      protein_id: document.getElementById("atProtSelect").value,
+      custom_pdb: custom || null,
+      n_samples: parseInt(document.getElementById("atN").value, 10),
+      tau_ns: parseFloat(document.getElementById("atTau").value),
+      polish: document.getElementById("atPolish").value === "1",
+      seed: parseInt(document.getElementById("atSeed").value, 10) || 42,
+      model_version: document.getElementById("atModelVer").value,
+    });
+    STATE.atlasLast = res;
+    document.getElementById("atOmmBtn").disabled = false;
+    document.getElementById("atKLat").textContent = `${(res.latency_ms / 1000).toFixed(2)} s`;
+    document.getElementById("atLeftLabel").textContent = `${res.model_label || "DPSA-ATLAS"} · ${res.protein_id} (${res.L} AA, τ=${res.tau_ns}ns)`;
+    document.getElementById("atFrameLabel").textContent = `${res.n_samples} conformers`;
+    document.getElementById("atKRama").textContent = `${res.pred_rama_fav_pct}% / ${res.pred_rama_allow_pct}%`;
+
+    if (res.has_gt && res.metrics) {
+      document.getElementById("atKRmsfR").textContent = `${res.metrics.rmsf_pearson_r} / ${res.metrics.rmsf_spearman_rho}`;
+      document.getElementById("atKRmsfMae").textContent = `RMSF MAE ${res.metrics.rmsf_mae_A} Å`;
+      document.getElementById("atKPw").textContent = `${res.pred_pairwise_rmsd_A} vs ${res.gt_pairwise_rmsd_A} Å`;
+      document.getElementById("atKKin").textContent = `${res.metrics.kin_tau_pearson_r} (ρ=${res.metrics.kin_tau_spearman_rho})`;
+      document.getElementById("atKKinMae").textContent = `Disp MAE ${res.metrics.kin_tau_mae_A} Å`;
+      document.getElementById("atKRamaGt").textContent = `MD GT: ${res.gt_rama_fav_pct}% / ${res.gt_rama_allow_pct}%`;
+      document.getElementById("atRightLabel").textContent = `Ground Truth: 真实 100 ns GROMACS MD (${res.protein_id})`;
+      document.getElementById("atGtNote").textContent = `Unseen ATLAS Test`;
+    } else {
+      document.getElementById("atKRmsfR").textContent = `Mean ${res.pred_rmsf_mean_A} Å`;
+      document.getElementById("atKRmsfMae").textContent = "自定义 PDB (无预设 MD)";
+      document.getElementById("atKPw").textContent = `${res.pred_pairwise_rmsd_A} Å`;
+      document.getElementById("atKKin").textContent = `${res.pred_kin_mean_A[res.pred_kin_mean_A.length - 1]} Å`;
+      document.getElementById("atKKinMae").textContent = "可点左侧 OpenMM 现场验真";
+      document.getElementById("atKRamaGt").textContent = "Custom PDB";
+      document.getElementById("atRightLabel").textContent = `输入晶体结构 (${res.protein_id})`;
+      document.getElementById("atGtNote").textContent = "可点 OpenMM 跑真 MD";
+    }
+
+    STATE.atlasAnimating = false;
+    document.getElementById("atPlayBtn").textContent = "▶ 播放系综动画";
+    STATE.atlasViewerL = render3DViewer("molLeft", res.pred_pdb, STATE.atlasViewerL);
+    STATE.atlasViewerR = render3DViewer("molRight", res.has_gt ? res.gt_pdb : res.crys_pdb, STATE.atlasViewerR);
+    drawAtlasCharts(res);
+  } catch (e) {
+    showToast("ATLAS 仿真错误: " + e.message, 5000);
+  } finally {
+    btn.disabled = false; btn.textContent = "▶ 运行 DPSA 全原子 3D 仿真";
+  }
+}
+document.getElementById("atRunBtn").onclick = runAtlas;
+
+document.getElementById("atOmmBtn").onclick = async () => {
+  if (!STATE.atlasLast) return;
+  const btn = document.getElementById("atOmmBtn");
+  const ban = document.getElementById("atOmmBanner");
+  const msg = document.getElementById("atOmmMsg");
+  btn.disabled = true;
+  ban.className = "job-banner show";
+  document.getElementById("atViewOmmBtn").style.display = "none";
+  msg.textContent = "⚗️ 正在 H100 上启动独立 OpenMM 8.6 (AMBER14SB + GBn2) 能量最小化 + 真实 MD…";
+  try {
+    const job = await api("/api/atlas/openmm", {
+      pred_pdb: STATE.atlasLast.pred_pdb_single,
+      crys_pdb: STATE.atlasLast.crys_pdb,
+      md_steps: parseInt(document.getElementById("atOmmSteps").value, 10),
+      temp_K: parseFloat(document.getElementById("atOmmTemp").value) || 300.0,
+    });
+    const poll = setInterval(async () => {
+      try {
+        const j = await api(`/api/job/${job.job_id}`);
+        if (j.status === "running") {
+          msg.textContent = `⚗️ OpenMM 8.6 AMBER14SB+GBn2 真实物理引擎运行中… 已耗时 ${j.elapsed_s}s`;
+        } else {
+          clearInterval(poll);
+          btn.disabled = false;
+          if (j.status === "done") {
+            STATE.atlasOmmRes = j.result;
+            const d = j.result.dpsa, c = j.result.crystal;
+            ban.className = "job-banner show done";
+            msg.textContent = `✅ OpenMM ${j.result.openmm_version} 真力场验证完成 (${j.elapsed_s}s): DPSA ${d.ok_md ? "零崩溃通过" : "崩溃"} · E_min = ${d.e_min_kJ_per_res} kJ/res · MD 漂移 = ${d.md_heavy_drift_A} Å`;
+            if (d.post_md_pdb) document.getElementById("atViewOmmBtn").style.display = "inline-flex";
+            document.getElementById("atOmmPanel").style.display = "block";
+            document.getElementById("atOmmPlat").textContent = `${j.result.forcefield} · ${d.platform || "CPU"} · ${j.result.md_ps} ps`;
+            const mkRow = (lbl, o) => o ? `<tr><td>${lbl}</td><td>${o.ok_md ? "✅ PASS" : "❌ FAIL"}</td><td>${o.e_min_kJ_per_res ?? "—"}</td><td>${o.e_md_kJ_per_res ?? "—"}</td><td>${o.min_heavy_drift_A ?? "—"}</td><td>${o.md_heavy_drift_A ?? "—"}</td><td>${o.rama_favored_pct}% / ${o.rama_allowed_pct}%</td><td>${o.elapsed_s}s</td></tr>` : "";
+            document.getElementById("atOmmTbody").innerHTML = mkRow("DPSA-ATLAS 生成结构", d) + mkRow("晶体参考结构 (GT)", c);
+          } else {
+            ban.className = "job-banner show err";
+            msg.textContent = "❌ OpenMM 运行失败: " + (j.error || "unknown");
+          }
+        }
+      } catch (err) { clearInterval(poll); btn.disabled = false; }
+    }, 1000);
+  } catch (e) {
+    btn.disabled = false;
+    ban.className = "job-banner show err";
+    msg.textContent = "提交失败: " + e.message;
+  }
+};
+
+document.getElementById("atViewOmmBtn").onclick = () => {
+  if (!STATE.atlasOmmRes || !STATE.atlasOmmRes.dpsa.post_md_pdb) return;
+  document.getElementById("atRightLabel").textContent = "OpenMM 8.6 AMBER14SB+GBn2 真 MD 弛豫后结构";
+  document.getElementById("atGtNote").textContent = `E_md=${STATE.atlasOmmRes.dpsa.e_md_kJ_per_res} kJ/res`;
+  STATE.atlasViewerR = render3DViewer("molRight", STATE.atlasOmmRes.dpsa.post_md_pdb, STATE.atlasViewerR);
+};
+
+// =========================================================================
+// TAB 2: mdCATH-4704 THERMAL UNFOLDING SIMULATOR
+// =========================================================================
+function renderMdCATHDomList(q) {
+  const sel = document.getElementById("mcDomSelect");
+  const prev = sel.value;
+  sel.innerHTML = "";
+  const ql = q.trim().toLowerCase();
+  const filt = STATE.mdcathAllDoms.filter(d => !ql || d.name.toLowerCase().includes(ql) || d.fold.toLowerCase().includes(ql) || String(d.n_res).includes(ql));
+  filt.slice(0, 250).forEach(d => {
+    const o = document.createElement("option");
+    o.value = d.dom_idx;
+    o.textContent = `${d.name} · ${d.n_res}AA · ${d.fold} · Rg${d.rg0_A}`;
+    sel.appendChild(o);
+  });
+  if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+  else if (sel.options.length > 0) sel.selectedIndex = Math.min(28, sel.options.length - 1);
+}
+document.getElementById("mcFilter").oninput = e => renderMdCATHDomList(e.target.value);
+document.getElementById("mcTemp").oninput = e => {
+  document.getElementById("mcTempVal").textContent = `${e.target.value} K`;
+  document.querySelectorAll("#mcTempChips .chip").forEach(c => c.classList.toggle("active", c.dataset.t === e.target.value));
+};
+document.getElementById("mcHor").oninput = e => document.getElementById("mcHorVal").textContent = `${e.target.value} ns`;
+document.querySelectorAll("#mcTempChips .chip").forEach(c => {
+  c.onclick = () => {
+    document.getElementById("mcTemp").value = c.dataset.t;
+    document.getElementById("mcTempVal").textContent = `${c.dataset.t} K`;
+    document.querySelectorAll("#mcTempChips .chip").forEach(x => x.classList.toggle("active", x === c));
+    runMdCATH();
+  };
+});
+
+function drawDensity2D(canvas, H, rEdges, gEdges, palette) {
+  const { ctx, w, h } = prepCanvas(canvas);
+  const pad = { l: 54, r: 20, t: 12, b: 38 };
+  const nr = H.length, ng = H[0].length;
+  const rMin = rEdges[0], rMax = rEdges[nr], gMin = gEdges[0], gMax = gEdges[ng];
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const cw = pw / nr, ch = ph / ng;
+  for (let i = 0; i < nr; i++) {
+    for (let j = 0; j < ng; j++) {
+      const v = Math.pow(Math.max(0, Math.min(1, H[i][j])), 0.65);
+      if (palette === "dpsa") {
+        const R = Math.round(248 - v * 244), G = Math.round(251 - v * 145), B = Math.round(255 - v * 58);
+        ctx.fillStyle = `rgb(${R},${G},${B})`;
+      } else {
+        const R = Math.round(246 - v * 241), G = Math.round(253 - v * 118), B = Math.round(250 - v * 148);
+        ctx.fillStyle = `rgb(${R},${G},${B})`;
+      }
+      ctx.fillRect(pad.l + i * cw, pad.t + ph - (j + 1) * ch, cw + 0.6, ch + 0.6);
+    }
+  }
+  drawAxes(ctx, w, h, pad, "RMSD (Å)", "Rg (Å)", rMin, rMax, gMin, gMax, 5, 4);
+}
+
+async function runMdCATH() {
+  const btn = document.getElementById("mcRunBtn");
+  btn.disabled = true; btn.textContent = "⏳ H100 传播半群中…";
+  try {
+    const res = await api("/api/mdcath/simulate", {
+      dom_idx: parseInt(document.getElementById("mcDomSelect").value, 10),
+      temp_K: parseFloat(document.getElementById("mcTemp").value),
+      horizon_ns: parseFloat(document.getElementById("mcHor").value),
+      model_key: document.getElementById("mcModelSelect").value,
+      sampler: document.getElementById("mcSampler").value,
+      seed: parseInt(document.getElementById("mcSeed").value, 10) || 42,
+    });
+    const m = res.metrics;
+    document.getElementById("mcKLat").textContent = `${res.latency_ms} ms`;
+    document.getElementById("mcKMod").textContent = `${res.name} (${res.n_res} AA)`;
+    document.getElementById("mcKRmsd").textContent = `${m.rmsd_mae_A} / ${m.end_rmsd_mae_A} Å`;
+    document.getElementById("mcKGtT").textContent = res.exact_gt_temp
+      ? `Exact MD GT @ ${res.gt_temp_K} K (${res.n_gt_reps} reps)`
+      : `连续插值 ${res.temp_K} K (最近 GT: ${res.gt_temp_K} K)`;
+    document.getElementById("mcKW1").textContent = `${m.rg_mae_A} / ${m.w1_A} Å`;
+    document.getElementById("mcKJsd").textContent = `${m.jsd_2d}`;
+    document.getElementById("mcKInv").textContent = `CK ${m.ck_error}`;
+    document.getElementById("mcKDb").textContent = m.dG_kT !== null ? `DB ${m.db_residual} · ΔG=${m.dG_kT} kT` : `DB ${m.db_residual}`;
+    document.getElementById("mcDpsa2dBadge").textContent = `${res.sampler} · ${res.temp_K} K`;
+    document.getElementById("mcGt2dBadge").textContent = `Real MD @ ${res.gt_temp_K} K (${res.n_gt_reps} reps)`;
+
+    drawDensity2D(document.getElementById("mcHeatPred"), res.density_2d.H_pred, res.density_2d.r_edges, res.density_2d.g_edges, "dpsa");
+    drawDensity2D(document.getElementById("mcHeatGt"), res.density_2d.H_gt, res.density_2d.r_edges, res.density_2d.g_edges, "gt");
+
+    // RMSD trajectory
+    const cR = prepCanvas(document.getElementById("mcRmsdTraj"));
+    const allR = res.pred_rmsd_hi.concat(...res.gt_rmsd_reps);
+    const axR = drawAxes(cR.ctx, cR.w, cR.h, { l: 42, r: 12, t: 10, b: 30 }, "Time (ns)", "RMSD (Å)", 0, res.horizon_ns, 0, Math.max(4, Math.max(...allR) * 1.1));
+    drawBand(cR.ctx, res.times_ns, res.pred_rmsd_lo, res.pred_rmsd_hi, axR.sx, axR.sy, "rgba(2,132,199,0.16)");
+    res.gt_rmsd_reps.forEach(rep => drawLine(cR.ctx, res.times_ns, rep, axR.sx, axR.sy, "rgba(5,150,105,0.28)", 1.1));
+    drawLine(cR.ctx, res.times_ns, res.gt_rmsd_mean, axR.sx, axR.sy, "#059669", 2.3);
+    drawLine(cR.ctx, res.times_ns, res.pred_rmsd_mean, axR.sx, axR.sy, "#0284c7", 2.3);
+
+    // Rg trajectory
+    const cG = prepCanvas(document.getElementById("mcRgTraj"));
+    const allG = res.pred_rg_hi.concat(res.pred_rg_lo, ...res.gt_rg_reps);
+    const gLo = Math.min(...allG) * 0.94, gHi = Math.max(...allG) * 1.06;
+    const axG = drawAxes(cG.ctx, cG.w, cG.h, { l: 42, r: 12, t: 10, b: 30 }, "Time (ns)", "Rg (Å)", 0, res.horizon_ns, gLo, gHi);
+    drawBand(cG.ctx, res.times_ns, res.pred_rg_lo, res.pred_rg_hi, axG.sx, axG.sy, "rgba(2,132,199,0.16)");
+    res.gt_rg_reps.forEach(rep => drawLine(cG.ctx, res.times_ns, rep, axG.sx, axG.sy, "rgba(5,150,105,0.28)", 1.1));
+    drawLine(cG.ctx, res.times_ns, res.gt_rg_mean, axG.sx, axG.sy, "#059669", 2.3);
+    drawLine(cG.ctx, res.times_ns, res.pred_rg_mean, axG.sx, axG.sy, "#0284c7", 2.3);
+
+    // 5-T Melting curve
+    const cM = prepCanvas(document.getElementById("mcMeltCanvas"));
+    const ml = res.melting;
+    const my = ml.pred_rmsd_A.concat(ml.gt_rmsd_A.filter(v => v !== null));
+    const axM = drawAxes(cM.ctx, cM.w, cM.h, { l: 42, r: 12, t: 10, b: 30 }, "Temperature (K)", "End RMSD (Å)", 315, 455, 0, Math.max(6, Math.max(...my) * 1.15), 4, 4);
+    const tx = axM.sx(res.temp_K);
+    cM.ctx.save(); cM.ctx.strokeStyle = "#d97706"; cM.ctx.setLineDash([4, 3]);
+    cM.ctx.beginPath(); cM.ctx.moveTo(tx, 10); cM.ctx.lineTo(tx, cM.h - 30); cM.ctx.stroke(); cM.ctx.restore();
+    drawLine(cM.ctx, ml.temps_K, ml.gt_rmsd_A, axM.sx, axM.sy, "#059669", 2.3);
+    drawLine(cM.ctx, ml.temps_K, ml.pred_rmsd_A, axM.sx, axM.sy, "#0284c7", 2.3);
+    ml.temps_K.forEach((tv, i) => {
+      cM.ctx.fillStyle = "#0284c7"; cM.ctx.beginPath(); cM.ctx.arc(axM.sx(tv), axM.sy(ml.pred_rmsd_A[i]), 3.5, 0, 7); cM.ctx.fill();
+      if (ml.gt_rmsd_A[i] !== null) {
+        cM.ctx.fillStyle = "#059669"; cM.ctx.beginPath(); cM.ctx.arc(axM.sx(tv), axM.sy(ml.gt_rmsd_A[i]), 3.5, 0, 7); cM.ctx.fill();
+      }
+    });
+  } catch (e) {
+    showToast("mdCATH 仿真错误: " + e.message, 5000);
+  } finally {
+    btn.disabled = false; btn.textContent = "▶ 运行变温热解折叠仿真";
+  }
+}
+document.getElementById("mcRunBtn").onclick = runMdCATH;
+
+// =========================================================================
+// TAB 3: POLYMER 3D SELF-ASSEMBLY & LIVE PYGAMD 3D DPD GT
+// =========================================================================
+["plA1", "plA2", "plA3"].forEach((id, idx) => {
+  document.getElementById(id).oninput = e => {
+    document.getElementById(id + "V").textContent = e.target.value;
+    document.getElementById("plOodSelect").value = "";
+  };
+});
+document.getElementById("plSw").oninput = e => document.getElementById("plSwV").textContent = e.target.value;
+document.getElementById("plTopo").onchange = () => { document.getElementById("plOodSelect").value = ""; };
+document.getElementById("plOodSelect").onchange = () => { if (document.getElementById("plOodSelect").value) runPolymer(); };
+
+document.querySelectorAll("#plModeChips .chip").forEach(c => {
+  c.onclick = () => {
+    document.querySelectorAll("#plModeChips .chip").forEach(x => x.classList.toggle("active", x === c));
+    STATE.polyMode = c.dataset.mode;
+    document.getElementById("plFwdBox").style.display = STATE.polyMode === "forward" ? "block" : "none";
+    document.getElementById("plInvBox").style.display = STATE.polyMode === "inverse" ? "block" : "none";
+  };
+});
+
+function drawPolymerCharts(res, gt) {
+  const xs = res.steps_axis;
+  const sPred = res.sim.segregation;
+  const bPred = res.sim.bond_stretch;
+  const sGt = gt ? gt.gt_seg : null;
+  const bGt = gt ? gt.gt_bond_stretch : null;
+
+  // Stage shading helper
+  const drawStages = (ctx, sx, h) => {
+    const x1 = sx(7000), x2 = sx(12000), x3 = sx(20000);
+    ctx.fillStyle = "rgba(2,132,199,0.04)"; ctx.fillRect(sx(0), 12, x1 - sx(0), h - 50);
+    ctx.fillStyle = "rgba(217,119,6,0.04)"; ctx.fillRect(x1, 12, x2 - x1, h - 50);
+    ctx.fillStyle = "rgba(5,150,105,0.04)"; ctx.fillRect(x2, 12, x3 - x2, h - 50);
+  };
+
+  // 1. Segregation curve
+  const c1 = prepCanvas(document.getElementById("plSegCanvas"));
+  const allS = sPred.concat(sGt || []);
+  const ax1 = drawAxes(c1.ctx, c1.w, c1.h, { l: 44, r: 12, t: 10, b: 30 }, "DPD Timesteps", "Segregation S(t)", 0, 20000, 0, Math.max(0.32, Math.max(...allS) * 1.15));
+  drawStages(c1.ctx, ax1.sx, c1.h);
+  if (res.inverse && res.inverse.target_seg) {
+    const tSteps = [7000, 12000, 20000];
+    res.inverse.target_seg.forEach((tv, i) => {
+      c1.ctx.fillStyle = "#e11d48"; c1.ctx.beginPath(); c1.ctx.arc(ax1.sx(tSteps[i]), ax1.sy(tv), 5, 0, 7); c1.ctx.fill();
+    });
+  }
+  if (sGt) drawLine(c1.ctx, xs.slice(0, sGt.length), sGt, ax1.sx, ax1.sy, "#059669", 2.3);
+  drawLine(c1.ctx, xs, sPred, ax1.sx, ax1.sy, "#0284c7", 2.3);
+
+  // 2. Bond Stretch Stress curve
+  const c2 = prepCanvas(document.getElementById("plBsCanvas"));
+  const allB = bPred.concat(bGt || []);
+  const bLo = Math.min(...allB) * 0.96, bHi = Math.max(...allB) * 1.04;
+  const ax2 = drawAxes(c2.ctx, c2.w, c2.h, { l: 48, r: 12, t: 10, b: 30 }, "DPD Timesteps", "Bond Stretch <r²>", 0, 20000, bLo, bHi);
+  drawStages(c2.ctx, ax2.sx, c2.h);
+  if (bGt) drawLine(c2.ctx, xs.slice(0, bGt.length), bGt, ax2.sx, ax2.sy, "#059669", 2.3);
+  drawLine(c2.ctx, xs, bPred, ax2.sx, ax2.sy, "#0284c7", 2.3);
+
+  // 3. ODT Phase Curve
+  const c3 = prepCanvas(document.getElementById("plOdtCanvas"));
+  const oa = res.odt.alphas || res.odt.alphas_ab || [];
+  const os = res.odt.segregation || [];
+  const odtC = res.odt.alpha_odt_est ?? res.odt.odt_alpha_c;
+  if (oa.length > 1) {
+    const ax3 = drawAxes(c3.ctx, c3.w, c3.h, { l: 54, r: 20, t: 12, b: 38 }, "Repulsion α_AB", "Equilibrium S", oa[0], oa[oa.length - 1], 0, Math.max(0.35, Math.max(...os) * 1.15));
+    if (odtC) {
+      const cx = ax3.sx(odtC);
+      c3.ctx.save(); c3.ctx.strokeStyle = "#e11d48"; c3.ctx.setLineDash([4, 3]);
+      c3.ctx.beginPath(); c3.ctx.moveTo(cx, 12); c3.ctx.lineTo(cx, c3.h - 38); c3.ctx.stroke(); c3.ctx.restore();
+    }
+    drawLine(c3.ctx, oa, os, ax3.sx, ax3.sy, "#0284c7", 2.4);
+  }
+
+  // 4. 3D Voxels + XY Slice
+  renderPolymer3D(gt);
+}
+
+function renderPolymer3D(gt) {
+  const c3d = prepCanvas(document.getElementById("pl3dCanvas"));
+  const csl = prepCanvas(document.getElementById("plSliceCanvas"));
+  c3d.ctx.fillStyle = "#0f172a"; c3d.ctx.fillRect(0, 0, c3d.w, c3d.h);
+  if (!gt || !gt.voxels_A) {
+    c3d.ctx.fillStyle = "#94a3b8"; c3d.ctx.font = "12px -apple-system, sans-serif";
+    c3d.ctx.textAlign = "center";
+    c3d.ctx.fillText("选择左侧 OOD 预设 或 点击「现场跑真实 PyGAMD 3D DPD GT」查看 3D 微相结构", c3d.w / 2, c3d.h / 2);
+    return;
+  }
+  const G = gt.G || 16, half = (G - 1) / 2;
+  const { ax, ay } = STATE.poly3dRot;
+  const ca = Math.cos(ax), sa = Math.sin(ax), cb = Math.cos(ay), sb = Math.sin(ay);
+  const scale = Math.min(c3d.w, c3d.h) * 0.56 / G;
+  const cx = c3d.w / 2, cy = c3d.h / 2;
+  const pts = [];
+  const pushPts = (arr, col) => {
+    if (!arr) return;
+    for (const [x, y, z, v] of arr) {
+      const x0 = x - half, y0 = y - half, z0 = z - half;
+      const x1 = x0 * cb + z0 * sb;
+      const z1 = -x0 * sb + z0 * cb;
+      const y2 = y0 * ca - z1 * sa;
+      const z2 = y0 * sa + z1 * ca;
+      pts.push({ px: cx + x1 * scale, py: cy + y2 * scale, z: z2, col, r: Math.max(2.1, (scale * 0.55) * (0.75 + 0.35 * (z2 / G + 0.5))) });
+    }
+  };
+  pushPts(gt.voxels_A, "rgba(56,189,248,0.82)");
+  pushPts(gt.voxels_B, "rgba(251,146,60,0.78)");
+  pushPts(gt.voxels_C, "rgba(52,211,153,0.82)");
+  pts.sort((a, b) => a.z - b.z);
+  for (const p of pts) {
+    c3d.ctx.fillStyle = p.col;
+    c3d.ctx.beginPath(); c3d.ctx.arc(p.px, p.py, p.r, 0, Math.PI * 2); c3d.ctx.fill();
+  }
+
+  // Draw XY slice heatmap
+  const sl = gt.slice_xy_A;
+  if (sl && sl.length) {
+    const n = sl.length, cw = csl.w / n, ch = csl.h / n;
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        const v = Math.max(0, Math.min(1, sl[i][j]));
+        const R = Math.round(251 * (1 - v) + 2 * v);
+        const Gr = Math.round(146 * (1 - v) + 132 * v);
+        const B = Math.round(60 * (1 - v) + 199 * v);
+        csl.ctx.fillStyle = `rgb(${R},${Gr},${B})`;
+        csl.ctx.fillRect(i * cw, j * ch, cw + 0.6, ch + 0.6);
+      }
+    }
+  }
+}
+
+// Drag-to-rotate 3D polymer canvas!
+const pl3dEl = document.getElementById("pl3dCanvas");
+pl3dEl.addEventListener("mousedown", e => { STATE.poly3dRot.dragging = true; STATE.poly3dRot.lx = e.clientX; STATE.poly3dRot.ly = e.clientY; });
+window.addEventListener("mouseup", () => { STATE.poly3dRot.dragging = false; });
+window.addEventListener("mousemove", e => {
+  if (!STATE.poly3dRot.dragging || !STATE.polyGt) return;
+  STATE.poly3dRot.ay += (e.clientX - STATE.poly3dRot.lx) * 0.012;
+  STATE.poly3dRot.ax += (e.clientY - STATE.poly3dRot.ly) * 0.012;
+  STATE.poly3dRot.lx = e.clientX; STATE.poly3dRot.ly = e.clientY;
+  renderPolymer3D(STATE.polyGt);
+});
+
+function buildPolymerPayload() {
+  const ood = document.getElementById("plOodSelect").value;
+  return {
+    mode: STATE.polyMode,
+    ood_preset: ood || null,
+    topology: document.getElementById("plTopo").value,
+    n_a: parseInt(document.getElementById("plNa").value, 10) || 6,
+    n_b: parseInt(document.getElementById("plNb").value, 10) || 6,
+    n_c: parseInt(document.getElementById("plNc").value, 10) || 4,
+    alphas_ab: [
+      parseFloat(document.getElementById("plA1").value),
+      parseFloat(document.getElementById("plA2").value),
+      parseFloat(document.getElementById("plA3").value),
+    ],
+    target_seg: [
+      parseFloat(document.getElementById("plS1").value),
+      parseFloat(document.getElementById("plS2").value),
+      parseFloat(document.getElementById("plS3").value),
+    ],
+    stress_weight: parseFloat(document.getElementById("plSw").value),
+    L: parseFloat(document.getElementById("plBoxL").value),
+  };
+}
+
+async function runPolymer() {
+  const btn = document.getElementById("plRunBtn");
+  btn.disabled = true;
+  try {
+    const res = await api("/api/polymer/simulate", buildPolymerPayload());
+    STATE.polyLast = res;
+    STATE.polyGt = res.precomputed_gt || null;
+    document.getElementById("plKLat").textContent = `${res.sim.latency_ms} ms`;
+    document.getElementById("plKRpa").textContent = `${res.rpa.N_RPA_AB.toFixed(2)} / ${res.rpa.g_topo.toFixed(3)}`;
+    const odtVal = res.odt.alpha_odt_est ?? res.odt.odt_alpha_c;
+    document.getElementById("plKOdt").textContent = `ODT α_c ≈ ${odtVal ? Number(odtVal).toFixed(1) : "—"}`;
+    document.getElementById("plKSeg").textContent = `${res.sim.final_seg} / L₀=${res.sim.domain_spacing_L0}`;
+    document.getElementById("plKStress").textContent = `链应力 <r²> = ${res.sim.final_bond_stretch}`;
+    document.getElementById("plAlphasBadge").textContent = `α = [${res.sim.alphas_ab.map(x => Number(x).toFixed(1)).join(", ")}]`;
+
+    if (res.inverse) {
+      const a = res.inverse.optimal_alphas_ab;
+      ["plA1", "plA2", "plA3"].forEach((id, i) => {
+        document.getElementById(id).value = Math.round(a[i]);
+        document.getElementById(id + "V").textContent = a[i].toFixed(1);
+      });
+      showToast(`逆向求解完成 (${res.inverse.latency_ms}ms): α*=[${a.map(x => x.toFixed(1)).join(", ")}], Target MAE=${res.inverse.mae}`);
+    }
+    if (STATE.polyGt) {
+      document.getElementById("plKGtMae").textContent = `Seg ${STATE.polyGt.seg_mae} · <r²> ${STATE.polyGt.bs_mae}`;
+      document.getElementById("plKGtSrc").textContent = STATE.polyGt.source;
+      document.getElementById("pl3dBadge").textContent = `${STATE.polyGt.n_beads.toLocaleString()} beads (L=${STATE.polyGt.L})`;
+      document.getElementById("plKSpeedup").textContent = `~6,000× faster than PyGAMD`;
+    } else {
+      document.getElementById("plKGtMae").textContent = "—";
+      document.getElementById("plKGtSrc").textContent = "点击左侧运行实时 PyGAMD GT";
+      document.getElementById("pl3dBadge").textContent = "等待真实 3D DPD";
+      document.getElementById("plKSpeedup").textContent = "20,000 步等效";
+    }
+    drawPolymerCharts(res, STATE.polyGt);
+  } catch (e) {
+    showToast("高分子仿真错误: " + e.message, 5000);
+  } finally {
+    btn.disabled = false;
+  }
+}
+document.getElementById("plRunBtn").onclick = runPolymer;
+
+document.getElementById("plPyGamdBtn").onclick = async () => {
+  if (!STATE.polyLast) await runPolymer();
+  const btn = document.getElementById("plPyGamdBtn");
+  const ban = document.getElementById("plJobBanner");
+  const msg = document.getElementById("plJobMsg");
+  btn.disabled = true;
+  ban.className = "job-banner show";
+  const p = buildPolymerPayload();
+  p.alphas_ab = STATE.polyLast.sim.alphas_ab;
+  p.poly_types = STATE.polyLast.topology_spec.poly_types;
+  p.poly_edges = STATE.polyLast.topology_spec.poly_edges;
+  p.mol_frac = STATE.polyLast.topology_spec.mol_frac;
+  p.add_type = STATE.polyLast.topology_spec.add_type;
+  p.add_len = STATE.polyLast.topology_spec.add_len;
+  p.name = STATE.polyLast.topology_spec.name;
+  msg.textContent = `🔥 正在 H100 上启动真实 PYGAMD v1.5.1 3D DPD 引擎 (L=${p.L}, 20,000 步)…`;
+  try {
+    const job = await api("/api/polymer/pygamd", p);
+    const poll = setInterval(async () => {
+      try {
+        const j = await api(`/api/job/${job.job_id}`);
+        if (j.status === "running") {
+          msg.textContent = `🔥 真实 PYGAMD 3D DPD 计算中 (${j.meta.n_beads.toLocaleString()} beads, 20,000 steps)… 已耗时 ${j.elapsed_s}s`;
+        } else {
+          clearInterval(poll);
+          btn.disabled = false;
+          if (j.status === "done") {
+            const gt = j.result;
+            const sP = STATE.polyLast.sim.segregation, bP = STATE.polyLast.sim.bond_stretch;
+            const n = Math.min(sP.length, gt.gt_seg.length);
+            let sErr = 0, bErr = 0;
+            for (let i = 0; i < n; i++) { sErr += Math.abs(sP[i] - gt.gt_seg[i]); bErr += Math.abs(bP[i] - gt.gt_bond_stretch[i]); }
+            gt.seg_mae = +(sErr / n).toFixed(4);
+            gt.bs_mae = +(bErr / n).toFixed(4);
+            gt.source = `Live PYGAMD v1.5.1 (${gt.n_beads.toLocaleString()} beads, ${gt.elapsed_s}s)`;
+            STATE.polyGt = gt;
+            const spd = Math.round((gt.elapsed_s * 1000) / Math.max(STATE.polyLast.sim.latency_ms, 1));
+            ban.className = "job-banner show done";
+            msg.textContent = `✅ 真实 3D PyGAMD GT 完成 (${gt.elapsed_s}s)！Seg MAE = ${gt.seg_mae} · 应力 MAE = ${gt.bs_mae} · DPSA 实测加速 ${spd.toLocaleString()}×`;
+            document.getElementById("plKGtMae").textContent = `Seg ${gt.seg_mae} · <r²> ${gt.bs_mae}`;
+            document.getElementById("plKGtSrc").textContent = gt.source;
+            document.getElementById("plKSpeedup").textContent = `实测 ${spd.toLocaleString()}× 加速！`;
+            document.getElementById("pl3dBadge").textContent = `Live PyGAMD ${gt.n_beads.toLocaleString()} beads`;
+            drawPolymerCharts(STATE.polyLast, gt);
+          } else {
+            ban.className = "job-banner show err";
+            msg.textContent = "❌ PyGAMD 失败: " + (j.error || "unknown");
+          }
+        }
+      } catch (err) { clearInterval(poll); btn.disabled = false; }
+    }, 1500);
+  } catch (e) {
+    btn.disabled = false;
+    ban.className = "job-banner show err";
+    msg.textContent = "提交失败: " + e.message;
+  }
+};
+
+// =========================================================================
+// TAB 4: ZERO-CRYSTAL SEQUENCE MUTATION STABILITY LAB
+// =========================================================================
+document.getElementById("smTemp").oninput = e => document.getElementById("smTempVal").textContent = `${e.target.value} K`;
+document.getElementById("smProtSelect").onchange = () => {
+  document.getElementById("smCustomSeq").value = "";
+  document.getElementById("smBenchPanel").style.display = "none";
+  runSeqMut("mutate");
+};
+
+function renderSeqStrip(seq, selPos, gtSet = null) {
+  const box = document.getElementById("smSeqStrip");
+  box.innerHTML = "";
+  for (let i = 0; i < seq.length; i++) {
+    const el = document.createElement("div");
+    el.className = "seq-res" + (i === selPos ? " sel" : "") + (gtSet && gtSet.has(i) ? " hasgt" : "");
+    el.textContent = seq[i];
+    el.title = `Pos ${i + 1}: ${seq[i]} (点击扫描 19 种突变)`;
+    el.onclick = () => {
+      document.getElementById("smPos").value = i + 1;
+      runSeqMut("mutate");
+    };
+    box.appendChild(el);
+  }
+}
+
+function drawSeqCharts(res) {
+  // 1. Flexibility Profile WT vs Mutant
+  const c1 = prepCanvas(document.getElementById("smFlexCanvas"));
+  const xs = res.wt_flex.map((_, i) => i + 1);
+  const allY = res.wt_flex.concat(res.mut_flex || []);
+  const ax1 = drawAxes(c1.ctx, c1.w, c1.h, { l: 42, r: 12, t: 10, b: 30 }, "Residue Position", `Thermal Disp @ ${res.temp_K}K (Å)`, 1, res.L, 0, Math.max(2.0, Math.max(...allY) * 1.15));
+  const mx = ax1.sx(res.pos_1based);
+  c1.ctx.save(); c1.ctx.strokeStyle = "rgba(225,29,72,0.45)"; c1.ctx.setLineDash([4, 3]);
+  c1.ctx.beginPath(); c1.ctx.moveTo(mx, 10); c1.ctx.lineTo(mx, c1.h - 30); c1.ctx.stroke(); c1.ctx.restore();
+  drawLine(c1.ctx, xs, res.wt_flex, ax1.sx, ax1.sy, "#0284c7", 2.2);
+  drawLine(c1.ctx, xs, res.mut_flex, ax1.sx, ax1.sy, "#e11d48", 2.0, [5, 3]);
+
+  // 2. 19-AA Site Saturation Bar Chart (Predicted vs Wet-Lab GT)
+  const c2 = prepCanvas(document.getElementById("smBarCanvas"));
+  const bars = res.site_scan;
+  const vals = [];
+  bars.forEach(b => { vals.push(b.pred_fused); if (b.gt !== null) vals.push(b.gt); });
+  const yMin = Math.min(-2.8, Math.min(...vals) * 1.15);
+  const yMax = Math.max(0.8, Math.max(...vals) * 1.15);
+  const pad = { l: 44, r: 12, t: 12, b: 30 };
+  const pw = c2.w - pad.l - pad.r, ph = c2.h - pad.t - pad.b;
+  const sy = v => pad.t + ph * (1 - (v - yMin) / Math.max(yMax - yMin, 1e-6));
+  const y0 = sy(0);
+  // Grid
+  c2.ctx.strokeStyle = "#e2e8f0"; c2.ctx.lineWidth = 1;
+  c2.ctx.fillStyle = "#64748b"; c2.ctx.font = "10.5px SF Mono, Menlo, monospace";
+  for (let i = 0; i <= 4; i++) {
+    const v = yMin + (yMax - yMin) * (i / 4), y = sy(v);
+    c2.ctx.beginPath(); c2.ctx.moveTo(pad.l, y); c2.ctx.lineTo(c2.w - pad.r, y); c2.ctx.stroke();
+    c2.ctx.textAlign = "right"; c2.ctx.textBaseline = "middle";
+    c2.ctx.fillText(v.toFixed(1), pad.l - 5, y);
+  }
+  c2.ctx.strokeStyle = "#475569"; c2.ctx.beginPath(); c2.ctx.moveTo(pad.l, y0); c2.ctx.lineTo(c2.w - pad.r, y0); c2.ctx.stroke();
+  const slot = pw / bars.length;
+  bars.forEach((b, i) => {
+    const x = pad.l + i * slot + 2;
+    const bw = Math.max(3, (slot - 5) / 2);
+    const yp = sy(b.pred_fused);
+    c2.ctx.fillStyle = b.m_aa === res.m_aa ? "#e11d48" : "#0284c7";
+    c2.ctx.fillRect(x, Math.min(y0, yp), bw, Math.abs(yp - y0));
+    if (b.gt !== null) {
+      const yg = sy(b.gt);
+      c2.ctx.fillStyle = "#059669";
+      c2.ctx.fillRect(x + bw + 1, Math.min(y0, yg), bw, Math.abs(yg - y0));
+    }
+    c2.ctx.fillStyle = b.m_aa === res.m_aa ? "#e11d48" : "#334155";
+    c2.ctx.font = "700 10.5px SF Mono, Menlo, monospace";
+    c2.ctx.textAlign = "center"; c2.ctx.textBaseline = "top";
+    c2.ctx.fillText(b.m_aa, x + bw, c2.h - pad.b + 5);
+  });
+}
+
+function drawSeqScatter(res) {
+  const c = prepCanvas(document.getElementById("smScatterCanvas"));
+  const pts = res.points;
+  const xs = pts.map(p => p.gt), ys = pts.map(p => p.pred_fused);
+  const lo = Math.min(...xs, ...ys, -3.5) - 0.3;
+  const hi = Math.max(...xs, ...ys, 1.0) + 0.3;
+  const ax = drawAxes(c.ctx, c.w, c.h, { l: 46, r: 16, t: 12, b: 32 }, "Real Wet-Lab MegaScale ddG_ML (kcal/mol)", "DPSA+ESM2 Predicted ΔΔG (kcal/mol)", lo, hi, lo, hi, 5, 5);
+  drawLine(c.ctx, [lo, hi], [lo, hi], ax.sx, ax.sy, "#94a3b8", 1.2, [5, 4]);
+  pts.forEach(p => {
+    c.ctx.fillStyle = "rgba(2,132,199,0.68)";
+    c.ctx.beginPath(); c.ctx.arc(ax.sx(p.gt), ax.sy(p.pred_fused), 3.6, 0, Math.PI * 2); c.ctx.fill();
+  });
+}
+
+async function runSeqMut(action = "mutate") {
+  const btn = document.getElementById(action === "benchmark" ? "smBenchBtn" : "smRunBtn");
+  btn.disabled = true;
+  try {
+    const custom = document.getElementById("smCustomSeq").value.trim();
+    const pos1 = parseInt(document.getElementById("smPos").value, 10) || 10;
+    const res = await api("/api/seqmut/simulate", {
+      wt_name: document.getElementById("smProtSelect").value,
+      custom_seq: custom || null,
+      pos: pos1 - 1,
+      mut_aa: document.getElementById("smMutAa").value,
+      temp_K: parseFloat(document.getElementById("smTemp").value),
+      action,
+    });
+    if (action === "benchmark") {
+      STATE.seqBench = res;
+      document.getElementById("smBenchPanel").style.display = "block";
+      document.getElementById("smBenchTitle").textContent = `整蛋白湿实验盲测: ${res.wt_name} (${res.n_mutants} 个未见突变 · ${res.latency_ms} ms)`;
+      const m = res.metrics;
+      document.getElementById("smBenchStats").innerHTML = `
+        <span class="badge ok">DPSA+ESM2 ρ = ${m.fused_spearman} (MAE ${m.fused_mae})</span>
+        <span class="badge">ESM-2 Only ρ = ${m.esm_spearman} (MAE ${m.esm_mae})</span>
+        <span class="badge warn">DPSA-Phys ρ = ${m.dpsa_spearman}</span>`;
+      drawSeqScatter(res);
+      const gtPosSet = new Set(res.points.map(p => p.pos - 1));
+      renderSeqStrip(res.seq, pos1 - 1, gtPosSet);
+    } else {
+      STATE.seqLast = res;
+      const s = res.selected;
+      document.getElementById("smPos").value = res.pos_1based;
+      document.getElementById("smMutAa").value = res.m_aa;
+      document.getElementById("smMutBadge").textContent = `${res.wt_name} · ${s.mut} (${res.latency_ms} ms)`;
+      document.getElementById("smKPred").textContent = `${s.pred_fused_ddg} kcal/mol`;
+      document.getElementById("smKLat").textContent = `GPU 耗时 ${res.latency_ms} ms (19 突变全扫)`;
+      document.getElementById("smKGt").textContent = s.gt_ddg !== null ? `${s.gt_ddg} kcal/mol` : "未测 (自定义/缺失)";
+      document.getElementById("smKErr").textContent = s.abs_err !== null ? `绝对误差 ${s.abs_err} kcal/mol` : "可换有绿底的位点看 GT";
+      document.getElementById("smKComp").textContent = `DPSA ${s.pred_dpsa_ddg} / ESM ${s.pred_esm_ddg}`;
+      document.getElementById("smKSiteRho").textContent = res.site_spearman !== null ? `ρ = ${res.site_spearman}` : "—";
+      document.getElementById("smKSiteN").textContent = `该位点含 ${res.site_gt_count} 个湿实验 GT (MAE ${res.site_mae ?? "—"})`;
+      document.getElementById("smBarTitle").textContent = `位点 ${res.w_aa}${res.pos_1based} 全部 19 种氨基酸饱和突变 ΔΔG（红柱=当前选中 ${s.mut}）`;
+      renderSeqStrip(res.seq, res.pos, new Set(res.gt_positions || []));
+      drawSeqCharts(res);
+    }
+  } catch (e) {
+    showToast("序列突变仿真错误: " + e.message, 5000);
+  } finally {
+    btn.disabled = false;
+  }
+}
+document.getElementById("smRunBtn").onclick = () => runSeqMut("mutate");
+document.getElementById("smBenchBtn").onclick = () => runSeqMut("benchmark");
+
+window.addEventListener("resize", () => {
+  if (STATE.atlasLast) drawAtlasCharts(STATE.atlasLast);
+  if (STATE.polyLast) drawPolymerCharts(STATE.polyLast, STATE.polyGt);
+  if (STATE.seqLast) drawSeqCharts(STATE.seqLast);
+  if (STATE.seqBench) drawSeqScatter(STATE.seqBench);
+});
+
+bootstrap();
+</script>
+</body>
+</html>

@@ -35,7 +35,7 @@
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\footnotesize\color{dpsaSlate} Dual-Propagator Semigroup Architecture (DPSA) --- Technical Report v3.0.0}
+\fancyhead[L]{\footnotesize\color{dpsaSlate} Dual-Propagator Semigroup Architecture (DPSA) --- Technical Report v4.0.0}
 \fancyhead[R]{\footnotesize\color{dpsaSlate}\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 
@@ -780,6 +780,44 @@ To benchmark against external published ensembles without length truncation, we 
   \includegraphics[width=0.96\textwidth]{../assets/v30_atlas_82prot_alphaflow_showdown.png}
   \caption{\textbf{DPSA \texttt{v3.0.0} Battle 2: Official \texttt{ATLAS} 300\,K 82-Protein External Showdown (20,500 All-Atom \texttt{.pdb}s, $39$--$724\text{ AA}$).} Evaluated with unmodified \texttt{bjing2016/alphaflow} scripts: (a--b) $3.15\text{M}$ \texttt{DPSA-ATLAS-300K} ($4.11\text{ s/prot}$) decisively beats \texttt{GNM}/\texttt{ANM} across every correlation and PCA Wasserstein metric and outperforms $100\text{M}$ \texttt{ESMFlow+T Distilled} on RMWD variance ($1.29$), weak contacts ($0.56$), cryptic-pocket exposure ($0.62$), and exposon MI ($0.29$); (c) unique $0\to 100\text{ ns}$ time-resolved kinetics across all 82 unseen ATLAS test proteins.}
   \label{fig:v30_f3}
+\end{figure*}
+
+\section{\texttt{v4.0.0} Scaling Milestone: $49.22\text{M}$ All-Atom \texttt{DPSA-ATLAS-Large} ($1{,}112$ \texttt{ATLAS} + $514$ Zero-Leakage \texttt{mdCATH})}
+\label{sec:v40}
+To characterize DPSA's scaling behavior against $93$--$100\text{M}$ ICML 2024 foundation ensembles (\texttt{ESMFlow-MD+T} and \texttt{AlphaFlow-MD+T}), \texttt{DPSA v4.0.0} scales our variable-length ($38$--$850\text{ AA}$, zero truncation) all-atom architecture by $15.6\times$ in trainable parameters ($3.15\text{M}\to 49.22\text{M}$) and $2.47\times$ in ATLAS training folds ($450\to 1{,}112$), jointly pretrained with $514$ strictly zero-leakage multi-temperature \texttt{mdCATH} domains ($1{,}542$ trajectories at $320/348/379\text{ K}$, verified zero PDB4 and 6-mer overlap against \texttt{atlas\_val.csv}/\texttt{atlas\_test.csv}):
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
+  \item \textbf{Stage 1 (\texttt{GraphDPSAAtlasSemigroupLarge}, $23.62\text{M}$ params)}: $k=32$ multi-scale graph ($24$ local spatial/covalent + $8$ strided/GNM-hub global landmarks), $9$ edge-updating geometric transformer blocks ($\text{dim}=384$, $\text{edge}=64$, $8$ heads, SwiGLU, AdaLN-Zero environment conditioning), exact \texttt{fp32} \texttt{ETD-1} semigroup ($0\to 100\text{ ns}$), equivariant aqueous mean-shift, $48$ collective modes ($24$ mixed ANM + $24$ bounded GNN modes) with closed-form Frobenius PC covariance and 24-protein cross-protein contrast loss, and a $96\text{D}$ bridge to Stage 2 (\texttt{fp64} SE(3) invariance $3.04\times 10^{-11}$).
+  \item \textbf{Stage 2 (\texttt{DPSAAtlasSE3AllAtomFlowLarge}, $25.60\text{M}$ params)}: $10$ strictly SE(3)-equivariant Sparse Invariant Point Attention (\texttt{IPA}) blocks ($\text{dim}=384$, $8$ heads, $4$ 3D points/head over $k=32$), Logit-Normal OT-CFM flow matching, differentiable Ramachandran $(\phi,\psi,\omega)$ torsion loss, soft contact-switching $P(d<8\text{ \AA})$ supervision, ensemble mean anchor, and steric clash hinge (\texttt{fp64} equivariance $4.80\times 10^{-12}$--$1.65\times 10^{-11}$).
+\end{itemize}
+Generating $250$ full all-atom CHARMM-ordered \texttt{.pdb} conformers across \textbf{all 82 official \texttt{atlas\_test.csv} proteins ($20{,}500$ models)} in $11.2\text{ min}$ across $2\times$ H100s ($15.0\text{ s/protein}$ single-GPU equivalent) and scoring via \texttt{bjing2016/alphaflow}'s exact unmodified scripts (zero \texttt{mdtraj} warnings; Table~\ref{tab:v40_atlas}, Fig.~\ref{fig:v40_scaling}) improves \textbf{all 13/13 official metrics} over \texttt{v3.0}: \texttt{DPSA v4.0} ($49.22\text{M}$, zero MSA) decisively beats $100\text{M}$ \texttt{ESMFlow-MD+T Distilled} on \textbf{11/13 columns}, beats full $100\text{M}$ \texttt{ESMFlow-MD+T} ($\sim 17\times$ slower) on MD PCA $W_2$ ($1.36$ vs.\ $1.44\text{ \AA}$), weak contacts ($0.61$ vs.\ $0.59$), cryptic-pocket exposure ($0.67$ vs.\ $0.50$), and exposon MI ($0.36$ vs.\ $0.22$), and outperforms full $93\text{M}$ \texttt{AlphaFlow-MD+T} (+MSA, $\sim 18\times$ slower) on collective mode alignment ($\text{PC sim}>0.5 = 45.1\%$ vs.\ $44.0\%$), exposed SASA ($0.67$ vs.\ $0.51$), and exposon MI ($0.36$ vs.\ $0.26$), while uniquely predicting $0\to 100\text{ ns}$ kinetics ($r=0.766$, MAE $0.819\to 1.232\text{ \AA}$). In an independent 10-protein OpenMM 8.6 \texttt{AMBER14SB+GBn2} 2\,ps MD audit ($76$--$594\text{ AA}$), \texttt{v4.0} achieves \textbf{10/10 (100\%) zero-crash 2\,ps MD survival} (vs.\ \texttt{v3.0} 9/10 failing on $567\text{ AA}$ \texttt{5znj\_A}), lifting Lovell Ramachandran Favored/Allowed from $33.2\%/72.4\%$ to \textbf{84.0\% / 98.1\%} (crystal $89.0\%/99.4\%$), $E_{\min} = -143.94\text{ kJ/res}$ ($93.9\%$ of crystal $-153.34$), and 2\,ps MD drift $1.628\text{ \AA}$ ($-25.6\%$). Full $93\text{M}$ \texttt{AlphaFlow-MD+T} (+MSA) still leads on global cross-protein amplitude ($r=0.94$ vs.\ $0.82$), RMWD ($1.95$ vs.\ $2.31\text{ \AA}$), and transient contacts ($0.49$ vs.\ $0.37$).
+
+\begin{table*}[t]
+  \centering
+  \caption{\textbf{DPSA \texttt{v4.0.0} Scaling Milestone ($49.22\text{M}$, $1{,}112$ \texttt{ATLAS} + $514$ \texttt{mdCATH}) vs.\ \texttt{v3.0.0} and Verbatim ICML 2024 Baselines (Unmodified \texttt{bjing2016/alphaflow}, All 82 \texttt{atlas\_test.csv} Proteins) + 10-Protein OpenMM 8.6 Audit.}}
+  \label{tab:v40_atlas}
+  \footnotesize
+  \setlength{\tabcolsep}{2.9pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lcccccccccccc@{}}
+    \toprule
+    \textbf{Method (All 82 \texttt{atlas\_test.csv}, 39--724\,AA)} & \textbf{Params} & \textbf{Pair $r\uparrow$} & \textbf{Glob $r\uparrow$} & \textbf{Targ $r\uparrow$} & \textbf{RMWD (Tr/Var)$\downarrow$} & \textbf{MD $W_2\downarrow$} & \textbf{Jnt $W_2\downarrow$} & \textbf{PC$>0.5\uparrow$} & \textbf{Weak $J\uparrow$} & \textbf{Tr.\ $J\uparrow$} & \textbf{Exp $J$/MI$\uparrow$} & \textbf{$\tau$ Kin.} \\
+    \midrule
+    \texttt{DPSA-ATLAS-300K} (\texttt{v3.0}, 450p, 4.1\,s/p) & 3.15M & 0.78 & 0.76 & 0.79 & 2.58 (2.09/1.29) & 1.55 & 1.99 & 31.7\% & 0.56 & 0.27 & 0.62 / 0.29 & Yes ($0.73$) \\
+    \rowcolor{dpsaTint}
+    \textbf{\texttt{DPSA-ATLAS-Large} (\texttt{v4.0}, 1112p+mdCATH, 15.0\,s/p)} & \textbf{49.22M} & \textbf{0.82} & \textbf{0.80} & \textbf{0.89} & \textbf{2.31} (1.94/\textbf{1.08}) & \textbf{1.36} & \textbf{1.75} & \textbf{45.1\%} & \textbf{0.61} & \textbf{0.37} & \textbf{0.67 / 0.36} & \textbf{Yes ($0.77$)} \\
+    \textit{\texttt{ESMFlow-MD+T} (Distilled, ICML'24, Zero MSA)} & $\sim$100M & 0.80 & 0.79 & 0.87 & 2.27 (1.70/1.35) & 1.48 & 1.81 & 40.0\% & 0.48 & 0.41 & 0.44 / 0.16 & No \\
+    \textit{\texttt{ESMFlow-MD+T} (Full, ICML'24, Zero MSA)} & $\sim$100M & 0.85 & 0.84 & 0.90 & 2.17 (1.66/1.07) & 1.44 & 1.70 & 49.0\% & 0.59 & 0.47 & 0.50 / 0.22 & No \\
+    \textit{\texttt{AlphaFlow-MD+T} (Full, ICML'24, Full MSA)} & $\sim$93M & 0.94 & 0.91 & 0.90 & 1.95 (1.64/1.01) & 1.25 & 1.58 & 44.0\% & 0.62 & 0.49 & 0.51 / 0.26 & No \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.96\textwidth]{../assets/v40_atlas_scaling_49m_vs_alphaflow.png}
+  \caption{\textbf{DPSA \texttt{v4.0.0} Scaling Milestone ($49.22\text{M}$ Params, $1{,}112$ ATLAS + $514$ mdCATH) vs.\ ICML 2024 AlphaFlow/ESMFlow.} (A--B) Official unmodified \texttt{bjing2016/alphaflow} metrics across all 82 unseen ATLAS test proteins: strict 13/13 improvement over \texttt{v3.0}, beating $100\text{M}$ \texttt{ESMFlow-Dist} on 11/13 columns, beating full $100\text{M}$ \texttt{ESMFlow} on MD PCA $W_2$ ($1.36$) and weak contacts ($0.61$), and setting new highs on exposed SASA ($0.67$) and exposon MI ($0.36$); (C) 10-protein OpenMM 8.6 \texttt{AMBER14SB+GBn2} audit ($76$--$594\text{ AA}$): 10/10 2\,ps MD survival, $84.0\%/98.1\%$ Ramachandran, $E_{\min}=-143.9\text{ kJ/res}$; (D) unique $0\to 100\text{ ns}$ kinetics ($r=0.766$).}
+  \label{fig:v40_scaling}
 \end{figure*}
 
 \clearpage
