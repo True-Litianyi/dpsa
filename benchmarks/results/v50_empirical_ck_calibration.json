@@ -1,0 +1,79 @@
+{
+  "n_unseen_atlas_proteins": 82,
+  "pillar_1_mathematical_consistency": {
+    "min_probability_value": 0.0,
+    "max_mass_conservation_err_fp32": 2.384185791015625e-07,
+    "model_rollout_ck_50_plus_50_vs_100_l1": 0.0,
+    "autonomous_local_Q_matrix_exp_ck_fp64_max": 3.430589146091734e-14,
+    "note": "Proves internal mathematical validity of the Metzler semigroup operator only; does not by itself prove physical MD accuracy."
+  },
+  "pillar_2_empirical_md_chapman_kolmogorov": {
+    "direct_0_to_100ns": {
+      "mae_A": 1.1734,
+      "pearson_r": 0.7724
+    },
+    "reinitialized_from_real_md": {
+      "md_10ns_to_100ns": {
+        "mae_A": 0.8877,
+        "pearson_r": 0.865,
+        "mean_l1_dist_vs_direct_0_100": 0.4524
+      },
+      "md_20ns_to_100ns": {
+        "mae_A": 0.8409,
+        "pearson_r": 0.8829,
+        "mean_l1_dist_vs_direct_0_100": 0.5021
+      },
+      "md_50ns_to_100ns": {
+        "mae_A": 0.7284,
+        "pearson_r": 0.9057,
+        "mean_l1_dist_vs_direct_0_100": 0.6052
+      }
+    }
+  },
+  "pillar_3_uncertainty_calibration_3rep_md": {
+    "t_5ns": {
+      "empirical_coverage_50pct_PI": 67.04,
+      "empirical_coverage_80pct_PI": 89.34,
+      "empirical_coverage_90pct_PI": 94.79,
+      "crps_vs_3rep_md_A": 0.7772,
+      "point_mae_vs_3rep_md_A": 0.942,
+      "mean_pred_std_A": 1.6182,
+      "mean_md_replicate_std_A": 0.7786,
+      "uncertainty_error_spearman": 0.6391,
+      "pred_std_vs_md_rep_std_spearman": 0.5711
+    },
+    "t_20ns": {
+      "empirical_coverage_50pct_PI": 52.82,
+      "empirical_coverage_80pct_PI": 78.73,
+      "empirical_coverage_90pct_PI": 86.8,
+      "crps_vs_3rep_md_A": 0.8919,
+      "point_mae_vs_3rep_md_A": 1.2258,
+      "mean_pred_std_A": 1.479,
+      "mean_md_replicate_std_A": 0.9465,
+      "uncertainty_error_spearman": 0.6722,
+      "pred_std_vs_md_rep_std_spearman": 0.5472
+    },
+    "t_50ns": {
+      "empirical_coverage_50pct_PI": 48.99,
+      "empirical_coverage_80pct_PI": 75.09,
+      "empirical_coverage_90pct_PI": 83.7,
+      "crps_vs_3rep_md_A": 0.969,
+      "point_mae_vs_3rep_md_A": 1.3406,
+      "mean_pred_std_A": 1.4845,
+      "mean_md_replicate_std_A": 1.0841,
+      "uncertainty_error_spearman": 0.6813,
+      "pred_std_vs_md_rep_std_spearman": 0.5249
+    },
+    "t_100ns": {
+      "empirical_coverage_50pct_PI": 45.81,
+      "empirical_coverage_80pct_PI": 72.45,
+      "empirical_coverage_90pct_PI": 82.48,
+      "crps_vs_3rep_md_A": 1.073,
+      "point_mae_vs_3rep_md_A": 1.4693,
+      "mean_pred_std_A": 1.5239,
+      "mean_md_replicate_std_A": 1.193,
+      "uncertainty_error_spearman": 0.6923,
+      "pred_std_vs_md_rep_std_spearman": 0.5289
+    }
+  }
+}

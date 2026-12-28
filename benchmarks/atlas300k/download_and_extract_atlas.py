@@ -46,7 +46,7 @@ from typing import Tuple
 
 import numpy as np
 
-ATLAS_BASE_URL = "https://www.dcmb.med.umich.edu/atlas/api/v1/protein"
+ATLAS_BASE_URL = "https://www.dsimb.inserm.fr/ATLAS/database/ATLAS"
 
 AA3_TO_IDX = {
     "ALA": 0, "ARG": 1, "ASN": 2, "ASP": 3, "CYS": 4,
@@ -327,26 +327,44 @@ def extract_one(job):
             shutil.rmtree(tmp_dir, ignore_errors=True)
 
 
-def download_from_csv(split_csv: str, raw_dir: str) -> None:
+def download_from_csv(split_csv: str, raw_dir: str, workers: int = 8) -> None:
+    from concurrent.futures import ThreadPoolExecutor, as_completed
     os.makedirs(raw_dir, exist_ok=True)
     with open(split_csv, "r", encoding="utf-8") as f:
         names = [r["name"].strip() for r in csv.DictReader(f) if r.get("name")]
-    print(f"[ATLAS Download] Downloading {len(names)} archives from {ATLAS_BASE_URL} -> {raw_dir}", flush=True)
-    ok, skipped, failed = 0, 0, []
-    for i, nm in enumerate(names, 1):
+    print(f"[ATLAS Download] Downloading {len(names)} archives from {ATLAS_BASE_URL} -> {raw_dir} (workers={workers})", flush=True)
+
+    def _dl_one(nm: str):
         out_zip = os.path.join(raw_dir, f"{nm}_analysis.zip")
         if os.path.exists(out_zip) and os.path.getsize(out_zip) > 100_000:
-            skipped += 1
-            continue
-        url = f"{ATLAS_BASE_URL}/{nm}_analysis.zip"
+            return nm, "cached", ""
+        url = f"{ATLAS_BASE_URL}/{nm}/{nm}_analysis.zip"
+        part = out_zip + ".part"
         try:
-            urllib.request.urlretrieve(url, out_zip + ".part")
-            os.replace(out_zip + ".part", out_zip)
-            ok += 1
+            urllib.request.urlretrieve(url, part)
+            os.replace(part, out_zip)
+            return nm, "ok", ""
         except Exception as e:
-            failed.append((nm, str(e)[:80]))
-        if i % 25 == 0 or i == len(names):
-            print(f"  [{i}/{len(names)}] downloaded={ok}, cached={skipped}, failed={len(failed)}", flush=True)
+            if os.path.exists(part):
+                try:
+                    os.remove(part)
+                except OSError:
+                    pass
+            return nm, "fail", str(e)[:80]
+
+    ok, skipped, failed = 0, 0, []
+    with ThreadPoolExecutor(max_workers=max(1, int(workers))) as ex:
+        futs = [ex.submit(_dl_one, nm) for nm in names]
+        for i, fut in enumerate(as_completed(futs), 1):
+            nm, st, msg = fut.result()
+            if st == "ok":
+                ok += 1
+            elif st == "cached":
+                skipped += 1
+            else:
+                failed.append((nm, msg))
+            if i % 10 == 0 or i == len(names):
+                print(f"  [{i}/{len(names)}] downloaded={ok}, cached={skipped}, failed={len(failed)}", flush=True)
     if failed:
         print(f"[ATLAS Download] Failed ({len(failed)}): {failed[:10]}", flush=True)
 
@@ -354,7 +372,7 @@ def download_from_csv(split_csv: str, raw_dir: str) -> None:
 def main() -> None:
     data_root = os.environ.get("DPSA_DATA_ROOT", "./data")
     ap = argparse.ArgumentParser(description="Download and extract official ATLAS 300 K MD trajectories to DPSA .npz format.")
-    ap.add_argument("--mode", choices=["download", "test_raw", "train_zips"], required=True)
+    ap.add_argument("--mode", choices=["download", "test_raw", "train_zips", "download_and_extract"], required=True)
     ap.add_argument("--split-csv", default=None, help="CSV manifest (required for --mode download)")
     ap.add_argument("--raw-dir", default=os.path.join(data_root, "atlas_raw"))
     ap.add_argument("--out-dir", default=os.path.join(data_root, "atlas_npz"))
@@ -365,7 +383,54 @@ def main() -> None:
     if args.mode == "download":
         if not args.split_csv:
             raise ValueError("--split-csv is required for --mode download")
-        download_from_csv(args.split_csv, args.raw_dir)
+        download_from_csv(args.split_csv, args.raw_dir, workers=args.workers)
+        return
+
+    if args.mode == "download_and_extract":
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+        if not args.split_csv:
+            raise ValueError("--split-csv is required for --mode download_and_extract")
+        os.makedirs(args.raw_dir, exist_ok=True)
+        os.makedirs(args.out_dir, exist_ok=True)
+        with open(args.split_csv, "r", encoding="utf-8") as f:
+            names = [r["name"].strip() for r in csv.DictReader(f) if r.get("name")]
+        pending = [nm for nm in names if not os.path.exists(os.path.join(args.out_dir, f"{nm}.npz"))]
+        print(f"[ATLAS Stream] {len(pending)} pending / {len(names)} total -> {args.out_dir} (workers={args.workers})", flush=True)
+        t0 = time.time()
+
+        def _stream_one(nm: str):
+            out_npz = os.path.join(args.out_dir, f"{nm}.npz")
+            if os.path.exists(out_npz):
+                return nm, True, "cached"
+            out_zip = os.path.join(args.raw_dir, f"{nm}_analysis.zip")
+            part = out_zip + ".part"
+            url = f"{ATLAS_BASE_URL}/{nm}/{nm}_analysis.zip"
+            try:
+                if not (os.path.exists(out_zip) and os.path.getsize(out_zip) > 100_000):
+                    urllib.request.urlretrieve(url, part)
+                    os.replace(part, out_zip)
+                return extract_one((nm, out_zip, out_npz, True, True))
+            except Exception as e:
+                for p in (part, out_zip):
+                    if os.path.exists(p):
+                        try:
+                            os.remove(p)
+                        except OSError:
+                            pass
+                return nm, False, str(e)[:100]
+
+        ok = 0
+        with ThreadPoolExecutor(max_workers=max(1, int(args.workers))) as ex:
+            futs = [ex.submit(_stream_one, nm) for nm in pending]
+            for i, fut in enumerate(as_completed(futs), 1):
+                nm, s, msg = fut.result()
+                if s:
+                    ok += 1
+                else:
+                    print(f"  [FAIL] {nm}: {msg}", flush=True)
+                if i % 10 == 0 or i == len(pending):
+                    print(f"  [ATLAS {i}/{len(pending)}] ok={ok} elapsed={time.time()-t0:.0f}s", flush=True)
+        print(f"EXTRACTED (download_and_extract): {ok}/{len(pending)} in {time.time()-t0:.1f}s -> {args.out_dir}", flush=True)
         return
 
     os.makedirs(args.out_dir, exist_ok=True)

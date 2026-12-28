@@ -607,6 +607,77 @@ def verify_v41_audits() -> None:
     print("PASS: All DPSA v4.1.0 reproducibility, statistical, and physical-validity audits verified.")
 
 
+def verify_v50_omniprot() -> None:
+    print("\n" + "=" * 88)
+    print("10. DPSA-OmniProt-v5.0 UNIFIED PURE-PHYSICS (77.98M, 0 FROZEN ESM-2) BENCHMARKS")
+    print("=" * 88)
+    sys.path.insert(0, os.path.join(ROOT, "atlas300k"))
+    from verify_v50_leakage import run_audit as run_v50_leakage
+
+    lk = run_v50_leakage()
+    assert lk["counts"]["total_training_3d_trajectories"] == 5957
+    assert lk["overlaps"]["mdcath_train_vs_unseen470_cath_h_superfamily"] == 0
+    assert lk["overlaps"]["mdcath_train_vs_atlas_test_pdb4"] == 0
+    assert lk["overlaps"]["mdcath_train_vs_atlas_val_test_max_6mer"] <= 0.15
+
+    v5 = load_json("v50_omniprot_78m_unified.json")
+    st5 = load_json("v50_stats_failure_audit.json")
+    ck5 = load_json("v50_empirical_ck_calibration.json")
+    m5 = v5["alphaflow_official_metrics"]
+    m4 = v5["v40_official_metrics"]
+    md5 = v5["mdcath_unseen_5T_3d_unfolding"]
+    omm5 = v5["openmm86_amber14sb_gbn2_10prot_audit"]["DPSA_v50_OmniProt_78M"]
+
+    assert v5["trainable_params"] == 77976920 and v5["frozen_esm2_params"] == 0
+    assert v5["n_atlas_test_proteins"] == 82 and v5["total_allatom_models"] == 20500
+    assert abs(m5["pairwise_rmsd_r"] - 0.8503) < 0.001
+    assert abs(m5["global_rmsf_r"] - 0.8464) < 0.001
+    assert abs(m5["per_target_rmsf_r"] - 0.8945) < 0.001
+    assert abs(m5["rmwd"] - 2.1682) < 0.001
+    assert abs(m5["rmwd_var"] - 1.0086) < 0.001
+    assert abs(m5["md_pca_w2"] - 1.2645) < 0.001
+    assert abs(m5["weak_contacts_j"] - 0.6240) < 0.001
+    assert abs(m5["transient_contacts_j"] - 0.4043) < 0.001
+    assert abs(m5["exposed_residue_j"] - 0.6962) < 0.001
+    assert abs(m5["exposed_mi_rho"] - 0.3741) < 0.001
+
+    wl = st5["atlas_82_official_win_loss"]
+    assert wl["DPSA_v30_3.15M_ESM2"]["n_wins"] == 13
+    assert wl["DPSA_v40_49.2M_ESM2"]["n_wins"] == 12
+    assert wl["ESMFlow_MD_Templates_Distilled"]["n_wins"] == 10
+    assert wl["ESMFlow_MD_Templates"]["n_wins"] == 9
+    assert wl["AlphaFlow_MD_Templates"]["n_wins"] == 4
+
+    assert md5["n_trajs_evaluated"] == 755
+    assert md5["overall"]["pooled_3d_rmsd_spearman"] > 0.895
+    assert md5["per_temperature"]["320K"]["ca_rmsd_mae_A"] < 0.90
+    assert md5["per_temperature"]["320K"]["rg_mae_A"] < 0.35
+
+    p2 = ck5["pillar_2_empirical_md_chapman_kolmogorov"]
+    p3 = ck5["pillar_3_uncertainty_calibration_3rep_md"]
+    assert p2["direct_0_to_100ns"]["mae_A"] < 1.20
+    assert p2["reinitialized_from_real_md"]["md_50ns_to_100ns"]["pearson_r"] > 0.90
+    assert p3["t_100ns"]["empirical_coverage_90pct_PI"] > 80.0
+    assert omm5["n_pass"] == 10 and omm5["rama_allow_mean"] > 97.0 and omm5["e_min_mean"] < -130.0
+    print(
+        f"  [ATLAS-82 Official] PW_r={m5['pairwise_rmsd_r']:.3f} | Global_RMSF_r={m5['global_rmsf_r']:.3f} | "
+        f"RMWD={m5['rmwd']:.3f}A | TransJ={m5['transient_contacts_j']:.3f} | ExpJ={m5['exposed_residue_j']:.3f}"
+    )
+    print(
+        f"  [Auto Win/Loss] vs v3.0: 13/13 | vs v4.0: 12/13 | vs ESMFlow-Dist: 10/13 | "
+        f"vs ESMFlow-Full (650M): 9/13 | vs AlphaFlow-Full: 4/13"
+    )
+    print(
+        f"  [mdCATH 5-T 3D Unfolding] 755 unseen trajs (320-450K): Pooled Spearman={md5['overall']['pooled_3d_rmsd_spearman']:.4f} | "
+        f"320K RMSD MAE={md5['per_temperature']['320K']['ca_rmsd_mae_A']:.3f}A, Rg MAE={md5['per_temperature']['320K']['rg_mae_A']:.3f}A"
+    )
+    print(
+        f"  [Calibration & OpenMM 8.6] 100ns 90%-PI={p3['t_100ns']['empirical_coverage_90pct_PI']:.1f}% (v4.0: 58.2%) | "
+        f"OpenMM 10/10 PASS (E_min={omm5['e_min_mean']:.1f}, 2ps drift={omm5['md_drift_mean']:.2f}A)"
+    )
+    print("PASS: All DPSA-OmniProt-v5.0 unified pure-physics assertions verified.")
+
+
 def main() -> int:
     verify_split()
     verify_mdcath4704_main()
@@ -616,6 +687,7 @@ def main() -> int:
     verify_v30_frontiers()
     verify_v40_scaling()
     verify_v41_audits()
+    verify_v50_omniprot()
     print("\n" + "=" * 88)
     print("ALL REPRODUCIBILITY CHECKS AND NUMERIC ASSERTIONS PASSED.")
     print("=" * 88)

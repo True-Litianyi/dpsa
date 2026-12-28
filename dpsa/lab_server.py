@@ -79,7 +79,8 @@ def create_lab_server(host: str = "127.0.0.1", port: int = 8501, device: str = "
                         tau_ns=float(body.get("tau_ns", 100.0)),
                         polish=bool(body.get("polish", True)),
                         seed=int(body.get("seed", 42)),
-                        model_version=str(body.get("model_version", "v40")),
+                        model_version=str(body.get("model_version", "v50")),
+                        temp_K=float(body.get("temp_K", 300.0)),
                     )
                 elif path == "/api/atlas/openmm":
                     jid = engine.start_openmm_audit(

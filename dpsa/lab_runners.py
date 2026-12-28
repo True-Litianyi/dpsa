@@ -44,12 +44,17 @@ from .bio import (
     DPSAAtlasSE3AllAtomFlow,
     DPSAAtlasSE3AllAtomFlowLarge,
     DPSAGNMCRPSModel,
+    DPSAOmniprotSE3AllAtomFlowV5,
     DPSAThermoDBModel,
     GraphDPSAAtlasSemigroup,
     GraphDPSAAtlasSemigroupLarge,
+    GraphDPSAOmniprotSemigroupV5,
+    K_ANM_V50,
     backbone_torsions_sc,
     bb_to_frames,
     build_multiscale_graph_v40,
+    build_multiscale_graph_v50,
+    build_node_physics_v50,
     from_sqrt_obs2d,
     rodrigues_exp,
     wrap_angle,
@@ -725,6 +730,7 @@ class DPSALabEngine:
         # Configurable server asset roots (set via env vars in production deployment)
         self.v30_dir = os.environ.get("DPSA_V30_DIR", os.path.abspath("./artifacts/dpsa_v30"))
         self.v40_dir = os.environ.get("DPSA_V40_DIR", os.path.abspath("./artifacts/dpsa_v40"))
+        self.v50_dir = os.environ.get("DPSA_V50_DIR", os.path.abspath("./artifacts/dpsa_v50"))
         self.mdcath_dir = os.environ.get("DPSA_MDCATH_DIR", os.path.abspath("./artifacts/dpsa_mdcath_scale"))
         self.v10_dir = os.environ.get("DPSA_V10_DIR", os.path.abspath("./artifacts/dpsa_v10"))
         self.poly_dir = os.environ.get("DPSA_POLYMER_DIR", os.path.abspath("./artifacts/dpsa_scaling"))
@@ -887,6 +893,28 @@ class DPSALabEngine:
             self.atlas_v40_ready = True
             print("  [Tab 1] Loaded DPSA v4.0 Scaling (49.22M params, 1,112 ATLAS + 514 mdCATH)!", flush=True)
 
+        # Load DPSA v5.0 OmniProt (77.98M Pure Physics, 0 Frozen ESM-2, 300-450 K Unified!) if available
+        self.atlas_v50_ready = False
+        v50_ckpt = os.environ.get(
+            "DPSA_V50_CKPT",
+            os.path.join(self.v50_dir, "omniprot_v50", "ckpt_dpsa_v50_omniprot_purephys.pt"),
+        )
+        if os.path.exists(v50_ckpt):
+            ck5 = torch.load(v50_ckpt, map_location=self.device, weights_only=False)
+            c5 = torch.as_tensor(ck5["centers_1d"], dtype=torch.float32)
+            self.atlas_v50_s1 = GraphDPSAOmniprotSemigroupV5(
+                centers_1d=c5, sigma_1d=float(ck5["sigma_1d"]),
+                phys_dim=64, env_dim=4, dim=448, edge_dim=80, depth=10, n_heads=8, m_loc=24, k_anm=K_ANM_V50, k_gnn_modes=40, bridge_dim=128,
+            ).to(self.device).eval()
+            self.atlas_v50_s1.load_state_dict(ck5["s1"], strict=True)
+            self.atlas_v50_s2 = DPSAOmniprotSE3AllAtomFlowV5(
+                cond_dim=225, env_dim=4, dim=448, depth=12, n_heads=8, n_pts=6,
+            ).to(self.device).eval()
+            self.atlas_v50_s2.load_state_dict(ck5["s2"], strict=True)
+            self.atlas_v50_w1d_A = torch.expm1(c5.to(self.device))
+            self.atlas_v50_ready = True
+            print("  [Tab 1] Loaded DPSA v5.0 OmniProt (77.98M Pure Physics, 0 Frozen ESM-2, 300-450 K)!", flush=True)
+
         if os.path.isdir(npz_dir):
             items = []
             for p in sorted(glob.glob(os.path.join(npz_dir, "*.npz"))):
@@ -911,11 +939,11 @@ class DPSALabEngine:
         self.atlas_ready = True
         print(f"  [Tab 1] ATLAS-300K ready ({len(self.atlas_catalog)} unseen test proteins with 100 ns MD GT)", flush=True)
 
-    def _load_atlas_protein(self, protein_id: Optional[str], custom_pdb: Optional[str]):
+    def _load_atlas_protein(self, protein_id: Optional[str], custom_pdb: Optional[str], need_esm: bool = True):
         if custom_pdb and custom_pdb.strip():
             d = parse_custom_pdb_to_atlas_dict(custom_pdb, name="custom_pdb")
             seq = "".join(AA1[int(i)] for i in d["aa_idx"])
-            esm_tok = self._embed_esm2_single(seq)
+            esm_tok = self._embed_esm2_single(seq) if need_esm else np.zeros((len(seq), 1), dtype=np.float32)
             return d, esm_tok, False
 
         if not protein_id:
@@ -927,6 +955,8 @@ class DPSALabEngine:
         d = {k: z[k] for k in z.files}
         # Remap extractor's 3-letter alphabetical aa_idx (ARNDCQ...) -> canonical AA1 order (ACDEFG...)!
         d["aa_idx"] = REMAP_AA3_TO_AA1[np.clip(d["aa_idx"].astype(np.int64), 0, 19)]
+        if not need_esm:
+            return d, np.zeros((len(d["aa_idx"]), 1), dtype=np.float32), True
         esm_cache = os.path.join(self.atlas_esm_cache_dir, f"{protein_id}_esm2.npy")
         if os.path.exists(esm_cache):
             esm_tok = np.load(esm_cache).astype(np.float32)
@@ -943,70 +973,116 @@ class DPSALabEngine:
         tau_ns: float = 100.0,
         polish: bool = True,
         seed: int = 42,
-        model_version: str = "v40",
+        model_version: str = "v50",
+        temp_K: float = 300.0,
     ) -> Dict[str, Any]:
         if not self.atlas_ready:
             raise RuntimeError("ATLAS 3D engine not loaded.")
         n_samples = int(max(4, min(80, n_samples)))
-        tau_ns = float(max(5.0, min(100.0, tau_ns)))
-        use_v40 = (str(model_version).lower() in ("v40", "v4.0", "large", "49m")) and self.atlas_v40_ready
-        model_label = "DPSA-ATLAS v4.0 (49.22M)" if use_v40 else "DPSA-ATLAS v3.0 (3.15M)"
+        mv = str(model_version).lower()
+        use_v50 = (mv in ("v50", "v5.0", "omniprot", "78m", "pure")) and self.atlas_v50_ready
+        use_v40 = (not use_v50) and (mv in ("v40", "v4.0", "large", "49m", "v50", "v5.0", "omniprot")) and self.atlas_v40_ready
+        temp_K = float(max(300.0, min(450.0, temp_K))) if use_v50 else 300.0
+        tau_ns = float(max(5.0, min(300.0 if use_v50 else 100.0, tau_ns)))
+        if use_v50:
+            model_label = f"DPSA-OmniProt v5.0 (77.98M Pure Physics · 0 ESM-2 · {int(round(temp_K))} K)"
+        elif use_v40:
+            model_label = "DPSA-ATLAS v4.0 (49.22M + 148.9M ESM-2)"
+        else:
+            model_label = "DPSA-ATLAS v3.0 (3.15M + 148.9M ESM-2)"
 
         with self.gpu_lock:
             t0 = time.perf_counter()
-            d, esm_tok, has_gt = self._load_atlas_protein(protein_id, custom_pdb)
+            d, esm_tok, has_gt = self._load_atlas_protein(protein_id, custom_pdb, need_esm=(not use_v50))
             aa_idx_np = d["aa_idx"].astype(np.int64)
             L = len(aa_idx_np)
-            node_phys_np, esm_np, nbr_np = _build_atlas_node_features(d, esm_tok)
-            if use_v40:
-                nbr_np = build_multiscale_graph_v40(d["crys_a14"][:, 1, :].astype(np.float32), d["gnm_diag"].astype(np.float32))
-
             crys_a14 = d["crys_a14"].astype(np.float32)
             crys_bb = torch.from_numpy(crys_a14[:, :4]).to(self.device)
             R0, t0_ca = bb_to_frames(crys_bb)
             aa_idx = torch.from_numpy(aa_idx_np).to(self.device)
-            node_phys = torch.from_numpy(node_phys_np).to(self.device)
-            esm_t = torch.from_numpy(esm_np).to(self.device)
-            nbr_idx = torch.from_numpy(nbr_np).to(self.device)
             anm_vecs = torch.from_numpy(d["anm_vecs"].astype(np.float32)).to(self.device)
             anm_vals = torch.from_numpy(d["anm_vals"].astype(np.float32)).to(self.device)
             crys_chi = torch.from_numpy(d["crys_chi"].astype(np.float32)).to(self.device)
             chi_mask = torch.from_numpy(d["chi_mask"].astype(np.float32)).to(self.device)
 
+            if use_v50:
+                nbr_np = build_multiscale_graph_v50(
+                    t0_ca.cpu().numpy(), d["gnm_diag"].astype(np.float32),
+                    d["anm_vecs"].astype(np.float32), d["anm_vals"].astype(np.float32),
+                )
+                node_phys_np = build_node_physics_v50(
+                    aa_idx_np, crys_a14[:, :4, :], d["crys_sasa"].astype(np.float32),
+                    d["gnm_diag"].astype(np.float32), d["anm_vecs"].astype(np.float32), d["anm_vals"].astype(np.float32),
+                )
+                node_phys = torch.from_numpy(node_phys_np).to(self.device)
+                nbr_idx = torch.from_numpy(nbr_np).to(self.device)
+            else:
+                node_phys_np, esm_np, nbr_np = _build_atlas_node_features(d, esm_tok)
+                if use_v40:
+                    nbr_np = build_multiscale_graph_v40(crys_a14[:, 1, :], d["gnm_diag"].astype(np.float32))
+                node_phys = torch.from_numpy(node_phys_np).to(self.device)
+                esm_t = torch.from_numpy(esm_np).to(self.device)
+                nbr_idx = torch.from_numpy(nbr_np).to(self.device)
+
+            kin_grid = (
+                np.array([0.0, 10.0, 20.0, 40.0, 60.0, 80.0, 120.0, 160.0, 200.0, 240.0, 300.0], dtype=np.float32)
+                if (use_v50 and (tau_ns > 100.0 or temp_K > 310.0))
+                else KIN_TIMES_NS
+            )
+
             torch.manual_seed(int(seed))
             with torch.no_grad():
-                if use_v40:
+                if use_v50:
+                    inv_t = 380.0 / float(temp_K) - 1.0
+                    t_lin = float(temp_K) / 380.0 - 1.0
+                    is_at = float(np.clip((318.0 - temp_K) / 18.0, 0.0, 1.0))
+                    c_env = torch.tensor([inv_t, inv_t * inv_t, t_lin, is_at], device=self.device, dtype=torch.float32)
+                    with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=(self.device.type == "cuda")):
+                        h_r = self.atlas_v50_s1.encode_graph(node_phys, R0, t0_ca, nbr_idx, c_env)
+                    h_rf = h_r.float()
+                    p_tr = self.atlas_v50_s1.rollout_kinetics(h_rf, nbr_idx, c_env, kin_grid)
+                    p_eq = p_tr[2:].mean(0)
+                    mu_ca, B_modes, loc_std, s1_rmsf, h_br = self.atlas_v50_s1.predict_ensemble_moments(
+                        h_rf, p_eq, R0, t0_ca, anm_vecs, anm_vals, c_env
+                    )
+                    cond_s2 = torch.cat([
+                        node_phys, p_eq, chi_mask, s1_rmsf.unsqueeze(-1) / 3.0,
+                        h_br, c_env.unsqueeze(0).expand(L, -1),
+                    ], dim=-1)
+                    w_1d_cur = self.atlas_v50_w1d_A
+                elif use_v40:
                     inv_t = 380.0 / 300.0 - 1.0
                     c_env = torch.tensor([inv_t, inv_t * inv_t, 1.0], device=self.device, dtype=torch.float32)
                     with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=(self.device.type == "cuda")):
                         h_r = self.atlas_v40_s1.encode_graph(node_phys, esm_t, R0, t0_ca, nbr_idx, c_env)
                     h_rf = h_r.float()
-                    p_tr = self.atlas_v40_s1.rollout_kinetics(h_rf, nbr_idx, c_env, KIN_TIMES_NS)
+                    p_tr = self.atlas_v40_s1.rollout_kinetics(h_rf, nbr_idx, c_env, kin_grid)
                     p_eq = p_tr[2:].mean(0)
                     mu_ca, B_modes, loc_std, s1_rmsf, h_br = self.atlas_v40_s1.predict_ensemble_moments(
                         h_rf, p_eq, R0, t0_ca, anm_vecs, anm_vals, c_env
                     )
                     cond_s2 = torch.cat([node_phys, p_eq, chi_mask, s1_rmsf.unsqueeze(-1) / 3.0, loc_std, h_br], dim=-1)
+                    w_1d_cur = self.atlas_w1d_A
                 else:
                     h_r = self.atlas_s1.encode_graph(node_phys, esm_t, R0, t0_ca, nbr_idx)
-                    p_tr = _atlas_rollout_kinetics(self.atlas_s1, h_r, nbr_idx, KIN_TIMES_NS)  # (11, L, 16)
+                    p_tr = _atlas_rollout_kinetics(self.atlas_s1, h_r, nbr_idx, kin_grid)
                     p_eq = p_tr[2:].mean(0)
                     mu_ca, B_modes, loc_std, s1_rmsf = _atlas_predict_moments(
                         self.atlas_s1, h_r, p_eq, R0, t0_ca, anm_vecs, anm_vals
                     )
                     cond_s2 = torch.cat([node_phys, p_eq, chi_mask, s1_rmsf.unsqueeze(-1) / 3.0], dim=-1)
+                    w_1d_cur = self.atlas_w1d_A
 
-                # Explicit 0 -> 100 ns time-resolved displacement curve from Stage-1 semigroup
-                pred_kin_mat = (p_tr * self.atlas_w1d_A.view(1, 1, -1)).sum(-1).cpu().numpy()  # (11, L)
-                pred_kin_mean = pred_kin_mat.mean(axis=1)  # (11,)
-                # Interpolate amplitude ratio at user's chosen tau_ns (exact 1.0 at tau=100 ns)
-                tau_disp = float(np.interp(tau_ns, KIN_TIMES_NS, pred_kin_mean))
+                # Explicit time-resolved displacement curve from Stage-1 semigroup
+                pred_kin_mat = (p_tr * w_1d_cur.view(1, 1, -1)).sum(-1).cpu().numpy()
+                pred_kin_mean = pred_kin_mat.mean(axis=1)
+                tau_disp = float(np.interp(tau_ns, kin_grid, pred_kin_mean))
                 eq_disp = float(pred_kin_mean[-1])
-                amp_scale = 1.0 if tau_ns >= 95.0 else float(np.clip(tau_disp / max(eq_disp, 1e-3), 0.35, 1.05))
+                amp_scale = 1.0 if tau_ns >= float(kin_grid[-1]) * 0.95 else float(np.clip(tau_disp / max(eq_disp, 1e-3), 0.35, 1.05))
                 mu_tau = t0_ca + amp_scale * (mu_ca - t0_ca)
 
                 dt = 1.0 / 16.0
-                chunk = (24 if L <= 300 else 12) if use_v40 else (32 if L <= 350 else 16)
+                chunk = (16 if L <= 300 else 8) if use_v50 else ((24 if L <= 300 else 12) if use_v40 else (32 if L <= 350 else 16))
                 R_list, t_list, c_list = [], [], []
                 for si in range(0, n_samples, chunk):
                     Bc = min(chunk, n_samples - si)
@@ -1020,7 +1096,11 @@ class DPSALabEngine:
                     )
                     for k in range(16):
                         sv = torch.full((Bc,), (k + 0.5) * dt, device=self.device)
-                        if use_v40:
+                        if use_v50:
+                            with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=(self.device.type == "cuda")):
+                                vt, vw, vc = self.atlas_v50_s2(R_cur, t_cur, c_cur, R0, t0_ca, crys_chi, mu_tau, cond_s2, c_env, nbr_idx, sv)
+                            vt, vw, vc = vt.float(), vw.float(), vc.float()
+                        elif use_v40:
                             with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=(self.device.type == "cuda")):
                                 vt, vw, vc = self.atlas_v40_s2(R_cur, t_cur, c_cur, R0, t0_ca, crys_chi, mu_tau, cond_s2, c_env, nbr_idx, sv)
                             vt, vw, vc = vt.float(), vw.float(), vc.float()
@@ -1063,13 +1143,15 @@ class DPSALabEngine:
         out: Dict[str, Any] = {
             "protein_id": str(d.get("name", protein_id or "custom_pdb")),
             "model_label": model_label,
-            "model_version": "v40" if use_v40 else "v30",
+            "model_version": "v50" if use_v50 else ("v40" if use_v40 else "v30"),
+            "temp_K": round(temp_K, 1),
+            "frozen_esm2_params": 0 if use_v50 else 148899620,
             "L": L,
             "sequence": "".join(AA1[int(i)] for i in aa_idx_np),
             "n_samples": n_samples,
             "tau_ns": tau_ns,
             "polish": polish,
-            "has_gt": has_gt,
+            "has_gt": has_gt and (temp_K <= 305.0),
             "latency_ms": round(latency_ms, 1),
             "pred_rmsf": [round(float(x), 3) for x in pred_rmsf],
             "pred_rmsf_mean_A": round(float(pred_rmsf.mean()), 3),
@@ -1077,14 +1159,14 @@ class DPSALabEngine:
             "pred_rama_fav_pct": pred_rama_fav,
             "pred_rama_allow_pct": pred_rama_allow,
             "pred_rama_pts": pred_rama_pts,
-            "kin_times_ns": [float(x) for x in KIN_TIMES_NS],
+            "kin_times_ns": [float(x) for x in kin_grid],
             "pred_kin_mean_A": [round(float(x), 3) for x in pred_kin_mean],
             "pred_pdb": pred_pdb,
             "crys_pdb": crys_pdb,
             "pred_pdb_single": _a14_to_multimodel_pdb(a14_al[0:1], aa_idx_np, bfactors=pred_rmsf),
         }
 
-        if has_gt:
+        if has_gt and (temp_K <= 305.0):
             gt_rmsf = d["ref_rmsf"].astype(np.float32)
             eq_a14 = d["eq_a14"].astype(np.float32)
             gt_al = _kabsch_align_a14(eq_a14, ref_ca)
@@ -1095,11 +1177,12 @@ class DPSALabEngine:
 
             kin_gt = d["kin_disp"].astype(np.float32)  # (3, 11, L)
             gt_kin_mean = kin_gt.mean(axis=(0, 2))
-            tau_i = int(np.argmin(np.abs(KIN_TIMES_NS - tau_ns)))
+            tau_i = int(np.argmin(np.abs(KIN_TIMES_NS - min(tau_ns, 100.0))))
             if tau_i == 0:
                 tau_i = 1
-            kin_r, kin_rho = _safe_corr(pred_kin_mat[tau_i], kin_gt[:, tau_i, :].mean(0))
-            kin_mae = float(np.mean(np.abs(pred_kin_mat[tau_i] - kin_gt[:, tau_i, :].mean(0))))
+            pred_kin_at = pred_kin_mat[int(np.argmin(np.abs(kin_grid - KIN_TIMES_NS[tau_i])))]
+            kin_r, kin_rho = _safe_corr(pred_kin_at, kin_gt[:, tau_i, :].mean(0))
+            kin_mae = float(np.mean(np.abs(pred_kin_at - kin_gt[:, tau_i, :].mean(0))))
             rmsf_r, rmsf_rho = _safe_corr(pred_rmsf, gt_rmsf)
             rmsf_mae = float(np.mean(np.abs(pred_rmsf - gt_rmsf)))
 
@@ -2046,6 +2129,8 @@ class DPSALabEngine:
             "gpu_name": gpu_name,
             "engines": {
                 "atlas": self.atlas_ready,
+                "atlas_v50": self.atlas_v50_ready,
+                "atlas_v40": self.atlas_v40_ready,
                 "mdcath": self.mdcath_ready,
                 "polymer": True,
                 "seqmut": self.seqmut_ready,

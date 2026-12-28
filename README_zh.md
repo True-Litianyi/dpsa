@@ -1,20 +1,20 @@
-# DPSA：面向随机分子动力学的受控对偶传播子半群架构（`v4.1.0`）
+# DPSA：面向随机分子动力学的受控对偶传播子半群架构（`v5.0.0`）
 
 [![CI](https://github.com/True-Litianyi/dpsa/actions/workflows/ci.yml/badge.svg)](https://github.com/True-Litianyi/dpsa/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/True-Litianyi/dpsa)](https://github.com/True-Litianyi/dpsa/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[English README](README.md) · **[技术报告 PDF (v4.1.0)](paper/DPSA_Technical_Report_v4.1.0.pdf)** · **[Markdown 技术报告 (REPORT.md)](REPORT.md)** · **[三级独立复现套件 (benchmarks/)](benchmarks/README.md)** · **[更新日志 (CHANGELOG.md)](CHANGELOG.md)** · **[高分子配方工作台](https://true-litianyi.github.io/dpsa/workbench/)**
+[English README](README.md) · **[技术报告 PDF (v5.0.0)](paper/DPSA_Technical_Report_v5.0.0.pdf)** · **[Markdown 技术报告 (REPORT.md)](REPORT.md)** · **[三级独立复现套件 (benchmarks/)](benchmarks/README.md)** · **[更新日志 (CHANGELOG.md)](CHANGELOG.md)** · **[高分子配方工作台](https://true-litianyi.github.io/dpsa/workbench/)**
 
 ---
 
 ## 概述（Overview）
 
-**DPSA（`v4.1.0`）** 是一个面向随机分子动力学的受控连续时间马尔可夫半群算子学习框架。给定初始状态分布 $p(0)$ 与物理控制条件 $u$（共价拓扑图、化学不相容参数，或蛋白质结构/序列描述符与温度 $T$），DPSA 通过 $p(\tau) = p(0)\exp(\tau Q_\omega(u))$ 在概率空间中解析演化宏观状态分布，避免自回归误差累积与昂贵的蒙特卡洛轨迹采样；在三维全原子构象生成任务中，半群状态作为条件先验驱动单次 $\mathrm{SE}(3)\times\mathbb{T}^4$ 等变流解码器。
-
-本仓库覆盖两个物理尺度：
-1. **蛋白质构象动力学与系综生成**：`Timewarp` 2AA/4AA 多肽、`Chignolin`、`mdCATH-4704`（4,704 个 CATH 结构域）、真实湿实验 `Meltome Atlas` 与 `MegaScale` 迁移、使用 **OpenMM 8.6 `AMBER14SB + GBn2`** 评测的单次全原子 $\mathrm{SE}(3)\times\mathbb{T}^4$ 3D `.pdb` 解码、纯序列 `SeqGraph-DPSA-v4`，以及使用未修改 `bjing2016/alphaflow`（锁定 commit `0408d7c`）评测的 **官方 82 蛋白 ATLAS 300 K** 基准。
-2. **3D 介观高分子自组装**：`PYGAMD v1.5.1` DPD 轨迹（最高 98,304 珠子）、三阶段可微逆向设计，以及零 GPU 纯 NumPy CPU SDK/CLI/工作台（`dpsa-engine`）。
+**DPSA（`v5.0.0` — `DPSA-OmniProt-v5.0`）** 是一个面向随机分子动力学的受控连续时间马尔可夫半群算子学习框架。在 `v4.1.0` 受控因果消融（`No ESM-2` 纯物理反而提升跨蛋白泛化）、校准审计与失败案例诊断的直接指导下，**`DPSA-OmniProt-v5.0`** 推出 **77.98M 纯物理统一全原子蛋白基座模型（`0` 冻结 ESM-2 参数，总系统参数量较 `v4.0` 缩减 `2.54×`，较 `650M ESMFlow` 缩减 `8.3×`）**：
+- 在 `1,112` 个官方 ATLAS 300 K 蛋白与 `969` 个无泄漏全长（`50–483 AA`）五温度（`320–450 K`）`mdCATH` 结构域（共 **`5,957` 条真实 3D MD 轨迹**）上联合训练；
+- **同一份 298 MB 纯物理单权重**在未修改原版 `bjing2016/alphaflow`（锁定 commit `0408d7c`）官方 **ATLAS-82** 基准上以 **`9 / 13` 领先满血 `650M ESMFlow-MD+Templates`（ICML 2024）**（较 `v4.0` 的 `4 / 13` 跃升 +5 项）、以 **`12 / 13` 领先 `v4.0`**（6 项经 Holm–Bonferroni 校正显著 $p_{\text{Holm}}<0.05$），并通过 `10 / 10` 独立 OpenMM 8.6 `AMBER14SB + GBn2` 2 ps MD 审计；
+- 引入个体重复轨迹精确 CRPS，彻底修复 `v4.1` 的长时程欠分散问题（`100 ns` 名义 `90%-PI` 实测覆盖率 **`58.2% → 82.5%`**，`0→100 ns` MAE 降低 **`14.2%`** 至 `1.173 Å`，实证 CK `50→100 ns r = 0.906`）；
+- 同一权重同步在 **`151` 个零同源未见 CATH 域 × 5 温度（`320–450 K`，`755` 条 3D 轨迹）**上再现连续全原子热解折叠（总计 **Pooled 3D RMSD Spearman `= 0.900`**，`320 K` Cα RMSD / $R_g$ MAE `= 0.872 / 0.321 Å`），并已热部署上线至 `DPSA Simulator Lab`（含 300–450 K 实时温度滑块）。
 
 ---
 
@@ -30,25 +30,27 @@
 
 ## 核心实验结果
 
-### 1. 官方 ATLAS 300 K 对比评测（全部 82 个 `atlas_test.csv` 蛋白，20,500 全原子模型）
+### 1. `DPSA-OmniProt-v5.0` 统一双域评测（官方 ATLAS-82 + 零同源 `mdCATH` `320–450 K` 单权重双榜）
 
-采用未修改原版 `bjing2016/alphaflow`（`analyze_ensembles.py` + `print_analysis.py`，锁定 commit `0408d7c89dac444a43a9089d7427ce470b0a5e67`，零 `mdtraj` 原子序警告）评测全部 82 个官方未见测试蛋白（`39–724 AA`，零截断，每蛋白 `250` 个 CHARMM 序全重原子 `.pdb`），所有胜负统计均由 `benchmarks/reproduce_tables.py` 自动校验：
+采用未修改原版 `bjing2016/alphaflow`（锁定 commit `0408d7c89dac444a43a9089d7427ce470b0a5e67`）评测全部 82 个官方未见测试蛋白（`39–724 AA`，零截断，共 `20,500` 个全重原子 `.pdb`），同时用**同一份单权重**评测 `151` 个零同源未见全长 CATH 域 × 5 温度（`320–450 K`，`755` 条 3D 轨迹）。所有胜负统计均由 `benchmarks/reproduce_tables.py` 自动校验：
 
 <p align="center">
-  <img src="assets/v40_atlas_scaling_49m_vs_alphaflow.png" width="96%" alt="DPSA v4.0 对比 ICML 2024 AlphaFlow 与 ESMFlow 官方 82 蛋白 13 项指标评测" />
+  <img src="assets/v50_omniprot_unified_benchmarks.png" width="96%" alt="DPSA-OmniProt-v5.0 纯物理统一模型在 ATLAS-82、参数帕累托、3 重复校准修复与零同源 320-450 K 3D 热解折叠上的全量评测" />
 </p>
 
-| 方法（官方 ATLAS 300 K，全部 82 测试蛋白） | 可训练 / 冻结参数 | Pairwise $r$ ↑ | Global RMSF $r$ ↑ | Per-Target RMSF $r$ ↑ | RMWD (Trans / Var) ↓ | MD PCA $W_2$ ↓ | Joint PCA $W_2$ ↓ | %PC-sim $>0.5$ ↑ | Weak $J$ ↑ | Trans. $J$ ↑ | Exp. $J$ ↑ | Exp. MI $\rho$ ↑ | 显式 $\tau$ 动力学 |
+| 方法（官方 ATLAS 300 K，全部 82 测试蛋白） | 可训练 / 冻结参数 | Pairwise $r$ ↑ | Global RMSF $r$ ↑ | Per-Target RMSF $r$ ↑ | RMWD (Trans / Var) ↓ | MD PCA $W_2$ ↓ | Joint PCA $W_2$ ↓ | %PC-sim $>0.5$ ↑ | Weak $J$ ↑ | Trans. $J$ ↑ | Exp. $J$ ↑ | Exp. MI $\rho$ ↑ | 显式 $\tau$ 与 $T$ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|
 | **GNM / ANM** *(弹性网络)* | — | 0.71 / 0.65 | 0.64 / 0.55 | 0.72 / 0.76 | 2.47 / 2.54 | 1.84 / 1.73 | 2.44 / 2.35 | 13% / 23% | — | — | — | — | 否 |
-| **`DPSA-ATLAS-300K` (`v3.0`, 450 ATLAS)** | 3.15M / 148.9M | 0.78 | 0.76 | 0.79 | 2.58 *(2.09 / 1.29)* | 1.55 | 1.99 | 31.7% | 0.56 | 0.27 | 0.62 | 0.29 | 是 (`r=0.728`) |
-| **`DPSA-ATLAS-Large` (`v4.0`, 1,112 ATLAS + 514 mdCATH)** | **49.22M / 148.9M** | **0.82** | **0.80** | **0.89** | 2.31 *(1.94 / **1.08**)* | **1.36** | **1.75** | **45.1%** | **0.61** | 0.37 | **0.67** | **0.36** | **是 (`r=0.766`)** |
-| *`ESMFlow-MD+Templates` (Distilled, ICML '24, 零 MSA)* | ~100M / ESMFold | 0.80 | 0.79 | 0.87 | 2.27 *(1.70 / 1.35)* | 1.48 | 1.81 | 40.0% | 0.48 | 0.41 | 0.44 | 0.16 | 否 |
-| *`ESMFlow-MD+Templates` (Full, ICML '24, 零 MSA)* | ~100M / ESMFold | 0.85 | 0.84 | 0.90 | 2.17 *(1.66 / 1.07)* | 1.44 | 1.70 | 49.0% | 0.59 | 0.47 | 0.50 | 0.22 | 否 |
+| **`DPSA-ATLAS-300K` (`v3.0`, 450 ATLAS)** | 3.15M / 148.9M | 0.78 | 0.76 | 0.79 | 2.58 *(2.09 / 1.29)* | 1.55 | 1.99 | 31.7% | 0.56 | 0.27 | 0.62 | 0.29 | 仅 300 K |
+| **`DPSA-ATLAS-Large` (`v4.0`, 1,112 ATLAS + 514 mdCATH)** | 49.22M / 148.9M | 0.82 | 0.80 | 0.89 | 2.31 *(1.94 / 1.08)* | 1.36 | 1.75 | **45.1%** | 0.61 | 0.37 | 0.67 | 0.36 | 仅 300 K |
+| **`DPSA-OmniProt-v5.0` (`1,112` ATLAS + `969` 五温 mdCATH)** | **77.98M / `0`** | **0.85** | **0.85** | **0.89** | **2.17** *(1.80 / **1.01**)* | **1.26** | **1.63** | 37.8% | **0.62** | 0.40 | **0.70** | **0.37** | **是 (`300–450 K`, `0–300 ns`)** |
+| *`ESMFlow-MD+Templates` (Distilled, ICML '24, 零 MSA)* | ~100M / ESMFold (~650M) | 0.80 | 0.79 | 0.87 | 2.27 *(1.70 / 1.35)* | 1.48 | 1.81 | 40.0% | 0.48 | 0.41 | 0.44 | 0.16 | 否 |
+| *`ESMFlow-MD+Templates` (Full, ICML '24, 零 MSA)* | ~100M / ESMFold (~650M) | 0.85 | 0.84 | 0.90 | 2.17 *(1.66 / 1.07)* | 1.44 | 1.70 | 49.0% | 0.59 | 0.47 | 0.50 | 0.22 | 否 |
 | *`AlphaFlow-MD+Templates` (Full, ICML '24, +MSA)* | ~93M / +MSA | 0.94 | 0.91 | 0.90 | 1.95 *(1.64 / 1.01)* | 1.25 | 1.58 | 44.0% | 0.62 | 0.49 | 0.51 | 0.26 | 否 |
 
-- **程序化校验胜负统计（13 项官方指标）**：`DPSA v4.0` 在 **`13 / 13`** 项指标上优于 `v3.0`（`11 / 12` 逐蛋白指标经 Holm–Bonferroni 校正后统计显著，$p_{\text{Holm}} < 0.002$；`Top-PC |Cosine Sim|` 差异不显著 $p_{\text{Holm}} = 0.333$）；在 **`10 / 13`** 项指标上优于 `ESMFlow-MD+T Distilled`（落后于 `RMWD`: `2.312 vs 2.270 Å`、`RMWD trans`: `1.943 vs 1.700 Å` 与 `Transient Contacts J`: `0.375 vs 0.410`）；在 **`4 / 13`** 项上优于满血 `ESMFlow-MD+T`；在 **`3 / 13`** 项上优于满血 `AlphaFlow-MD+T (+MSA)`，同时提供显式 `0 → 100 ns` 时间弛豫动力学预测（`r = 0.766`）。
-- **OpenMM 8.6 `AMBER14SB + GBn2` 2 ps MD 评测（10 个跨长度未见蛋白，`76–594 AA`）**：`10 / 10`（100%）2 ps 动力学存活，Lovell Ramachandran 优势/允许区 **`84.0% / 98.1%`**（晶体 `89.0% / 99.4%`），最小化能量均值 `-143.94 kJ/res`，2 ps 漂移 `1.628 Å`（较 `v3.0` 降低 `25.6%`）。
+- **程序化校验胜负统计（13 项官方指标，全精度浮点）**：`DPSA-OmniProt-v5.0` 以 **`9 / 13`** 领先满血 `650M ESMFlow-MD+T`（较 `v4.0` 的 `4 / 13` 跃升 5 项，反超 `Pairwise r`、`Global RMSF r`、`RMWD 2.168 vs 2.170`、`RMWD var 1.009 vs 1.070`、`Joint PCA W2 1.631 vs 1.700` 等）、以 **`10 / 13`** 领先 `ESMFlow-Distilled`、以 **`4 / 13`** 领先满血 `AlphaFlow-MD+T (+MSA)`（在零 MSA、零 ESM-2 下反超 `RMWD var`、`Weak Contacts J`、`Exposed SASA J` 与 `Exposed MI ρ`）、以 **`12 / 13`** 领先 `DPSA v4.0`（6 项经 Holm–Bonferroni 显著：$p_{\text{Holm}} < 0.05$，含 `Transient Contacts J` `0.375 → 0.404` [$p_{\text{Holm}}=3.77\times 10^{-4}$] 与 `RMWD` `2.312 → 2.168 Å` [$p_{\text{Holm}}=4.82\times 10^{-3}$]；诚实报告 `%PC-sim > 0.5` 由 `45.1%` 变为 `37.8%`，但平均 `Top-PC |Cosine Sim|` 保持一致 `0.418 vs 0.418`）。
+- **零同源未见 `mdCATH` 五温度（`320–450 K`）3D 全原子热解折叠（`151` 域 × 5 温度 = `755` 轨迹）**：`320 K` 达 Cα RMSD MAE `0.872 Å`、$R_g$ MAE `0.321 Å`、跨域 Spearman `0.887`；升温至 `450 K` 时平均 3D Cα RMSD 从 `3.72 Å` 平滑展开至 `10.05 Å`（真实 GROMACS MD：`4.28 → 11.19 Å`），全温区总计 **Pooled 3D RMSD Spearman = `0.8996`**、3D $R_g$ MAE = **`0.633 Å`**。
+- **3 重复校准修复与 OpenMM 8.6 审计**：`100 ns` 名义 `90%-PI` 实测覆盖率从 `v4.0` 的 `58.2%` 跃升至 **`82.5%`**（`50 ns` `50%-PI = 49.0%`，`0→100 ns` MAE 降至 `1.173 Å` [-14.2%]，实证 CK `50→100 ns r = 0.906`）；10 蛋白（`76–594 AA`）OpenMM 8.6 `AMBER14SB + GBn2` 2 ps MD **`10 / 10`（100%）通过**（`E_min = -135.56 kJ/res`，最小化漂移 `0.502 Å`，2 ps 漂移 `1.600 Å`，Ramachandran Allowed `97.87%`）。
 
 ### 2. 受控因果架构消融、统计显著性、经验 CK 与失败案例诊断（`v4.1.0`）
 
@@ -80,6 +82,7 @@
 
 | 模型 / 任务类型 | 可训练参数 | 冻结参数 | 总参数 | 单蛋白预处理 | 训练开销 | 推理显存 | 分布/动力学延迟 | 250 构象全原子生成延迟 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`DPSA-OmniProt-v5.0` (`300–450 K` 统一)** | **77.98M** | **`0`（纯物理）** | **77.98M** | **~0.08 s（零 ESM-2）** | ~9 H100 GPU-h | ~2.6 GB | **0.032 s/蛋白** | **20.1 s/蛋白** |
 | **`DPSA-ATLAS-Large v4.0`** | 49.22M | 148.90M (`ESM-2`) | 198.12M | ~0.12 s | ~14 H100 GPU-h | ~2.4 GB | **0.027 s/蛋白** | **15.0 s/蛋白** |
 | **`DPSA-ATLAS-Large` Stage 1 (`无 ESM-2`)** | 23.62M | **0** | 23.62M | ~0.10 s | ~0.33 H100 GPU-h | ~1.4 GB | **0.026 s/蛋白** | — |
 | **`DPSA-ATLAS-300K` (`v3.0`)** | 3.15M | 148.90M (`ESM-2`) | 152.05M | ~0.12 s | ~0.30 H100 GPU-h | ~1.3 GB | **0.011 s/蛋白** | **4.11 s/蛋白** |
@@ -99,15 +102,16 @@
 完整命令与锁定环境详见 **[benchmarks/README.md](benchmarks/README.md)** 与 [`benchmarks/SHA256SUMS.txt`](benchmarks/SHA256SUMS.txt)：
 
 ```bash
-# Level 1（纯 CPU，<5 秒）：一键复算全部表格、自动核验 10/13 胜负、校验 1,112/39/82/514 零泄漏与 6-mer、Bootstrap 95% CI 与 SHA256
+# Level 1（纯 CPU，<5 秒）：一键复算全部 v1.0-v5.0 表格、自动核验胜负、校验无泄漏与 6-mer、Bootstrap 95% CI 与 SHA256
 python3 benchmarks/reproduce_tables.py
+python3 benchmarks/atlas300k/verify_v50_leakage.py
 python3 benchmarks/atlas300k/verify_v40_leakage.py
 python3 benchmarks/atlas300k/stats_audit_v40.py
 shasum -a 256 -c benchmarks/SHA256SUMS.txt --ignore-missing
 
-# Level 2（单 GPU）：下载已发布 v4.0 权重（SHA256: d2936781...ab5f66），验证 fp64 SE(3) 等变性、重生成 20,500 PDB 并调用锁定 commit 0408d7c 的官方 AlphaFlow 评测
-python3 benchmarks/atlas300k/eval_v40_checkpoint.py \
-  --ckpt checkpoints/ckpt_dpsa_v40_atlas_large_49m.pt --verify-only
+# Level 2（单 GPU）：下载已发布 v5.0 纯物理权重（SHA256: 083ef9fb...2fcfd），验证 fp64 SE(3) 等变性、重生成 20,500 PDB 并调用锁定 commit 0408d7c 的官方 AlphaFlow 评测
+python3 benchmarks/atlas300k/eval_v50_checkpoint.py \
+  --ckpt checkpoints/ckpt_dpsa_v50_omniprot_purephys.pt --verify-only
 
 # Level 3（从原始 ATLAS/mdCATH 数据从零预处理、训练与 7 组因果消融）：
 # 见 benchmarks/atlas300k/ 下的 download_and_extract_atlas.py、build_mdcath_joint_dataset.py、

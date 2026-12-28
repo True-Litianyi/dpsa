@@ -109,7 +109,7 @@ def test_rest_api_and_workbench_roundtrip():
 
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/health") as r:
             h = json.loads(r.read().decode("utf-8"))
-        assert h["status"] == "ok" and h["m"] == 64 and h["sdk_version"] == "4.1.0"
+        assert h["status"] == "ok" and h["m"] == 64 and h["sdk_version"] == "5.0.0"
 
         req = urllib.request.Request(
             f"http://127.0.0.1:{port}/v1/batch",
@@ -456,6 +456,88 @@ def test_v40_scaling_se3_invariants():
         assert float((vc2 - vc1).abs().max().item()) < 1e-10
 
 
+def test_v50_omniprot_se3_invariants():
+    """Verify v5.0 pure-physics (0 frozen ESM-2) multi-scale semigroup + SE(3)-IPA flow invariants in fp64."""
+    try:
+        import numpy as np
+        import torch
+    except ImportError:
+        import pytest
+        pytest.skip("torch not installed")
+    from dpsa.bio import (
+        DPSAOmniprotSE3AllAtomFlowV5,
+        GraphDPSAOmniprotSemigroupV5,
+        build_multiscale_graph_v50,
+        build_node_physics_v50,
+        rodrigues_exp,
+    )
+
+    torch.manual_seed(0)
+    L_sp = 28
+    centers = torch.linspace(0.0, 3.1, 24, dtype=torch.float64)
+    s1 = GraphDPSAOmniprotSemigroupV5(
+        centers_1d=centers, sigma_1d=0.14, phys_dim=64, env_dim=4,
+        dim=64, edge_dim=24, depth=2, n_heads=4, m_loc=24, k_anm=8, k_gnn_modes=8, bridge_dim=32,
+    ).double().eval()
+    s2 = DPSAOmniprotSE3AllAtomFlowV5(
+        cond_dim=48, env_dim=4, dim=64, depth=2, n_heads=4, n_pts=4,
+    ).double().eval()
+
+    Q, _ = torch.linalg.qr(torch.randn(3, 3, dtype=torch.float64))
+    if torch.linalg.det(Q) < 0:
+        Q[:, 0] *= -1.0
+    shift = torch.randn(1, 3, dtype=torch.float64) * 17.0
+
+    R0 = rodrigues_exp(torch.randn(L_sp, 3, dtype=torch.float64) * 0.3)
+    t0 = torch.randn(L_sp, 3, dtype=torch.float64) * 6.0
+    bb = t0.unsqueeze(1) + torch.randn(L_sp, 4, 3, dtype=torch.float64) * 0.6
+    aa_idx = np.random.default_rng(0).integers(0, 20, size=L_sp)
+    sasa = np.ones(L_sp, dtype=np.float32)
+    gnm = np.ones(L_sp, dtype=np.float32)
+    anm_v = np.zeros((L_sp, 3, 24), dtype=np.float32)
+    anm_l = np.ones(24, dtype=np.float32)
+
+    nbr_np = build_multiscale_graph_v50(t0.numpy(), gnm, anm_v, anm_l)
+    assert nbr_np.shape == (L_sp, 40)
+    phys_np = build_node_physics_v50(aa_idx, bb.numpy().astype(np.float32), sasa, gnm, anm_v, anm_l)
+    assert phys_np.shape == (L_sp, 64) and np.isfinite(phys_np).all()
+
+    nbr = torch.from_numpy(nbr_np)
+    np_f = torch.from_numpy(phys_np).double()
+    mu = t0 + torch.randn(L_sp, 3, dtype=torch.float64) * 0.5
+    c_env = torch.tensor([0.266, 0.071, -0.211, 1.0], dtype=torch.float64)
+
+    with torch.no_grad():
+        h1 = s1.encode_graph(np_f, R0, t0, nbr, c_env)
+        h2 = s1.encode_graph(np_f, torch.einsum("ij,ljk->lik", Q, R0), torch.einsum("ij,lj->li", Q, t0) + shift, nbr, c_env)
+        assert float((h1 - h2).abs().max().item()) < 1e-10
+        p0 = s1.encode_disp(torch.zeros(L_sp, dtype=torch.float64))
+        p1 = s1.etd1_substep(p0, h1, nbr, c_env, dt_val=0.5)
+        assert float((p1.sum(dim=-1) - 1.0).abs().max().item()) < 1e-12
+        assert float(p1.min().item()) >= 0.0
+
+        c0 = (torch.rand(L_sp, 4, dtype=torch.float64) * 2.0 - 1.0) * 3.14
+        Rs = rodrigues_exp(torch.randn(2, L_sp, 3, dtype=torch.float64) * 0.3)
+        ts = mu.unsqueeze(0) + torch.randn(2, L_sp, 3, dtype=torch.float64) * 1.2
+        cs = (torch.rand(2, L_sp, 4, dtype=torch.float64) * 2.0 - 1.0) * 3.14
+        cond = torch.randn(L_sp, 48, dtype=torch.float64)
+        sv = torch.tensor([0.25, 0.75], dtype=torch.float64)
+        vt1, vw1, vc1 = s2(Rs, ts, cs, R0, t0, c0, mu, cond, c_env, nbr, sv)
+        vt2, vw2, vc2 = s2(
+            torch.einsum("ij,bljk->blik", Q, Rs),
+            torch.einsum("ij,blj->bli", Q, ts) + shift.unsqueeze(0),
+            cs,
+            torch.einsum("ij,ljk->lik", Q, R0),
+            torch.einsum("ij,lj->li", Q, t0) + shift,
+            c0,
+            torch.einsum("ij,lj->li", Q, mu) + shift,
+            cond, c_env, nbr, sv,
+        )
+        assert float((vt2 - torch.einsum("ij,blj->bli", Q, vt1)).abs().max().item()) < 1e-10
+        assert float((vw2 - vw1).abs().max().item()) < 1e-10
+        assert float((vc2 - vc1).abs().max().item()) < 1e-10
+
+
 def test_cli_readme_commands_and_flags(tmp_path, capsys):
     """Automated doc-tests verifying every CLI command and flag documented in README.md executes cleanly."""
     # Exact README command including --n-a / --n-b flags
@@ -514,5 +596,25 @@ def test_v41_leakage_and_stats_audits():
     assert st["atlas_82_official_win_loss"]["ESMFlow_MD_Templates_Distilled"]["n_wins"] == 10
     assert st["atlas_82_official_win_loss"]["ESMFlow_MD_Templates_Distilled"]["n_losses"] == 3
     assert st["atlas_82_official_win_loss"]["DPSA_v30_3.15M"]["n_wins"] == 13
+
+
+def test_v50_omniprot_leakage_and_stats_audits():
+    """Verify v5.0 zero-leakage (969 mdCATH + 1,112 ATLAS) and programmatic 9/13 vs Full ESMFlow & 12/13 vs v4.0."""
+    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    leak_script = os.path.join(repo_root, "benchmarks", "atlas300k", "verify_v50_leakage.py")
+    proc_l = subprocess.run([sys.executable, leak_script], capture_output=True, text=True, check=False)
+    assert proc_l.returncode == 0, f"verify_v50_leakage.py failed:\n{proc_l.stdout}\n{proc_l.stderr}"
+    assert "PASS: No detected overlap" in proc_l.stdout
+
+    st_path = os.path.join(repo_root, "benchmarks", "results", "v50_stats_failure_audit.json")
+    assert os.path.exists(st_path)
+    with open(st_path, "r", encoding="utf-8") as f:
+        st = json.load(f)
+    wl = st["atlas_82_official_win_loss"]
+    assert wl["DPSA_v30_3.15M_ESM2"]["n_wins"] == 13
+    assert wl["DPSA_v40_49.2M_ESM2"]["n_wins"] == 12
+    assert wl["ESMFlow_MD_Templates_Distilled"]["n_wins"] == 10
+    assert wl["ESMFlow_MD_Templates"]["n_wins"] == 9
+    assert wl["AlphaFlow_MD_Templates"]["n_wins"] == 4
 
 

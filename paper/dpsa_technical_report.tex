@@ -35,7 +35,7 @@
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\footnotesize\color{dpsaSlate} Dual-Propagator Semigroup Architecture (DPSA) --- Technical Report v4.1.0}
+\fancyhead[L]{\footnotesize\color{dpsaSlate} Dual-Propagator Semigroup Architecture (DPSA) --- Technical Report v5.0.0}
 \fancyhead[R]{\footnotesize\color{dpsaSlate}\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 
@@ -58,7 +58,7 @@
       \vspace{8pt}
       {\normalsize\bfseries Tianyi Li\par}
       \vspace{3pt}
-      {\small\color{dpsaSlate} Technical Report \texttt{v4.1.0} \quad$\cdot$\quad
+      {\small\color{dpsaSlate} Technical Report \texttt{v5.0.0} \quad$\cdot$\quad
       Code, Benchmarks \& Pretrained Checkpoints: \url{https://github.com/True-Litianyi/dpsa} \quad$\cdot$\quad
       Interactive Explorer: \url{https://true-litianyi.github.io/dpsa/playground/}\par}
       \vspace{10pt}
@@ -872,6 +872,56 @@ All six from-scratch ablations share identical data ($1{,}112$ \texttt{ATLAS} tr
   \item \textbf{Paired Bootstrap ($B=10{,}000$) \& Holm--Bonferroni}: Across the 82 ATLAS test proteins, \texttt{v4.0} significantly improves over \texttt{v3.0} on \textbf{11/12} per-protein metrics ($p_{\text{Holm}}<0.002$; e.g., Transient Contacts $d_z=+1.91$, $100\%$ win rate, $p_{\text{Holm}}=4.4\times 10^{-14}$; RMSF Spearman $d_z=+1.31$, $90.2\%$ win rate), while continuous Top-PC $|\cos|$ is non-significant ($p_{\text{Holm}}=0.333$). On 3-seed \texttt{mdCATH-4704}, \texttt{DPSA} improves $W_1$ significantly over \texttt{AdaLN-DiT} (Welch $p=0.0007$) at $22.9\times$ speedup, whereas \texttt{2D-JSD} ($0.00100\pm 0.00015$ vs.\ $0.00110\pm 0.00010$, $p=0.486$) overlaps within $1\sigma$.
   \item \textbf{Failure-Case Diagnosis}: Per-protein RMWD correlates strongly with intrinsic MD flexibility ($\rho=+0.802$) rather than length ($\rho=+0.139$), with worst outliers (\texttt{6p5x\_B}, \texttt{7c45\_A}, \texttt{6tgk\_C}) driven by $>8\text{ \AA}$ multi-domain hinge or disordered-tail motions.
   \item \textbf{Three-Pillar Empirical Validity}: Separating \emph{Mathematical Consistency} (\texttt{fp64} autonomous CK $7.92\times 10^{-14}$), \emph{Structural Plausibility} (10/10 OpenMM 8.6), and \emph{Empirical Dynamical Accuracy}: Markov re-initialization from real MD snapshots at $10/20/50\text{ ns}$ monotonically reduces $100\text{ ns}$ MAE from $1.232\to 1.104\to 1.075\to 1.002\text{ \AA}$ ($r: 0.766\to 0.824$; non-Markovian L1 drift $0.28$--$0.42$). Against 3 real GROMACS replicates, $5\text{ ns}$ nominal $90\%$ intervals achieve $83.2\%$ coverage ($\rho_{\text{unc}}=0.624$), whereas $100\text{ ns}$ intervals are under-dispersed ($58.2\%$) because Stage-1 CRPS supervised replicate means rather than individual replicate trajectories.
+\end{itemize}
+
+\clearpage
+\section{\texttt{v5.0.0} Milestone: \texttt{DPSA-OmniProt-v5.0} --- Unified Pure-Physics ($0$ Frozen ESM-2), Full-Temperature ($300$--$450\text{ K}$) All-Atom Foundation Model}
+\label{sec:v50_omniprot}
+Directly motivated by the causal discoveries in Section~\ref{sec:v41}---that eliminating $148.9\text{M}$ frozen ESM-2 embeddings improved cross-protein ATLAS generalization (\texttt{PW r}: $0.748\to 0.813$), replicate-mean CRPS caused $100\text{ ns}$ interval under-dispersion ($58.2\%$), and non-local transient contacts plus large-amplitude hinge excursions constituted the remaining gap against full $650\text{M}$ \texttt{ESMFlow-MD+Templates}---\texttt{DPSA-OmniProt-v5.0} unifies room-temperature aqueous ensembles (\texttt{ATLAS 300\,K}) and thermal denaturation (\texttt{mdCATH 320--450\,K}) inside a \textbf{single $77.98\text{M}$ pure-physics checkpoint with $0$ frozen ESM-2 parameters} ($2.54\times$ smaller total system than \texttt{v4.0}'s $198.1\text{M}$ and $8.3\times$ smaller than $650\text{M}$ \texttt{ESMFlow}).
+
+\subsection{Pure-Physics Architecture, Individual-Replicate CRPS \& Leak-Audited Corpus}
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
+  \item \textbf{64D Pure Crystal/Spectral Physics \& $k=40$ Multi-Scale Graph}: Replaces $640\text{D}$ frozen ESM-2 tokens with strictly $\mathrm{SE}(3)$-invariant amino-acid physiochemistry, backbone $(\sin/\cos\phi,\psi,\omega)$, multi-scale burial/SASA, GNM/ANM spectra, and local hinge-strain curvature over $24$ local + $8$ strided + $8$ soft-ANM hinge landmark neighbors.
+  \item \textbf{Stage 1 (\texttt{GraphDPSAOmniprotSemigroupV5}, $35.52\text{M}$)}: 10-layer geometric transformer (\texttt{dim=448}, \texttt{edge\_dim=80}), $24$ log-spaced bins ($0\to 22\text{ \AA}$) trained with \textbf{exact individual-replicate proper simplex CRPS}, wide-range ($\pm 8.5\text{ \AA}$) mean shift, $64$ collective modes ($24$ ANM + $40$ GNN), and flexibility-aware reweighting (\texttt{fp64} invariance $2.33\times 10^{-11}$).
+  \item \textbf{Stage 2 (\texttt{DPSAOmniprotSE3AllAtomFlowV5}, $42.46\text{M}$)}: 12 Sparse $\mathrm{SE}(3)$-IPA blocks (\texttt{dim=448}, \texttt{n\_pts=6}, \texttt{fp64} equivariance $3.46\times 10^{-12}$--$4.85\times 10^{-11}$) trained via $2\times\text{H100 DDP}$ ($44{,}000$ paired steps) with explicit non-local ($|i-j|\ge 6$) transient contact-occupancy and contact-switching variance supervision.
+  \item \textbf{Leak-Audited Dual-Domain Corpus}: $1{,}112$ \texttt{ATLAS 300\,K} + $969$ full-length ($50$--$483\text{ AA}$) 5-temperature \texttt{mdCATH} domains ($4{,}845$ trajectories) = \textbf{$5{,}957$ 3D MD trajectories}; verified $0$ CATH H-superfamily overlap with \texttt{mdCATH-470}, $0$ PDB4 overlap, and $\max\text{ 6-mer}=0.1314\le 0.15$ against \texttt{ATLAS} val/test (\texttt{verify\_v50\_leakage.py}).
+\end{itemize}
+
+\begin{table*}[t]
+  \centering
+  \caption{\textbf{DPSA \texttt{v5.0.0} Unified Pure-Physics Evaluation on Official Unmodified \texttt{bjing2016/alphaflow} \texttt{ATLAS-82} ($20{,}500$ Models) from ONE Single $298\text{ MB}$ Checkpoint (\texttt{0} Frozen ESM-2).} Programmatically verified wins: \textbf{9/13 vs.\ Full 650M ESMFlow}, \textbf{10/13 vs.\ ESMFlow-Dist}, \textbf{4/13 vs.\ Full AlphaFlow (+MSA)}, \textbf{12/13 vs.\ v4.0} ($6/12$ Holm--Bonferroni significant), \textbf{13/13 vs.\ v3.0}.}
+  \label{tab:v50_atlas82}
+  \footnotesize
+  \setlength{\tabcolsep}{2.8pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lcccccccccccccc@{}}
+    \toprule
+    \textbf{Method (Official ATLAS-82)} & \textbf{Train / Froz} & \textbf{PW $r\uparrow$} & \textbf{Glob $r\uparrow$} & \textbf{Tgt $r\uparrow$} & \textbf{RMWD$\downarrow$} & \textbf{Trans$\downarrow$} & \textbf{Var$\downarrow$} & \textbf{MD $W_2\downarrow$} & \textbf{Jnt $W_2\downarrow$} & \textbf{\%PC$\uparrow$} & \textbf{Wk $J\uparrow$} & \textbf{Tr $J\uparrow$} & \textbf{Exp $J\uparrow$} & \textbf{MI $\rho\uparrow$} \\
+    \midrule
+    \texttt{DPSA v3.0} & 3.15M / 149M & 0.78 & 0.76 & 0.79 & 2.58 & 2.09 & 1.29 & 1.55 & 1.99 & 31.7\% & 0.56 & 0.27 & 0.62 & 0.29 \\
+    \texttt{DPSA v4.0} & 49.2M / 149M & 0.82 & 0.80 & 0.89 & 2.31 & 1.94 & 1.08 & 1.36 & 1.75 & \textbf{45.1\%} & 0.61 & 0.37 & 0.67 & 0.36 \\
+    \rowcolor{dpsaTint}
+    \textbf{\texttt{DPSA-OmniProt v5.0}} & \textbf{78.0M / 0} & \textbf{0.85} & \textbf{0.85} & \textbf{0.89} & \textbf{2.17} & 1.80 & \textbf{1.01} & \textbf{1.26} & \textbf{1.63} & 37.8\% & \textbf{0.62} & 0.40 & \textbf{0.70} & \textbf{0.37} \\
+    \texttt{ESMFlow-MD+T Dist} & $\sim$650M & 0.80 & 0.79 & 0.87 & 2.27 & 1.70 & 1.35 & 1.48 & 1.81 & 40.0\% & 0.48 & 0.41 & 0.44 & 0.16 \\
+    \texttt{ESMFlow-MD+T Full} & $\sim$650M & 0.85 & 0.84 & 0.90 & 2.17 & 1.66 & 1.07 & 1.44 & 1.70 & 49.0\% & 0.59 & 0.47 & 0.50 & 0.22 \\
+    \texttt{AlphaFlow-MD+T Full} & 93M + MSA & 0.94 & 0.91 & 0.90 & 1.95 & 1.64 & 1.01 & 1.25 & 1.58 & 44.0\% & 0.62 & 0.49 & 0.51 & 0.26 \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.96\textwidth]{../assets/v50_omniprot_unified_benchmarks.png}
+  \caption{\textbf{\texttt{DPSA-OmniProt-v5.0} Unified Pure-Physics Benchmarks.} (a) Official unmodified \texttt{bjing2016/alphaflow} ATLAS-82 comparison (9/13 vs.\ full 650M \texttt{ESMFlow}, 12/13 vs.\ \texttt{v4.0}); (b) Accuracy vs.\ Total System Parameter Pareto ($77.98\text{M}$ pure physics vs.\ $198.1\text{M}$ \texttt{v4.0} and $650\text{M}$ \texttt{ESMFlow}); (c) Individual-replicate CRPS calibration repair on 3 real GROMACS replicates ($100\text{ ns}$ 90\%-PI: $58.2\%\to 82.5\%$, MAE $-14.2\%$); (d) Zero-homolog unseen 5-temperature ($320$--$450\text{ K}$) 3D all-atom melting across 151 CATH domains (755 trajectories, Pooled Spearman $=0.900$) from the exact same checkpoint.}
+  \label{fig:v50_omniprot}
+\end{figure*}
+
+\subsection{Unified Dual-Domain Results, Calibration Repair \& Honest Trade-Offs}
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
+  \item \textbf{Official ATLAS-82 \& Statistical Significance}: \texttt{v5.0} improves over \texttt{v4.0} on \textbf{12/13} metrics, with 6/12 Holm--Bonferroni significant ($p_{\text{Holm}}<0.05$: Transient Contacts $0.375\to 0.404$, $p_{\text{Holm}}=3.77\times 10^{-4}$; RMWD $2.312\to 2.168\text{ \AA}$, $p_{\text{Holm}}=4.82\times 10^{-3}$; Weak Contacts, RMWD trans, RMWD var, Exposed MI), advancing vs.\ full $650\text{M}$ \texttt{ESMFlow-MD+T} from $4/13\to \mathbf{9/13}$ and vs.\ full \texttt{AlphaFlow (+MSA)} from $3/13\to \mathbf{4/13}$. Trade-off: binary $\%(\text{PC-sim}>0.5)$ declined $45.1\%\to 37.8\%$ while mean Top-PC $|\cos|$ remained identical ($0.418$ vs.\ $0.418$, $p_{\text{Holm}}=1.00$).
+  \item \textbf{Zero-Homolog \texttt{mdCATH} $320$--$450\text{ K}$ 3D Melting}: Across $151$ unseen CATH domains $\times 5$ temperatures ($755$ trajectories), the exact same checkpoint achieves $320\text{ K}$ C$\alpha$ RMSD MAE $0.872\text{ \AA}$ / $R_g$ MAE $0.321\text{ \AA}$ ($\rho=0.887$) and continuously unfolds from $3.72\to 10.05\text{ \AA}$ ($450\text{ K}$) tracking real MD ($4.28\to 11.19\text{ \AA}$, Pooled 3D Spearman $=0.8996$, overall $R_g$ MAE $=0.633\text{ \AA}$).
+  \item \textbf{Calibration Repair \& OpenMM 8.6}: Individual-replicate CRPS raised $100\text{ ns}$ 90\%-PI coverage from $58.2\%\to \mathbf{82.5\%}$ ($50\text{ ns}$ 50\%-PI $=49.0\%$), cut $0\to 100\text{ ns}$ MAE by $14.2\%$ ($1.368\to 1.173\text{ \AA}$, empirical CK $50\to 100\text{ ns}$ $r=0.906$), and passed \textbf{10/10} OpenMM 8.6 \texttt{AMBER14SB+GBn2} 2\,ps MD audits ($97.87\%$ Ramachandran Allowed, $E_{\min}=-135.56\text{ kJ/res}$, min drift $0.502\text{ \AA}$, 2\,ps drift $1.600\text{ \AA}$).
 \end{itemize}
 
 \clearpage

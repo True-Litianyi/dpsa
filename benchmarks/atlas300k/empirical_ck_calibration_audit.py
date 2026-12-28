@@ -47,6 +47,7 @@ for _p in (REPO_ROOT, THIS_DIR, os.path.join(DATA_ROOT, "dpsa_lab"), os.path.joi
     if os.path.isdir(_p) and _p not in sys.path:
         sys.path.insert(0, _p)
 
+from dpsa.bio import GraphDPSAOmniprotSemigroupV5, K_ANM_V50, K_LOCAL_V50
 from train_v40_dpsa_atlas_large import (
     K_ANM,
     KIN_TIMES_NS,
@@ -54,6 +55,11 @@ from train_v40_dpsa_atlas_large import (
     item_to_gpu,
     load_atlas_proteins,
 )
+try:
+    from train_v50_omniprot import item_to_gpu_v50, load_atlas_v50
+except ImportError:
+    item_to_gpu_v50 = None
+    load_atlas_v50 = None
 
 
 @torch.no_grad()
@@ -81,6 +87,7 @@ def quantile_from_discrete(p: np.ndarray, x_grid: np.ndarray, q: float) -> np.nd
 
 def main() -> int:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--model-version", choices=["v4", "v5"], default="v4")
     ap.add_argument("--ckpt", default=os.path.join(DATA_ROOT, "dpsa_v40", "atlas_large_49m_final", "ckpt_dpsa_v40_atlas_large_49m.pt"))
     ap.add_argument("--out-json", default=os.path.join(DATA_ROOT, "dpsa_v40", "ablations_v41", "v41_empirical_ck_calibration.json"))
     args = ap.parse_args()
@@ -89,20 +96,26 @@ def main() -> int:
     ck = torch.load(args.ckpt, map_location=device, weights_only=False)
     centers_1d = torch.as_tensor(ck["centers_1d"], dtype=torch.float32)
     sigma_1d = float(ck["sigma_1d"])
-    w_1d = torch.expm1(centers_1d).numpy().astype(np.float64)  # (16,) in Angstroms
-    w_1d_t = torch.from_numpy(w_1d.astype(np.float32)).to(device)
+    w_1d = torch.expm1(centers_1d).numpy().astype(np.float64)
     D_mat = np.abs(w_1d[:, None] - w_1d[None, :])
-
-    s1 = GraphDPSAAtlasSemigroupLarge(
-        centers_1d=centers_1d, sigma_1d=sigma_1d,
-        phys_dim=40, esm_dim=640, dim=384, edge_dim=64, depth=9, n_heads=8, m_loc=16, k_anm=K_ANM, k_gnn_modes=24, bridge_dim=96,
-    ).to(device).eval()
-    s1.load_state_dict(ck["s1"], strict=True)
 
     npz_dir = os.path.join(DATA_ROOT, "dpsa_v30", "atlas_test_npz")
     split_csv = os.path.join(DATA_ROOT, "dpsa_v30", "atlas_splits", "atlas_test.csv")
-    esm_dir = os.path.join(DATA_ROOT, "dpsa_v30", "atlas_esm2_cache")
-    atlas_te = load_atlas_proteins(npz_dir, split_csv, esm_dir, device, max_len=850, is_main=True)
+    if args.model_version == "v5":
+        s1 = GraphDPSAOmniprotSemigroupV5(
+            centers_1d=centers_1d, sigma_1d=sigma_1d,
+            phys_dim=64, env_dim=4, dim=448, edge_dim=80, depth=10, n_heads=8, m_loc=24, k_anm=K_ANM_V50, k_gnn_modes=40, bridge_dim=128,
+        ).to(device).eval()
+        s1.load_state_dict(ck["s1"], strict=True)
+        atlas_te = load_atlas_v50(npz_dir, split_csv, max_len=850)
+    else:
+        s1 = GraphDPSAAtlasSemigroupLarge(
+            centers_1d=centers_1d, sigma_1d=sigma_1d,
+            phys_dim=40, esm_dim=640, dim=384, edge_dim=64, depth=9, n_heads=8, m_loc=16, k_anm=K_ANM, k_gnn_modes=24, bridge_dim=96,
+        ).to(device).eval()
+        s1.load_state_dict(ck["s1"], strict=True)
+        esm_dir = os.path.join(DATA_ROOT, "dpsa_v30", "atlas_esm2_cache")
+        atlas_te = load_atlas_proteins(npz_dir, split_csv, esm_dir, device, max_len=850, is_main=True)
 
     # 1. Mathematical Consistency (Semigroup exactness + mass conservation + positivity)
     max_mass_err = 0.0
@@ -133,10 +146,14 @@ def main() -> int:
         nm = it["name"]
         raw_z = np.load(os.path.join(npz_dir, f"{nm}.npz"), allow_pickle=True)
         kin_disp_3rep = raw_z["kin_disp"].astype(np.float64)  # (3, 11, L)
-        g = item_to_gpu(it, device)
-
-        with torch.amp.autocast("cuda", dtype=torch.bfloat16):
-            h_r = s1.encode_graph(g["node_phys"], g["esm"], g["R0"], g["t0"], g["nbr_idx"], g["c_env"])
+        if args.model_version == "v5":
+            g = item_to_gpu_v50(it, device)
+            with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+                h_r = s1.encode_graph(g["node_phys"], g["R0"], g["t0"], g["nbr_idx"], g["c_env"])
+        else:
+            g = item_to_gpu(it, device)
+            with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+                h_r = s1.encode_graph(g["node_phys"], g["esm"], g["R0"], g["t0"], g["nbr_idx"], g["c_env"])
         h_rf = h_r.float()
         c_env = g["c_env"].float()
         nbr_idx = g["nbr_idx"]
@@ -154,13 +171,14 @@ def main() -> int:
 
         # Exact instantaneous Metzler generator matrix_exp semigroup check in fp64 at p0
         L_i, m_i = p0.shape
+        rank_q = 10 if args.model_version == "v5" else 8
         p_nbr0 = p0[nbr_idx[:, :24]].mean(dim=1)
         ce0 = c_env.unsqueeze(0).expand(L_i, -1)
         qh0 = s1.q_net(torch.cat([h_rf, p0, p_nbr0, ce0], dim=-1))
         ex0 = torch.exp(2.8 * torch.tanh(s1.ex_head(qh0) / 2.8))
         ds0 = torch.exp(2.8 * torch.tanh(s1.ds_head(qh0) / 2.8))
-        U0 = torch.exp(2.4 * torch.tanh(s1.u_head(qh0).view(L_i, m_i, 8) / 2.4) - 2.0) / 8.0
-        V0 = torch.softmax(s1.v_head(qh0).view(L_i, m_i, 8), dim=-2)
+        U0 = torch.exp(2.4 * torch.tanh(s1.u_head(qh0).view(L_i, m_i, rank_q) / 2.4) - 2.0) / float(rank_q)
+        V0 = torch.softmax(s1.v_head(qh0).view(L_i, m_i, rank_q), dim=-2)
         B0 = (torch.nn.functional.softplus(s1.q_base) / float(m_i)) * s1.off_mask
         Q_off0 = (
             ex0.unsqueeze(-1) * B0.unsqueeze(0) * ds0.unsqueeze(-2)

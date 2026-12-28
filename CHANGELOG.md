@@ -4,6 +4,27 @@ All notable scientific and engineering milestones of **DPSA (Dual-Propagator Sem
 
 ---
 
+## `v5.0.0` — `DPSA-OmniProt-v5.0`: Unified Pure-Physics (`0` Frozen ESM-2), Full-Temperature (`300–450 K`) All-Atom Foundation Model
+
+Directly translates the scientific discoveries of the `v4.1.0` controlled causal ablations, empirical calibration audit, and failure-case diagnosis into a unified next-generation protein architecture:
+
+### Architectural & Scientific Upgrades
+- **Eliminated `148.9M` Frozen ESM-2 Backbone (`77,976,920` Pure-Physics Trainable / `0` Frozen Params)**: Guided by `v4.1.0`'s `no_esm2_physics_only` ablation discovery, replaced frozen sequence embeddings with a `64D` strictly $\mathrm{SE}(3)$-invariant crystal + spectral physics descriptor (amino-acid physiochemistry, backbone torsions, multi-scale burial/SASA, GNM inverse-Laplacian, multi-scale ANM & hinge-strain curvature) on a $k=40$ multi-scale graph (`24` local + `8` strided + `8` soft-ANM hinge landmarks), cutting total system parameters **`2.54×`** (`198.1M → 77.98M`) and `8.3×` vs. `650M ESMFlow`.
+- **Stage 1 (`GraphDPSAOmniprotSemigroupV5`, `35.52M`) + Exact Individual-Replicate CRPS Calibration Repair**: Expanded the continuous-time Metzler semigroup to `24` log-spaced displacement bins (`0 → 22 Å`, covering both `300 K` native breathing and `450 K` complete unfolding), wide-range ($\pm 8.5\text{ Å}$) equivariant mean shift, `64` collective modes (`24` ANM + `40` GNN), flexibility-aware reweighting, and exact proper CRPS over individual MD replicates (replacing replicate-mean CRPS).
+- **Stage 2 (`DPSAOmniprotSE3AllAtomFlowV5`, `42.46M`) + Non-Local Transient Contact-Switching Supervision**: Upgraded to 12 Sparse $\mathrm{SE}(3)$-IPA blocks (`n_pts=6`, `fp64` equivariance error `3.46×10⁻¹²–4.85×10⁻¹¹`) with explicit $|i-j|\ge 6$ transient contact-occupancy and contact-switching variance loss.
+- **Unified Dual-Domain Training (`5,957` 3D All-Atom Trajectories, Zero Leakage Verified)**: Trained jointly on `1,112` official ATLAS `300 K` proteins and `969` leak-checked full-length (`50–483 AA`) 5-temperature (`320–450 K`) `mdCATH` domains (`4,845` trajectories; `0` CATH H-superfamily overlap with `mdCATH-470`, `0` PDB4 overlap & `max 6-mer = 0.1314 <= 0.15` with ATLAS val/test, verified by `benchmarks/atlas300k/verify_v50_leakage.py`).
+
+### Verified Dual-Domain Benchmark Gains (ONE Single `298 MB` Checkpoint)
+- **Official Unmodified `bjing2016/alphaflow` (`0408d7c`) ATLAS-82 (`20,500` Models)**:
+  - Outperforms **full `650M ESMFlow-MD+Templates` (ICML 2024)** on **`9 / 13`** metrics (up from `v4.0`'s `4 / 13`: `Pairwise r = 0.850`, `Global RMSF r = 0.846`, `RMWD = 2.168 Å`, `RMWD var = 1.009 Å`, `MD PCA W2 = 1.265 Å`, `Joint PCA W2 = 1.631 Å`, `Weak Contacts J = 0.624`, `Exposed SASA J = 0.696`, `Exposed MI ρ = 0.374`).
+  - Improves over `DPSA v4.0` on **`12 / 13`** metrics (`6 / 12` Holm–Bonferroni significant at $p_{\text{Holm}} < 0.05$, including `Transient Contacts J` `0.375 → 0.404` [$p_{\text{Holm}}=3.77\times 10^{-4}$] and `RMWD` `2.312 → 2.168 Å` [$p_{\text{Holm}}=4.82\times 10^{-3}$]; honest note: `%PC-sim > 0.5` moved `45.1% → 37.8%` with identical mean `Top-PC |Cosine Sim| = 0.418`), beats `DPSA v3.0` on **`13 / 13`**, beats `ESMFlow-Distilled` on **`10 / 13`**, and beats full `AlphaFlow-MD+T (+MSA)` on **`4 / 13`**.
+- **Zero-Homolog Unseen `mdCATH` `320–450 K` 3D All-Atom Unfolding (`151` Domains × `5` Temps = `755` 3D Trajectories)**: `320 K` 3D Cα RMSD MAE **`0.872 Å`**, $R_g$ MAE **`0.321 Å`**, cross-domain Spearman `0.887`; continuous thermal unfolding `3.72 → 10.05 Å` tracking real MD (`4.28 → 11.19 Å`) with **Pooled 3D RMSD Spearman `= 0.900`** and overall 3D $R_g$ MAE **`0.633 Å`**.
+- **Empirical MD CK & 3-Replicate Calibration Repair (`v50_empirical_ck_calibration.json`)**: `0→100 ns` direct MAE dropped **`14.2%`** (`1.368 → 1.173 Å`, `r: 0.720 → 0.772`), empirical MD re-initialization (`50→100 ns`) reaches `r = 0.906`, and nominal `90%-PI` empirical coverage jumped **`+24.3 pp`** at `100 ns` (`58.2% → 82.5%`; `50 ns` `50%-PI = 49.0%`).
+- **Independent OpenMM 8.6 `AMBER14SB + GBn2` 2 ps MD Audit (`10` Unseen ATLAS Proteins, `76–594 AA`)**: `10 / 10` survival, `97.87% / 81.62%` Ramachandran Allowed/Favored, `E_min = -135.56 kJ/res`, `0.502 Å` min drift, `1.600 Å` 2 ps MD drift.
+- **Live `DPSA Simulator Lab` Upgrade**: Deployed `DPSA-OmniProt-v5.0` as Tab-1 default with an interactive **`300–450 K` continuous temperature slider** (`~0.5 s` live 3D all-atom unfolding on H100 with zero ESM-2 cold-start on custom PDB uploads).
+
+---
+
 ## `v4.1.0` — Reproducibility, Causal Ablations, Statistical Rigor & Empirical Validation
 
 Addresses every high-priority item from external scientific and software peer review of `v4.0.0`:

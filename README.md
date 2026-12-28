@@ -4,16 +4,21 @@
 [![Release](https://img.shields.io/github/v/release/True-Litianyi/dpsa)](https://github.com/True-Litianyi/dpsa/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[中文文档 (README_zh.md)](README_zh.md) · **[Technical Report PDF (v4.1.0)](paper/DPSA_Technical_Report_v4.1.0.pdf)** · **[Markdown Technical Report (REPORT.md)](REPORT.md)** · **[3-Level Reproducibility Suite (benchmarks/)](benchmarks/README.md)** · **[Changelog](CHANGELOG.md)** · **[Polymer Workbench](https://true-litianyi.github.io/dpsa/workbench/)**
+[中文文档 (README_zh.md)](README_zh.md) · **[Technical Report PDF (v5.0.0)](paper/DPSA_Technical_Report_v5.0.0.pdf)** · **[Markdown Technical Report (REPORT.md)](REPORT.md)** · **[3-Level Reproducibility Suite (benchmarks/)](benchmarks/README.md)** · **[Changelog](CHANGELOG.md)** · **[Polymer Workbench](https://true-litianyi.github.io/dpsa/workbench/)**
 
 ---
 
 ## Overview
 
-**DPSA (`v4.1.0`)** is a probabilistic operator-learning framework for stochastic molecular dynamics based on control- and structure-conditioned continuous-time Markov semigroups. Given an initial state distribution $p(0)$ and physical control parameters $u$ (covalent graph topology, chemical incompatibility, or protein structural/sequence descriptors and temperature $T$), DPSA propagates macroscopic probability distributions analytically via $p(\tau) = p(0)\exp(\tau Q_\omega(u))$ without autoregressive rollouts or Monte Carlo trajectory ensembles. For 3D Cartesian structure generation, the semigroup outputs condition a single-shot $\mathrm{SE}(3)\times\mathbb{T}^4$ equivariant flow decoder.
+**DPSA (`v5.0.0` — `DPSA-OmniProt-v5.0`)** is a probabilistic operator-learning framework for stochastic molecular dynamics based on control- and structure-conditioned continuous-time Markov semigroups. Given an initial state distribution $p(0)$ and physical control parameters $u$ (covalent graph topology, chemical incompatibility, or pure-physics protein structural descriptors and temperature $T$), DPSA propagates macroscopic probability distributions analytically via $p(\tau) = p(0)\exp(\tau Q_\omega(u))$ without autoregressive rollouts or Monte Carlo trajectory ensembles. For 3D Cartesian structure generation, the semigroup outputs condition a single-shot $\mathrm{SE}(3)\times\mathbb{T}^4$ equivariant flow decoder.
+
+Driven directly by our `v4.1.0` controlled causal ablation (`no_esm2_physics_only`), calibration, and failure-case audits, **`DPSA-OmniProt-v5.0`** introduces a **unified pure-physics (`77.98M` trainable, `0` frozen ESM-2 parameters — `2.54×` smaller total system than `v4.0`'s `198.1M` and `8.3×` smaller than `650M ESMFlow`) all-atom protein foundation model** trained jointly on `1,112` ATLAS `300 K` proteins and `969` leak-checked full-length (`50–483 AA`) 5-temperature (`320–450 K`) `mdCATH` domains (`5,957` 3D MD trajectories total). Evaluated from **one single checkpoint**, `v5.0`:
+- Outperforms **full `650M ESMFlow-MD+Templates` (ICML 2024)** on **`9 / 13`** official unmodified `bjing2016/alphaflow` ATLAS-82 metrics (up from `v4.0`'s `4 / 13`), improves over `v4.0` on **`12 / 13`** metrics (`6 / 12` Holm–Bonferroni significant, $p_{\text{Holm}} < 0.05$), and passes `10 / 10` independent OpenMM 8.6 `AMBER14SB + GBn2` 2 ps MD audits.
+- Repairs `v4.1`'s long-horizon uncertainty under-dispersion via exact individual-replicate CRPS (`100 ns` nominal `90%-PI` empirical coverage: **`58.2% → 82.5%`**, `0→100 ns` MAE **`1.368 → 1.173 Å`** `[-14.2%]`, empirical CK `50→100 ns r = 0.906`).
+- Simultaneously reproduces continuous **320–450 K 3D all-atom thermal unfolding** across `151` zero-homolog unseen CATH domains (`755` trajectories, `0` CATH H-superfamily overlap) with **Pooled 3D RMSD Spearman `= 0.900`** and `320 K` 3D Cα RMSD / $R_g$ MAE `= 0.872 / 0.321 Å`.
 
 The repository spans two physical domains:
-1. **Protein conformational kinetics and equilibrium ensembles**: `Timewarp` 2AA/4AA peptides, `Chignolin`, `mdCATH-4704` (4,704 CATH domains), wet-lab `Meltome Atlas` and `MegaScale` transfer, single-shot all-atom $\mathrm{SE}(3)\times\mathbb{T}^4$ 3D `.pdb` generation evaluated with **OpenMM 8.6 `AMBER14SB + GBn2`**, sequence-only `SeqGraph-DPSA-v4`, and the **official 82-protein ATLAS 300 K** benchmark evaluated with unmodified `bjing2016/alphaflow` scripts (pinned commit `0408d7c`).
+1. **Protein conformational kinetics, 3D all-atom ensembles & thermal unfolding**: **`DPSA-OmniProt-v5.0`** (`300–450 K × 0–300 ns` unified pure-physics all-atom model evaluated on both official **ATLAS-82** and zero-homolog **mdCATH 5-T**), `Timewarp` 2AA/4AA peptides, `Chignolin`, `mdCATH-4704` (`4,704` CATH domains), wet-lab `Meltome Atlas` and `MegaScale` transfer, and sequence-only `SeqGraph-DPSA-v4`.
 2. **Mesoscale 3D polymer self-assembly**: `PYGAMD v1.5.1` DPD trajectories (up to 98,304 beads), multi-stage differentiable inverse annealing design, and a pure-NumPy CPU SDK/CLI/Workbench (`dpsa-engine`).
 
 ---
@@ -36,31 +41,42 @@ Continuous-time Markov chains, matrix-exponential semigroups, Metzler rate matri
 
 $$\frac{p_\tau(y \mid x, u)}{\bar{\pi}(y)} \;=\; \phi_\theta(x)^\top \, \exp\!\big(\tau \, \mathbf{Q}_\omega(u)\big) \, \psi_\eta(y), \qquad \phi_\theta(x) \in \Delta^{m-1},\quad Q_{ij} \ge 0\;(i \ne j),\quad \sum_j Q_{ij} = 0$$
 
-For equilibrium-reversible models (`DPSAThermoDBModel`, `SeqGraphDPSAv4`), the generator factorizes as $Q_{ij}(u, T) = S_{ij}(u, T)\exp\big(\frac{1}{2}(f_i(u,T)-f_j(u,T))\big)$ with symmetric conductance $S_{ij}=S_{ji}\ge 0$ and stationary Boltzmann distribution $\pi_i = \operatorname{softmax}_i(-f_i)$. For variable-length all-atom proteins (`DPSA-ATLAS-Large`, `38–850 AA`, zero truncation), Stage 1 (`GraphDPSAAtlasSemigroupLarge`, `23.62M` trainable parameters) combines a 9-layer multi-scale ($k=32$) geometric transformer, `fp32` exact `ETD-1` Metzler kinetics (`0 → 100 ns`), aqueous mean shift, and 48 collective covariance modes (`24` mixed ANM + `24` learned GNN); Stage 2 (`DPSAAtlasSE3AllAtomFlowLarge`, `25.60M` trainable parameters) refines 3D backbone frames and $\chi_1..\chi_4$ sidechains via 10 strictly $\mathrm{SE}(3)$-equivariant Sparse Invariant Point Attention (`IPA`) blocks (`fp64` equivariance error `4.8×10⁻¹²–3.0×10⁻¹¹`).
+For equilibrium-reversible models (`DPSAThermoDBModel`, `SeqGraphDPSAv4`), the generator factorizes as $Q_{ij}(u, T) = S_{ij}(u, T)\exp\big(\frac{1}{2}(f_i(u,T)-f_j(u,T))\big)$ with symmetric conductance $S_{ij}=S_{ji}\ge 0$ and stationary Boltzmann distribution $\pi_i = \operatorname{softmax}_i(-f_i)$. For unified variable-length all-atom proteins (**`DPSA-OmniProt-v5.0`**, `38–850 AA`, `300–450 K`, zero truncation, **zero frozen ESM-2 parameters**), Stage 1 (`GraphDPSAOmniprotSemigroupV5`, `35.52M` trainable) operates strictly on `64D` $\mathrm{SE}(3)$-invariant crystal/spectral physics (`AA` physiochemistry, backbone torsions, multi-scale burial, GNM/ANM spectra & hinge-strain curvature) over a $k=40$ multi-scale graph (`24` local + `8` strided + `8` soft-ANM hinge landmarks), propagating `24`-bin (`0 → 22 Å`) `fp32` exact `ETD-1` Metzler kinetics trained with **exact individual-replicate CRPS**, wide-range ($\pm 8.5\text{ Å}$) equivariant mean shift, and `64` collective covariance modes (`24` mixed ANM + `40` learned GNN); Stage 2 (`DPSAOmniprotSE3AllAtomFlowV5`, `42.46M` trainable) refines 3D backbone frames and $\chi_1..\chi_4$ sidechains via `12` strictly $\mathrm{SE}(3)$-equivariant Sparse `IPA` blocks (`n_pts=6`, `fp64` equivariance error `3.46×10⁻¹²–4.85×10⁻¹¹`) with explicit non-local ($|i-j|\ge 6$) transient contact-switching variance supervision.
 
 ---
 
 ## Main Results
 
-### 1. Official ATLAS 300 K Comparative Evaluation (All 82 `atlas_test.csv` Proteins, 20,500 All-Atom Models)
+### 1. `DPSA-OmniProt-v5.0` Unified Dual-Domain Evaluation (Official ATLAS-82 + Zero-Homolog `mdCATH` `320–450 K` from ONE Checkpoint)
 
-Evaluated using unmodified `bjing2016/alphaflow` (`analyze_ensembles.py` + `print_analysis.py`, pinned commit `0408d7c89dac444a43a9089d7427ce470b0a5e67`, zero `mdtraj` atom-ordering warnings) across all 82 official unseen proteins (`39–724 AA`, zero truncation, `250` CHARMM-ordered all-atom `.pdb` models/protein) against verbatim ICML 2024 `+Templates` baselines (Jing et al., *ICML* 2024). All win/loss tallies below are programmatically verified by `benchmarks/reproduce_tables.py`:
+Evaluated using unmodified `bjing2016/alphaflow` (`analyze_ensembles.py` + `print_analysis.py`, pinned commit `0408d7c89dac444a43a9089d7427ce470b0a5e67`) across all 82 official unseen `atlas_test_82.csv` proteins (`39–724 AA`, zero truncation, `250` CHARMM-ordered all-atom `.pdb` models/protein = `20,500` models) against verbatim ICML 2024 `+Templates` baselines (Jing et al., *ICML* 2024), AND evaluated from the **exact same single checkpoint** across `151` zero-homolog unseen full-length (`52–434 AA`) CATH domains × all `5` temperatures (`320–450 K`, `755` 3D MD trajectories). All win/loss tallies below are programmatically verified by `benchmarks/reproduce_tables.py`:
 
 <p align="center">
-  <img src="assets/v40_atlas_scaling_49m_vs_alphaflow.png" width="96%" alt="DPSA v4.0 vs ICML 2024 AlphaFlow and ESMFlow across all 13 official ATLAS-82 metrics, OpenMM 8.6 evaluation, and 0-100 ns kinetics" />
+  <img src="assets/v50_omniprot_unified_benchmarks.png" width="96%" alt="DPSA-OmniProt-v5.0 Unified Pure-Physics Benchmarks: Official ATLAS-82, Parameter Pareto, 3-Replicate Calibration Repair, and Zero-Homolog 320-450 K 3D Melting" />
 </p>
 
-| Method (Official ATLAS 300 K, All 82 Test Proteins) | Trainable / Frozen Params | Pairwise $r$ ↑ | Global RMSF $r$ ↑ | Per-Target RMSF $r$ ↑ | RMWD (Trans / Var) ↓ | MD PCA $W_2$ ↓ | Joint PCA $W_2$ ↓ | %PC-sim $>0.5$ ↑ | Weak $J$ ↑ | Trans. $J$ ↑ | Exp. $J$ ↑ | Exp. MI $\rho$ ↑ | Explicit $\tau$ Kinetics |
+| Method (Official ATLAS 300 K, All 82 Test Proteins) | Trainable / Frozen Params | Pairwise $r$ ↑ | Global RMSF $r$ ↑ | Per-Target RMSF $r$ ↑ | RMWD (Trans / Var) ↓ | MD PCA $W_2$ ↓ | Joint PCA $W_2$ ↓ | %PC-sim $>0.5$ ↑ | Weak $J$ ↑ | Trans. $J$ ↑ | Exp. $J$ ↑ | Exp. MI $\rho$ ↑ | Explicit $\tau$ & $T$ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|
 | **GNM / ANM** *(Elastic)* | — | 0.71 / 0.65 | 0.64 / 0.55 | 0.72 / 0.76 | 2.47 / 2.54 | 1.84 / 1.73 | 2.44 / 2.35 | 13% / 23% | — | — | — | — | No |
-| **`DPSA-ATLAS-300K` (`v3.0`, 450 ATLAS)** | 3.15M / 148.9M | 0.78 | 0.76 | 0.79 | 2.58 *(2.09 / 1.29)* | 1.55 | 1.99 | 31.7% | 0.56 | 0.27 | 0.62 | 0.29 | Yes (`r=0.728`) |
-| **`DPSA-ATLAS-Large` (`v4.0`, 1,112 ATLAS + 514 mdCATH)** | **49.22M / 148.9M** | **0.82** | **0.80** | **0.89** | 2.31 *(1.94 / **1.08**)* | **1.36** | **1.75** | **45.1%** | **0.61** | 0.37 | **0.67** | **0.36** | **Yes (`r=0.766`)** |
-| *`ESMFlow-MD+Templates` (Distilled, ICML '24, Zero MSA)* | ~100M / ESMFold | 0.80 | 0.79 | 0.87 | 2.27 *(1.70 / 1.35)* | 1.48 | 1.81 | 40.0% | 0.48 | 0.41 | 0.44 | 0.16 | No |
-| *`ESMFlow-MD+Templates` (Full, ICML '24, Zero MSA)* | ~100M / ESMFold | 0.85 | 0.84 | 0.90 | 2.17 *(1.66 / 1.07)* | 1.44 | 1.70 | 49.0% | 0.59 | 0.47 | 0.50 | 0.22 | No |
+| **`DPSA-ATLAS-300K` (`v3.0`, 450 ATLAS)** | 3.15M / 148.9M | 0.78 | 0.76 | 0.79 | 2.58 *(2.09 / 1.29)* | 1.55 | 1.99 | 31.7% | 0.56 | 0.27 | 0.62 | 0.29 | 300 K only |
+| **`DPSA-ATLAS-Large` (`v4.0`, 1,112 ATLAS + 514 mdCATH)** | 49.22M / 148.9M | 0.82 | 0.80 | 0.89 | 2.31 *(1.94 / 1.08)* | 1.36 | 1.75 | **45.1%** | 0.61 | 0.37 | 0.67 | 0.36 | 300 K only |
+| **`DPSA-OmniProt-v5.0` (`1,112` ATLAS + `969` 5-T mdCATH)** | **77.98M / `0`** | **0.85** | **0.85** | **0.89** | **2.17** *(1.80 / **1.01**)* | **1.26** | **1.63** | 37.8% | **0.62** | 0.40 | **0.70** | **0.37** | **Yes (`300–450 K`, `0–300 ns`)** |
+| *`ESMFlow-MD+Templates` (Distilled, ICML '24, Zero MSA)* | ~100M / ESMFold (~650M) | 0.80 | 0.79 | 0.87 | 2.27 *(1.70 / 1.35)* | 1.48 | 1.81 | 40.0% | 0.48 | 0.41 | 0.44 | 0.16 | No |
+| *`ESMFlow-MD+Templates` (Full, ICML '24, Zero MSA)* | ~100M / ESMFold (~650M) | 0.85 | 0.84 | 0.90 | 2.17 *(1.66 / 1.07)* | 1.44 | 1.70 | 49.0% | 0.59 | 0.47 | 0.50 | 0.22 | No |
 | *`AlphaFlow-MD+Templates` (Full, ICML '24, +MSA)* | ~93M / +MSA | 0.94 | 0.91 | 0.90 | 1.95 *(1.64 / 1.01)* | 1.25 | 1.58 | 44.0% | 0.62 | 0.49 | 0.51 | 0.26 | No |
 
-- **Exact Automated Win/Loss Tally (`13` Official Metrics)**: `DPSA v4.0` improves over `DPSA v3.0` on **`13 / 13`** metrics (`11 / 12` per-protein metrics statistically significant after Holm–Bonferroni correction, $p_{\text{Holm}} < 0.002$; `Top-PC |Cosine Sim|` is n.s. at $p_{\text{Holm}} = 0.333$), outperforms `ESMFlow-MD+Templates Distilled` on **`10 / 13`** metrics (lagging on `RMWD`: `2.312` vs `2.270 Å`, `RMWD trans`: `1.943` vs `1.700 Å`, and `Transient Contacts J`: `0.375` vs `0.410`), outperforms `ESMFlow-MD+Templates` (Full) on **`4 / 13`** (`MD PCA W2`, `Weak Contacts J`, `Exposed SASA J`, `Exposed MI ρ`), and outperforms `AlphaFlow-MD+Templates` (Full, `+MSA`) on **`3 / 13`** (`%PC-sim > 0.5`, `Exposed SASA J`, `Exposed MI ρ`) while providing explicit `0 → 100 ns` relaxation kinetics (`r = 0.766`, MAE `0.819 → 1.232 Å`).
-- **OpenMM 8.6 `AMBER14SB + GBn2` 2 ps MD Evaluation (`10` Unseen ATLAS Proteins, `76–594 AA`)**: `10 / 10` (`100%`) 2 ps MD survival (up from `9 / 10` in `v3.0`), Lovell Ramachandran Favored / Allowed **`84.0% / 98.1%`** (crystal `89.0% / 99.4%`), mean $E_{\min} = -143.94\text{ kJ/res}$ (`93.9%` of crystal `-153.34`), and 2 ps MD heavy-atom drift `1.628 Å` (`-25.6%` vs `v3.0` `2.187 Å`).
+- **Exact Automated Win/Loss Tally (`13` Official ATLAS-82 Metrics, Full Precision)**:
+  - **vs. Full `650M ESMFlow-MD+Templates` (ICML 2024)**: **`9 / 13` WINS** (up from `v4.0`'s `4 / 13`!), winning `Pairwise RMSD r` (`0.8503 vs 0.8500`), `Global RMSF r` (`0.8464 vs 0.8400`), `RMWD` (`2.1682 vs 2.1700 Å`), `RMWD var` (`1.0086 vs 1.0700 Å`), `MD PCA W2` (`1.2645 vs 1.4400 Å`), `Joint PCA W2` (`1.6310 vs 1.7000 Å`), `Weak Contacts J` (`0.6240 vs 0.5900`), `Exposed SASA J` (`0.6962 vs 0.5000`), and `Exposed MI ρ` (`0.3741 vs 0.2200`); lagging on `Per-Target RMSF r` (`0.8945 vs 0.9000`), `RMWD trans` (`1.796 vs 1.660 Å`), `%PC-sim > 0.5` (`37.8% vs 49.0%`), and `Transient Contacts J` (`0.404 vs 0.470`).
+  - **vs. `ESMFlow-MD+Templates Distilled`**: **`10 / 13` WINS** (now beating `RMWD 2.168 vs 2.270 Å`, closing `Transient Contacts J` to `0.404 vs 0.410`, lagging on `RMWD trans`, `%PC-sim > 0.5`, and `Transient Contacts J`).
+  - **vs. Full `AlphaFlow-MD+Templates` (`+Deep MSA`)**: **`4 / 13` WINS** (up from `3 / 13`: beating `RMWD var 1.009 vs 1.010 Å`, `Weak Contacts J 0.624 vs 0.620`, `Exposed SASA J 0.696 vs 0.510`, `Exposed MI ρ 0.374 vs 0.260`; within `0.0055` on `Per-Target RMSF r` and `0.015 Å` on `MD PCA W2` with **zero MSA and zero ESM-2**).
+  - **vs. `DPSA v4.0` (`198.1M` total) & `DPSA v3.0`**: **`12 / 13` WINS over `v4.0`** (`6 / 12` Holm–Bonferroni significant at $p_{\text{Holm}} < 0.05$: `Transient Contacts J` `0.375 → 0.404` [$p_{\text{Holm}}=3.77\times 10^{-4}$, 74.4% win rate], `RMWD` `2.312 → 2.168 Å` [$p_{\text{Holm}}=4.82\times 10^{-3}$], `Weak Contacts J` [$p_{\text{Holm}}=0.038$], `RMWD trans` [$p_{\text{Holm}}=0.039$], `RMWD var` [$p_{\text{Holm}}=0.047$], `Exposed MI ρ` [$p_{\text{Holm}}=0.049$]; `13 / 13` over `v3.0`) while slashing total system size **`2.54×`** (`198.1M → 77.98M`). Honest trade-off: `%PC-sim > 0.5` moved from `45.1% → 37.8%` while mean `Top-PC |Cosine Sim|` remained unchanged (`0.418 vs 0.418`, $p_{\text{Holm}} = 1.00$).
+- **Zero-Homolog Unseen `mdCATH` `320–450 K` 3D All-Atom Thermal Unfolding (`151` Unseen CATH Domains × `5` Temps = `755` 3D Trajectories, Same Checkpoint)**:
+  - `320 K`: 3D Cα RMSD MAE **`0.872 Å`**, 3D $R_g$ MAE **`0.321 Å`**, within-protein RMSF `r = 0.801`, cross-domain Spearman `ρ = 0.887`.
+  - Continuous `320 → 348 → 379 → 413 → 450 K` thermal denaturation: mean 3D Cα RMSD expands smoothly **`3.72 → 4.24 → 5.05 → 6.71 → 10.05 Å`** tracking real GROMACS MD (`4.28 → 5.02 → 5.91 → 7.90 → 11.19 Å`), yielding **Pooled 3D RMSD Spearman `= 0.8996` (`~0.900`)** and overall 3D $R_g$ MAE **`0.633 Å`** across all `755` unseen trajectories.
+- **3-Replicate Calibration Repair & Empirical MD Chapman–Kolmogorov (`v50_empirical_ck_calibration.json`)**:
+  - Direct `0 → 100 ns` kinetic MAE dropped **`14.2%`** (`1.368 → 1.173 Å`, `r: 0.720 → 0.772`); empirical MD re-initialization (`50 → 100 ns`) reaches `MAE = 0.728 Å`, **`r = 0.906`**.
+  - Nominal `50% / 80% / 90%-PI` empirical coverage across 3 real GROMACS replicates improved to **`52.8% / 78.7% / 86.8%`** (`20 ns`), **`49.0% / 75.1% / 83.7%`** (`50 ns`), and **`45.8% / 72.5% / 82.5%`** (`100 ns`, **+24.3 percentage points** over `v4.0`'s `58.2%`), with `100 ns` uncertainty–error Spearman `ρ = 0.692` (vs `v4.0`: `0.625`).
+- **OpenMM 8.6 `AMBER14SB + GBn2` 2 ps MD Evaluation (`10` Unseen ATLAS Proteins, `76–594 AA`)**: **`10 / 10` (`100%`)** survival, Ramachandran Allowed / Favored **`97.87% / 81.62%`**, mean $E_{\min} = -135.56\text{ kJ/res}$, minimization drift **`0.502 Å`** (tighter than `v4.0`'s `0.517 Å`), and 2 ps MD heavy-atom drift **`1.600 Å`** (tighter than `v4.0`'s `1.628 Å`).
 
 ### 2. Controlled Causal Architecture Ablations, Statistical Rigor, Empirical CK & Failure Analysis (`v4.1.0`)
 
@@ -95,7 +111,8 @@ All parameter counts, preprocessing overheads, training costs, and task-specific
 
 | Model / Task Regime | Trainable Params | Frozen Params | Total System Params | Preprocessing (per protein) | Training Cost | Peak Inference VRAM | Latency (Distribution / Kinetics) | Latency (250 All-Atom 3D Models) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **`DPSA-ATLAS-Large v4.0` (Full)** | 49.22M (`23.62M+25.60M`) | 148.90M (`ESM-2 150M`) | 198.12M | ~0.12 s (`ANM + ESM-2`) | ~14 H100 GPU-hrs | ~2.4 GB | **0.027 s/prot** (`2.23 s / 82`) | **15.0 s/prot** (`11.2 min` on `2× H100`) |
+| **`DPSA-OmniProt-v5.0` (Unified `300–450 K`)** | **77.98M** (`35.52M+42.46M`) | **`0` (Pure Physics)** | **77.98M** | **~0.08 s (`ANM` CPU, `0` ESM-2)** | ~9 H100 GPU-hrs | ~2.6 GB | **0.032 s/prot** | **20.1 s/prot** (`13.8 min` on `2× H100`) |
+| **`DPSA-ATLAS-Large v4.0`** | 49.22M (`23.62M+25.60M`) | 148.90M (`ESM-2 150M`) | 198.12M | ~0.12 s (`ANM + ESM-2`) | ~14 H100 GPU-hrs | ~2.4 GB | **0.027 s/prot** (`2.23 s / 82`) | **15.0 s/prot** (`11.2 min` on `2× H100`) |
 | **`DPSA-ATLAS-Large` Stage 1 (`No ESM-2`)** | 23.62M | **0** | 23.62M | ~0.10 s (`ANM` CPU) | ~0.33 H100 GPU-hrs | ~1.4 GB | **0.026 s/prot** | — |
 | **`DPSA-ATLAS-300K` (`v3.0`)** | 3.15M | 148.90M (`ESM-2 150M`) | 152.05M | ~0.12 s | ~0.30 H100 GPU-hrs | ~1.3 GB | **0.011 s/prot** | **4.11 s/prot** (`337 s` on `1× H100`) |
 | **`DPSA-ESM2-GNM + CholFlow` (`mdCATH`)** | 5.29M | 148.90M (`ESM-2 PCA`) | 154.19M | ~0.05 s | ~0.15 H100 GPU-hrs | ~1.1 GB | **3.43 s / 2,350 conds** (`QMC64`) | N/A *(2D observable density)* |
@@ -153,6 +170,7 @@ dpsa-sim lab --port 8501     # GPU multi-domain simulator & GT comparison arena
 
 | Asset | Release | Size | SHA256 |
 |---|---|---:|---|
+| [`ckpt_dpsa_v50_omniprot_purephys.pt`](https://github.com/True-Litianyi/dpsa/releases/download/v5.0.0/ckpt_dpsa_v50_omniprot_purephys.pt) *(77.98M Pure Physics, 0 ESM-2, 300–450 K)* | `v5.0.0` | 298 MB | `083ef9fb719e0dd99631145bccc21a768e14b84be105a0006b3a1aa67c22fcfd` |
 | [`ckpt_dpsa_v40_atlas_large_49m.pt`](https://github.com/True-Litianyi/dpsa/releases/download/v4.0.0/ckpt_dpsa_v40_atlas_large_49m.pt) | `v4.0.0` | 188 MB | `d2936781cad75d183c53546090442302616e82fac78c2c5c1298750473ab5f66` |
 | [`dpsa_v300_protein_checkpoints.tar.gz`](https://github.com/True-Litianyi/dpsa/releases/download/v3.0.0/dpsa_v300_protein_checkpoints.tar.gz) | `v3.0.0` | 79 MB | `bc95a12ff685feabddc450552b02dfb7ad47fc0841742a7525a23b74854860a9` |
 
@@ -165,17 +183,18 @@ Full cryptographic checksums for all release archives, split manifests, pinned u
 See **[benchmarks/README.md](benchmarks/README.md)** for full instructions and pinned environment versions:
 
 ```bash
-# Level 1 (CPU, <5 s): Verify all tables, automated 10/13 win/loss counts, 1,112/39/82/514 + 4,234/470
-# split disjointness & 6-mer leakage audits, 95% bootstrap CIs, empirical CK/calibration, and SHA256s:
+# Level 1 (CPU, <5 s): Verify all v1.0-v5.0 tables, automated win/loss counts,
+# split disjointness & 6-mer leakage audits (v4.0 & v5.0), bootstrap CIs, empirical CK/calibration, and SHA256s:
 python3 benchmarks/reproduce_tables.py
+python3 benchmarks/atlas300k/verify_v50_leakage.py
 python3 benchmarks/atlas300k/verify_v40_leakage.py
 python3 benchmarks/atlas300k/stats_audit_v40.py
 shasum -a 256 -c benchmarks/SHA256SUMS.txt --ignore-missing
 
-# Level 2 (1x GPU): Verify checkpoint SHA256, param counts, fp64 SE(3) equivariance,
+# Level 2 (1x GPU): Verify v5.0 checkpoint SHA256, 77.98M/0-ESM2 params, fp64 SE(3) equivariance,
 # regenerate 20,500 all-atom PDBs on ATLAS-82, and score with pinned bjing2016/alphaflow (0408d7c):
-python3 benchmarks/atlas300k/eval_v40_checkpoint.py \
-  --ckpt checkpoints/ckpt_dpsa_v40_atlas_large_49m.pt --verify-only
+python3 benchmarks/atlas300k/eval_v50_checkpoint.py \
+  --ckpt checkpoints/ckpt_dpsa_v50_omniprot_purephys.pt --verify-only
 
 # Level 3 (From-Scratch Preprocessing, Training & Causal Ablations):
 # See download_and_extract_atlas.py, build_mdcath_joint_dataset.py,
@@ -190,8 +209,8 @@ python3 -m pytest -v tests/test_dpsa_sdk.py
 ## Limitations & Scope
 
 1. **Coarse-Grained Semigroup vs. Explicit-Solvent MD**: DPSA is designed for fast forecasting of statistical observables, relaxation kinetics, and coarse/all-atom conformational ensembles. It does **not** replace explicit-solvent sub-picosecond water dynamics or reactive ligand chemistry simulations.
-2. **Large-Amplitude Conformational Excursions**: On ATLAS-82, `RMWD` errors concentrate in highly flexible proteins (`MD pairwise > 8 Å`, `Spearman = +0.802`), where full MSA-conditioned `AlphaFlow-MD+Templates` retains advantages in `RMWD trans` (`1.64` vs `1.94 Å`) and `Transient Contacts J` (`0.49` vs `0.37`).
-3. **Long-Horizon Kinetic Interval Calibration**: While short-horizon (`5 ns`) prediction intervals are well-calibrated (`83.2%` coverage for nominal `90%` PI), `100 ns` intervals are under-dispersed (`58.2%`) because Stage-1 CRPS supervised replicate-mean displacements rather than individual MD replicates.
+2. **Large-Amplitude Conformational Excursions & Mode Direction**: While `DPSA-OmniProt-v5.0` significantly lowers `RMWD` (`2.312 → 2.168 Å`, $p_{\text{Holm}}=4.8\times 10^{-3}$) and improves `6p5x_B` (`8.75 → 8.10 Å`) and `7c45_A` (`RMSF r 0.887 → 0.936`), extreme multi-domain hinge excursions (`> 8 Å`) remain the primary error source where MSA-conditioned `AlphaFlow-MD+Templates` retains advantages in `RMWD trans` (`1.64` vs `1.80 Å`) and `Transient Contacts J` (`0.49` vs `0.40`). In addition, `v5.0` traded binary `%PC-sim > 0.5` (`45.1% → 37.8%`) while preserving identical mean `Top-PC |Cosine Sim|` (`0.418 vs 0.418`).
+3. **Long-Horizon Kinetic Interval Calibration**: `v5.0`'s individual-replicate CRPS repaired `100 ns` nominal `90%-PI` coverage from `58.2% → 82.5%` (`50 ns` `50%-PI = 49.0%`); closing the final `~7.5 pp` tail gap at `100 ns` and extending individual-replicate calibration to full 3D coordinate ensembles remain open directions.
 4. **Dissipative Domain Boundary**: Real Metzler generators obey the Dmitriev–Dynkin spectral cone (`|Im λ / Re λ| ≤ cot(π/m)`), restricting DPSA to dissipative stochastic/thermal dynamics rather than undamped Hamiltonian oscillations.
 5. **Single-Seed Ablations & 3-Seed Overlap**: The 6 from-scratch ATLAS-82 causal ablations use `seed=42` (`18` epochs); multi-seed replication of all 6 ablations and `mdCATH-4704` (`2D-JSD` currently within `1σ` of `AdaLN-DiT`, Welch $p=0.486$) remains future work.
 
@@ -204,7 +223,7 @@ python3 -m pytest -v tests/test_dpsa_sdk.py
   author  = {Li, Tianyi},
   title   = {{DPSA}: Dual-Propagator Semigroup Architecture for Stochastic Molecular Dynamics},
   year    = {2026},
-  version = {4.1.0},
+  version = {5.0.0},
   url     = {https://github.com/True-Litianyi/dpsa}
 }
 ```

@@ -1,6 +1,6 @@
-# DPSA Reproducibility & Benchmark Artifact Suite (`v4.1.0`)
+# DPSA Reproducibility & Benchmark Artifact Suite (`v5.0.0`)
 
-This directory provides the exact data split manifests, leakage audit tools, raw experimental JSON logs, sanitized preprocessing/training/evaluation scripts, SHA256 checksums (`SHA256SUMS.txt`), and a **3-Level Independent Reproducibility Pipeline** for DPSA across both protein dynamics and mesoscale polymer benchmarks.
+This directory provides the exact data split manifests, leakage audit tools, raw experimental JSON logs, sanitized preprocessing/training/evaluation scripts, SHA256 checksums (`SHA256SUMS.txt`), and a **3-Level Independent Reproducibility Pipeline** for **`DPSA-OmniProt-v5.0`** (`77.98M` pure-physics, `0` frozen ESM-2, `300–450 K`) as well as `v4.1 / v4.0 / v3.0 / v1.0` protein and polymer benchmarks.
 
 ---
 
@@ -8,9 +8,9 @@ This directory provides the exact data split manifests, leakage audit tools, raw
 
 | Level | Scope | Hardware Needed | Approx. Runtime | Command Entrypoint |
 |---|---|---|---:|---|
-| **Level 1** | Recompute all headline metrics, 13-metric win/loss counts (`10/13` vs. `ESMFlow-Dist`), 95% paired bootstrap CIs, Holm–Bonferroni tests, failure cases, and offline `1,112 / 39 / 82 / 514` + `4,234 / 470` split disjointness & 6-mer leakage audits from committed JSONs & manifests | CPU only | `< 5 s` | `python3 benchmarks/reproduce_tables.py`<br>`python3 benchmarks/atlas300k/verify_v40_leakage.py`<br>`python3 benchmarks/atlas300k/stats_audit_v40.py` |
-| **Level 2** | Download published pretrained checkpoint (`ckpt_dpsa_v40_atlas_large_49m.pt`), verify SHA256, parameter counts (`49,220,738` trainable + `148,897,421` frozen ESM-2), `fp64` SE(3) equivariance, regenerate all `20,500` CHARMM-ordered all-atom `.pdb` models across all 82 `atlas_test_82.csv` proteins, and score with pinned unmodified `bjing2016/alphaflow` | 1× GPU (e.g. H100 / A100 / 4090) | `~20 min` (1× H100) | `python3 benchmarks/atlas300k/eval_v40_checkpoint.py` |
-| **Level 3** | Download raw official ATLAS 300 K & mdCATH trajectories from public archives, run full preprocessing & leakage filtering, compute frozen ESM-2 embeddings, retrain Stage 1 (`23.62M`) + Stage 2 (`25.60M`) + controlled causal ablations from scratch, and evaluate | 1–2× H100 (80 GB) | `~6–8 h` total | `download_and_extract_atlas.py`<br>`build_mdcath_joint_dataset.py`<br>`train_v40_dpsa_atlas_large.py`<br>`run_v41_causal_ablations.py` |
+| **Level 1** | Recompute all `v1.0–v5.0` headline metrics, programmatic 13-metric win/loss counts (`v5.0`: `9/13` vs. full `650M ESMFlow`, `12/13` vs. `v4.0`), 95% paired bootstrap CIs, Holm–Bonferroni tests, failure cases, and offline `v5.0` (`1,112 / 39 / 82 / 969 / 151`) & `v4.0` split disjointness + 6-mer leakage audits | CPU only | `< 5 s` | `python3 benchmarks/reproduce_tables.py`<br>`python3 benchmarks/atlas300k/verify_v50_leakage.py`<br>`python3 benchmarks/atlas300k/verify_v40_leakage.py` |
+| **Level 2** | Download published **`DPSA-OmniProt-v5.0`** pure-physics checkpoint (`ckpt_dpsa_v50_omniprot_purephys.pt`, `298 MB`, **zero ESM-2 dependency!**), verify SHA256, `77,976,920` trainable / `0` frozen params, `fp64` SE(3) equivariance (`<1e-9`), regenerate `20,500` CHARMM-ordered ATLAS-82 `.pdb` models, and score with pinned unmodified `bjing2016/alphaflow` | 1× GPU (e.g. H100 / A100 / 4090) | `~27 min` (1× H100) | `python3 benchmarks/atlas300k/eval_v50_checkpoint.py` |
+| **Level 3** | Stream raw official ATLAS 300 K & full-length 5-T `mdCATH` trajectories from public archives, run leakage filtering, retrain `DPSA-OmniProt-v5.0` Stage 1 (`35.52M`) + Stage 2 (`42.46M`) from scratch, and evaluate both ATLAS-82 and zero-homolog `mdCATH` `320–450 K` | 1–2× H100 (80 GB) | `~5 h` total | `download_and_extract_atlas.py`<br>`stream_mdcath_v50_full.py`<br>`train_v50_omniprot.py` |
 
 ---
 
@@ -39,7 +39,10 @@ shasum -a 256 -c benchmarks/SHA256SUMS.txt --ignore-missing
 
 ### Published Checkpoints & SHA256 Verification
 
-- **ATLAS 300 K `DPSA-ATLAS-Large v4.0` (`49.22M` trainable, `188 MB`)**:
+- **Unified Pure-Physics `DPSA-OmniProt-v5.0` (`77.98M` trainable, `0` frozen ESM-2, `300–450 K`, `298 MB`)**:
+  - Asset: [`ckpt_dpsa_v50_omniprot_purephys.pt`](https://github.com/True-Litianyi/dpsa/releases/download/v5.0.0/ckpt_dpsa_v50_omniprot_purephys.pt)
+  - SHA256: `083ef9fb719e0dd99631145bccc21a768e14b84be105a0006b3a1aa67c22fcfd`
+- **ATLAS 300 K `DPSA-ATLAS-Large v4.0` (`49.22M` trainable + `148.90M` frozen ESM-2, `188 MB`)**:
   - Asset: [`ckpt_dpsa_v40_atlas_large_49m.pt`](https://github.com/True-Litianyi/dpsa/releases/download/v4.0.0/ckpt_dpsa_v40_atlas_large_49m.pt)
   - SHA256: `d2936781cad75d183c53546090442302616e82fac78c2c5c1298750473ab5f66`
 - **`mdCATH-4704` & `v3.0.0` Protein Checkpoints (`6` checkpoints, `~82 MB` compressed)**:

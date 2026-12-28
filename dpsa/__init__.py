@@ -52,6 +52,10 @@ try:
         DPSAAtlasSE3AllAtomFlowLarge,
         build_multiscale_graph_v40,
         build_rich_edge_feats_v40,
+        GraphDPSAOmniprotSemigroupV5,
+        DPSAOmniprotSE3AllAtomFlowV5,
+        build_multiscale_graph_v50,
+        build_node_physics_v50,
         bb_to_frames,
         rodrigues_exp,
         frames_to_bb,
@@ -110,6 +114,10 @@ try:
         "DPSAAtlasSE3AllAtomFlowLarge",
         "build_multiscale_graph_v40",
         "build_rich_edge_feats_v40",
+        "GraphDPSAOmniprotSemigroupV5",
+        "DPSAOmniprotSE3AllAtomFlowV5",
+        "build_multiscale_graph_v50",
+        "build_node_physics_v50",
         "bb_to_frames",
         "rodrigues_exp",
         "frames_to_bb",
@@ -125,4 +133,4 @@ try:
 except ImportError:
     pass
 
-__version__ = "4.1.0"
+__version__ = "5.0.0"
